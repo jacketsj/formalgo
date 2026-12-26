@@ -136,6 +136,34 @@ instance singleIntCell : Code ℕ ℤ where
   encode n := [n]
   decode stream := ((stream 0).toNat, fun i => stream (i + 1))
 
+/-- A Boolean is written as `1` for `true` and `0` for `false`. -/
+instance (priority := low) bool [Code ℕ Value] : Code Bool Value where
+  encode bit := encode (if bit then (1 : ℕ) else 0)
+  decode stream :=
+    let (n, stream) : ℕ × _ := decode stream
+    (n != 0, stream)
+
+/-- A sum is written as `false` then the left value, or `true` then the right value. -/
+instance sum [Code Bool Value] [Code α Value] [Code β Value] : Code (α ⊕ β) Value where
+  encode
+    | .inl a => encode false ++ encode a
+    | .inr b => encode true ++ encode b
+  decode stream :=
+    let (isRight, stream) : Bool × _ := decode stream
+    if isRight then
+      let (b, stream) : β × _ := decode stream
+      (.inr b, stream)
+    else
+      let (a, stream) : α × _ := decode stream
+      (.inl a, stream)
+
+/-- An optional value is written as a list of length `0` or `1`. -/
+instance option [Code (List α) Value] : Code (Option α) Value where
+  encode o := encode o.toList
+  decode stream :=
+    let (list, stream) : List α × _ := decode stream
+    (list.head?, stream)
+
 end Code
 
 /-- How inputs are written to a tape, and how outputs are read from it. -/
