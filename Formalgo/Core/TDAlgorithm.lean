@@ -20,20 +20,25 @@ structure TDAlgorithm (Instruction : ℕ → Type*) (PC Input Output : Type*) [F
   width : ℕ
   /-- The program. -/
   program : Program PC (Instruction width) Bool
-  /-- The word size, as a multiple of the bits of the input. -/
-  scale : ℕ
+  /-- The word size for each input. Do not quantify over `TDAlgorithm` directly; use
+  `TDMachine.HasTrace` so `wordBits` cannot leak information about the input. -/
+  wordBits : Input → ℕ
+
+/-- The default word size for `input`. -/
+def TDMachine.logInputSize {Input : Type*} [Code Input ℕ] (input : Input) : ℕ :=
+  let code : List ℕ := Code.encode input
+  Nat.log 2 (code.foldr max code.length) + 1
 
 namespace TDAlgorithm
 
 variable {Instruction Address Value : ℕ → Type*} {PC Input Output : Type*} [Fintype PC]
-  [Code Input ℕ] [∀ w, NatCast (Address w)] [∀ w, DecidableEq (Address w)]
+  [∀ w, NatCast (Address w)] [∀ w, DecidableEq (Address w)]
   [∀ w, Inhabited (Value w)] [∀ w, Code ℕ (Value w)] [∀ w, Code Input (Value w)]
   [∀ w, Code Output (Value w)] (algorithm : TDAlgorithm Instruction PC Input Output)
 
 /-- The word size for `input`. -/
 def wordSize (input : Input) : ℕ :=
-  let code : List ℕ := Code.encode input
-  algorithm.width ⊔ algorithm.scale * (Nat.log 2 (code.foldr max code.length) + 1)
+  algorithm.width ⊔ algorithm.wordBits input
 
 /-- `algorithm` with words of `w` bits, with `w` written before the input. -/
 def atWordSize (machine : TDMachine Instruction Address Value) (w : ℕ) (h : algorithm.width ≤ w) :
@@ -60,8 +65,12 @@ variable {Instruction Address Value : ℕ → Type*} {Input Output : Type*} [Cod
 
 /-- Some TD algorithm has an execution trace for which the property `property` holds. -/
 def TDMachine.HasTrace (machine : TDMachine Instruction Address Value)
-    (property : ∀ {State}, ExecutionTrace Input Output State → Prop) : Prop :=
-  ∃ (PC : Type) (_ : Fintype PC) (algorithm : TDAlgorithm Instruction PC Input Output),
+    (property : ∀ {State}, ExecutionTrace Input Output State → Prop)
+    (wordSize : Input → ℕ := TDMachine.logInputSize) : Prop :=
+  ∃ (PC : Type) (_ : Fintype PC) (width : ℕ) (program : Program PC (Instruction width) Bool)
+    (scale : ℕ),
+    let algorithm : TDAlgorithm Instruction PC Input Output :=
+      ⟨width, program, fun input => scale * wordSize input⟩
     property (Runnable.run algorithm machine)
 
 /-- Some TD algorithm solves `spec` within `time input` steps on each input. -/

@@ -350,7 +350,7 @@ theorem solvableWithin_code {setS lenC core : Cmd} {f : I → O} {t need Sf : I 
     (spec : IOSpec I O) (hspec : ∀ x, spec.valid x (f x)) (time : I → ℕ)
     (htime : ∀ x, t x + 33 * (ncode x).length + 25 * (ncode (f x)).length + 340 ≤ time x) :
     (tdWordRAM ops).SolvableWithin spec time :=
-  ⟨_, inferInstance, cmdAlgorithm I O (codeProgram setS lenC core) W scale,
+  ⟨_, inferInstance, W, (cmdAlgorithm I O (codeProgram setS lenC core) W scale).program, scale,
     fun x => ⟨f x, (code_outputs hcore hlen hset hlay hskip hlayO hread hne hW hscale hsmall x
       (hS x) (hneed x) (hbig x) (hfy x)).1, hspec x⟩,
     fun x => haltsWithin_mono _ (code_outputs hcore hlen hset hlay hskip hlayO hread hne hW hscale

@@ -79,11 +79,11 @@ def initMem {Input : Type*} [Code Input ℕ] (w : ℕ) (x : Input) : Mem :=
   fun a => (tripleNat (ncode (w, x))).getD a 0
 
 /-- The TD word RAM algorithm running `c`, written for `W`-bit words. -/
-def cmdAlgorithm (Input Output : Type*) (c : Cmd) (W scale : ℕ) :
+noncomputable def cmdAlgorithm (Input Output : Type*) [Code Input ℕ] (c : Cmd) (W scale : ℕ) :
     TDAlgorithm (fun w => WInstr w) (Fin c.lines.length) Input Output where
   width := W
   program := linesProgram W c.lines (by simp [Cmd.length_lines])
-  scale := scale
+  wordBits x := scale * TDMachine.logInputSize x
 
 /-- The largest of the length and the numbers of a code. -/
 def codeMax (l : List ℕ) : ℕ := l.foldr max l.length
