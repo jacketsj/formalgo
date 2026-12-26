@@ -52,13 +52,24 @@ instance : Runnable (TDAlgorithm Instruction PC Input Output) (TDMachine Instruc
 
 end TDAlgorithm
 
-/-- Some TD algorithm solves `spec` within `time input` steps on each input. -/
-def TDMachine.SolvableWithin {Instruction Address Value : ℕ → Type*} {Input Output : Type*}
-    [Code Input ℕ] [∀ w, NatCast (Address w)] [∀ w, DecidableEq (Address w)]
-    [∀ w, Inhabited (Value w)] [∀ w, Code ℕ (Value w)] [∀ w, Code Input (Value w)]
-    [∀ w, Code Output (Value w)] (machine : TDMachine Instruction Address Value)
-    (spec : IOSpec Input Output) (time : Input → ℕ) : Prop :=
+section TDMachine
+
+variable {Instruction Address Value : ℕ → Type*} {Input Output : Type*} [Code Input ℕ]
+  [∀ w, NatCast (Address w)] [∀ w, DecidableEq (Address w)] [∀ w, Inhabited (Value w)]
+  [∀ w, Code ℕ (Value w)] [∀ w, Code Input (Value w)] [∀ w, Code Output (Value w)]
+
+/-- Some TD algorithm has an execution trace for which the property `property` holds. -/
+def TDMachine.HasTrace (machine : TDMachine Instruction Address Value)
+    (property : ∀ {State}, ExecutionTrace Input Output State → Prop) : Prop :=
   ∃ (PC : Type) (_ : Fintype PC) (algorithm : TDAlgorithm Instruction PC Input Output),
-    Solves algorithm machine spec ∧ ∀ input, HaltsWithin algorithm machine input (time input)
+    property (Runnable.run algorithm machine)
+
+/-- Some TD algorithm solves `spec` within `time input` steps on each input. -/
+def TDMachine.SolvableWithin (machine : TDMachine Instruction Address Value)
+    (spec : IOSpec Input Output) (time : Input → ℕ) : Prop :=
+  machine.HasTrace fun trace =>
+    trace.Solves spec ∧ ∀ input, trace.HaltsWithin input (time input)
+
+end TDMachine
 
 end Formalgo
