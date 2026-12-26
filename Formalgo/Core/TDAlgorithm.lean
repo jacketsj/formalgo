@@ -8,9 +8,9 @@ Programs for one word size, run at a word size selected from the input.
 namespace Formalgo
 
 /-- A machine for each word size `w`. -/
-structure TDMachine (Instruction Address Value : ℕ → Type*) where
+structure TDMachine (Instruction Memory : ℕ → Type*) where
   /-- The semantics with words of `w` bits. -/
-  semantics (w : ℕ) : Semantics (Instruction w) Bool (Address w) (Value w)
+  semantics (w : ℕ) : Semantics (Instruction w) Bool (Memory w)
   /-- Lift an instruction to a larger word size. -/
   lift {w w' : ℕ} : w ≤ w' → Instruction w → Instruction w'
 
@@ -31,7 +31,8 @@ def TDMachine.logInputSize {Input : Type*} [Code Input ℕ] (input : Input) : �
 
 namespace TDAlgorithm
 
-variable {Instruction Address Value : ℕ → Type*} {PC Input Output : Type*} [Fintype PC]
+variable {Instruction Memory Address Value : ℕ → Type*} {PC Input Output : Type*} [Fintype PC]
+  [∀ w, TapeMemory (Memory w) (Address w) (Value w)]
   [∀ w, NatCast (Address w)] [∀ w, DecidableEq (Address w)]
   [∀ w, Inhabited (Value w)] [∀ w, Code ℕ (Value w)] [∀ w, Code Input (Value w)]
   [∀ w, Code Output (Value w)] (algorithm : TDAlgorithm Instruction PC Input Output)
@@ -41,30 +42,33 @@ def wordSize (input : Input) : ℕ :=
   algorithm.width ⊔ algorithm.wordBits input
 
 /-- `algorithm` with words of `w` bits, with `w` written before the input. -/
-def atWordSize (machine : TDMachine Instruction Address Value) (w : ℕ) (h : algorithm.width ≤ w) :
+def atWordSize (machine : TDMachine Instruction Memory) (w : ℕ) (h : algorithm.width ≤ w)
+    [TapeMemory (Memory w) (Address w) (Value w)] :
     Algorithm PC (Instruction w) Bool (Address w) (Value w) (ℕ × Input) Output where
   program := algorithm.program.map (machine.lift h)
   tapeCoding := .standard
 
 /-- A TD algorithm runs at the word size for each input. -/
-instance : Runnable (TDAlgorithm Instruction PC Input Output) (TDMachine Instruction Address Value)
-    Input Output (Σ w, Program.State PC (Address w) (Value w)) where
+instance : Runnable (TDAlgorithm Instruction PC Input Output) (TDMachine Instruction Memory)
+    Input Output (Σ w, Program.State PC (Memory w)) where
   run algorithm machine := {
     status input steps := let w := algorithm.wordSize input
       let atWordSize := algorithm.atWordSize machine w le_sup_left
       ((Runnable.run atWordSize (machine.semantics w)).status (w, input) steps).map (⟨w, ·⟩)
-    output state := (TapeCoding.standard (Input := ℕ × Input)).decode state.2.tape }
+    output state :=
+      (TapeCoding.standard (Input := ℕ × Input)).decode (TapeMemory.tape state.2.memory) }
 
 end TDAlgorithm
 
 section TDMachine
 
-variable {Instruction Address Value : ℕ → Type*} {Input Output : Type*} [Code Input ℕ]
+variable {Instruction Memory Address Value : ℕ → Type*} {Input Output : Type*} [Code Input ℕ]
+  [∀ w, TapeMemory (Memory w) (Address w) (Value w)]
   [∀ w, NatCast (Address w)] [∀ w, DecidableEq (Address w)] [∀ w, Inhabited (Value w)]
   [∀ w, Code ℕ (Value w)] [∀ w, Code Input (Value w)] [∀ w, Code Output (Value w)]
 
 /-- Some TD algorithm has an execution trace for which the property `property` holds. -/
-def TDMachine.HasTrace (machine : TDMachine Instruction Address Value)
+def TDMachine.HasTrace (machine : TDMachine Instruction Memory)
     (property : ∀ {State}, ExecutionTrace Input Output State → Prop)
     (wordSize : Input → ℕ := TDMachine.logInputSize) : Prop :=
   ∃ (PC : Type) (_ : Fintype PC) (width : ℕ) (program : Program PC (Instruction width) Bool)
@@ -74,7 +78,7 @@ def TDMachine.HasTrace (machine : TDMachine Instruction Address Value)
     property (Runnable.run algorithm machine)
 
 /-- Some TD algorithm solves `spec` within `time input` steps on each input. -/
-def TDMachine.SolvableWithin (machine : TDMachine Instruction Address Value)
+def TDMachine.SolvableWithin (machine : TDMachine Instruction Memory)
     (spec : IOSpec Input Output) (time : Input → ℕ) : Prop :=
   machine.HasTrace fun trace =>
     trace.Solves spec ∧ ∀ input, trace.HaltsWithin input (time input)

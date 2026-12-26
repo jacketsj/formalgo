@@ -109,9 +109,9 @@ variable {PC : Type} [Fintype PC] (program : (realRAM operations).Program PC)
 
 /-- The comparison results of the first `steps` steps of `program` from `state` (`true` after
 halting). -/
-noncomputable def trace : (steps : ℕ) → Program.State PC ℕ ℝ → Fin steps → Bool
+noncomputable def trace : (steps : ℕ) → Program.State PC (Tape ℕ ℝ) → Fin steps → Bool
   | 0, _ => Fin.elim0
-  | steps + 1, state => Fin.cons (lessBit (program.instruction state.pc) state.tape)
+  | steps + 1, state => Fin.cons (lessBit (program.instruction state.pc) state.memory)
     (match program.step (realRAM operations).semantics state with
       | .running next => trace steps next
       | .halted _ => fun _ => true)
@@ -121,12 +121,12 @@ def stateOf {State : Type*} : Status State → State
   | .running state | .halted state => state
 
 /-- Related states: the same PC, and related tapes. -/
-def StateRel (R : ℝ → ℝ → Prop) (s₁ s₂ : Program.State PC ℕ ℝ) : Prop :=
-  s₁.pc = s₂.pc ∧ TapeRel R s₁.tape s₂.tape
+def StateRel (R : ℝ → ℝ → Prop) (s₁ s₂ : Program.State PC (Tape ℕ ℝ)) : Prop :=
+  s₁.pc = s₂.pc ∧ TapeRel R s₁.memory s₂.memory
 
 /-- Related statuses: both running or both halted, in related states. -/
-def StatusRel (R : ℝ → ℝ → Prop) : Status (Program.State PC ℕ ℝ) →
-    Status (Program.State PC ℕ ℝ) → Prop
+def StatusRel (R : ℝ → ℝ → Prop) : Status (Program.State PC (Tape ℕ ℝ)) →
+    Status (Program.State PC (Tape ℕ ℝ)) → Prop
   | .running s₁, .running s₂ | .halted s₁, .halted s₂ => StateRel R s₁ s₂
   | _, _ => False
 
@@ -136,9 +136,9 @@ def constants : Set ℝ := Set.range fun pc => constant (program.instruction pc)
 variable {program}
 
 theorem Indistinguishable.step (hR : Indistinguishable R (constants program))
-    {s₁ s₂ : Program.State PC ℕ ℝ} (h : StateRel R s₁ s₂)
-    (hbit : lessBit (program.instruction s₁.pc) s₁.tape =
-      lessBit (program.instruction s₂.pc) s₂.tape) :
+    {s₁ s₂ : Program.State PC (Tape ℕ ℝ)} (h : StateRel R s₁ s₂)
+    (hbit : lessBit (program.instruction s₁.pc) s₁.memory =
+      lessBit (program.instruction s₂.pc) s₂.memory) :
     StatusRel R (program.step (realRAM operations).semantics s₁)
       (program.step (realRAM operations).semantics s₂) := by
   obtain ⟨hpc, ht⟩ := h
@@ -146,8 +146,9 @@ theorem Indistinguishable.step (hR : Indistinguishable R (constants program))
   obtain ⟨h1, h2⟩ := hR.exec ⟨s₁.pc, rfl⟩ ht hbit
   simp only [Program.step, ← hpc]
   revert h1 h2
-  rcases (realRAM operations).semantics.exec (program.instruction s₁.pc) s₁.tape with ⟨_ | o, t⟩ <;>
-    rcases (realRAM operations).semantics.exec (program.instruction s₁.pc) s₂.tape with
+  rcases (realRAM operations).semantics.exec (program.instruction s₁.pc) s₁.memory with
+      ⟨_ | o, t⟩ <;>
+    rcases (realRAM operations).semantics.exec (program.instruction s₁.pc) s₂.memory with
       ⟨_ | o', t'⟩ <;> simp only [reduceCtorEq, Option.some.injEq, IsEmpty.forall_iff]
   · exact fun _ h => show StateRel R _ _ from ⟨rfl, h⟩
   · rintro rfl h
@@ -155,7 +156,7 @@ theorem Indistinguishable.step (hR : Indistinguishable R (constants program))
 
 /-- Runs from related states with the same comparison results stay related. -/
 theorem Indistinguishable.run (hR : Indistinguishable R (constants program)) :
-    ∀ (steps : ℕ) {s₁ s₂ : Program.State PC ℕ ℝ}, StateRel R s₁ s₂ →
+    ∀ (steps : ℕ) {s₁ s₂ : Program.State PC (Tape ℕ ℝ)}, StateRel R s₁ s₂ →
       trace program steps s₁ = trace program steps s₂ →
       StatusRel R (program.run (realRAM operations).semantics steps s₁)
         (program.run (realRAM operations).semantics steps s₂)
@@ -196,21 +197,21 @@ theorem exec_write (i : Instr operations) (t : Tape ℕ ℝ) :
     | apply op d l r => exact ⟨d, fun c hc => if_neg hc⟩
     | equal l r => exact ⟨0, fun _ _ => rfl⟩
 
-theorem stateOf_step_tape (state : Program.State PC ℕ ℝ) :
-    (stateOf (program.step (realRAM operations).semantics state)).tape =
-      ((realRAM operations).semantics.exec (program.instruction state.pc) state.tape).2 := by
+theorem stateOf_step_tape (state : Program.State PC (Tape ℕ ℝ)) :
+    (stateOf (program.step (realRAM operations).semantics state)).memory =
+      ((realRAM operations).semantics.exec (program.instruction state.pc) state.memory).2 := by
   simp only [Program.step]
-  rcases (realRAM operations).semantics.exec (program.instruction state.pc) state.tape with
+  rcases (realRAM operations).semantics.exec (program.instruction state.pc) state.memory with
     ⟨_ | o, t⟩ <;> rfl
 
 /-- A run of `steps` steps changes at most `steps` cells. -/
-theorem run_write : ∀ (steps : ℕ) (state : Program.State PC ℕ ℝ), ∃ W : Finset ℕ,
+theorem run_write : ∀ (steps : ℕ) (state : Program.State PC (Tape ℕ ℝ)), ∃ W : Finset ℕ,
     W.card ≤ steps ∧ ∀ c ∉ W,
-      (stateOf (program.run (realRAM operations).semantics steps state)).tape.read c =
-        state.tape.read c
+      (stateOf (program.run (realRAM operations).semantics steps state)).memory.read c =
+        state.memory.read c
   | 0, _ => ⟨∅, le_rfl, fun _ _ => rfl⟩
   | steps + 1, state => by
-    obtain ⟨a, ha⟩ := exec_write (program.instruction state.pc) state.tape
+    obtain ⟨a, ha⟩ := exec_write (program.instruction state.pc) state.memory
     have htape := stateOf_step_tape (program := program) state
     simp only [Program.run]
     revert htape
@@ -218,12 +219,12 @@ theorem run_write : ∀ (steps : ℕ) (state : Program.State PC ℕ ℝ), ∃ W 
     · obtain ⟨W, hW, hc⟩ := run_write steps next
       refine ⟨insert a W, (Finset.card_insert_le _ _).trans (by omega), fun c hcW => ?_⟩
       rw [Finset.mem_insert, not_or] at hcW
-      rw [hc c hcW.2, show next.tape = _ from htape, ha c hcW.1]
+      rw [hc c hcW.2, show next.memory = _ from htape, ha c hcW.1]
     · refine ⟨{a}, by simp, fun c hcW => ?_⟩
       exact (congrArg (·.read c) htape).trans (ha c (Finset.notMem_singleton.1 hcW))
 
 /-- A halted run stays halted. -/
-theorem run_halted : ∀ {steps : ℕ} {state final : Program.State PC ℕ ℝ},
+theorem run_halted : ∀ {steps : ℕ} {state final : Program.State PC (Tape ℕ ℝ)},
     program.run (realRAM operations).semantics steps state = .halted final →
     ∀ k, program.run (realRAM operations).semantics (steps + k) state = .halted final
   | 0, _, _, h, _ => by simp [Program.run] at h
@@ -235,7 +236,7 @@ theorem run_halted : ∀ {steps : ℕ} {state final : Program.State PC ℕ ℝ},
     · exact h
 
 /-- The final state of a halted run does not depend on the number of steps. -/
-theorem halted_unique {steps steps' : ℕ} {state final final' : Program.State PC ℕ ℝ}
+theorem halted_unique {steps steps' : ℕ} {state final final' : Program.State PC (Tape ℕ ℝ)}
     (h : program.run (realRAM operations).semantics steps state = .halted final)
     (h' : program.run (realRAM operations).semantics steps' state = .halted final') :
     final = final' := by

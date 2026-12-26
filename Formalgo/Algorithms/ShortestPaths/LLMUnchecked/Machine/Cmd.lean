@@ -147,15 +147,15 @@ inductive Exec (B : ℕ) : Cmd → Mem → ℕ → Mem → Prop
 
 section Run
 
-variable {PC Instruction Address Value : Type*} [Fintype PC]
-  {program : Program PC Instruction Bool} {semantics : Semantics Instruction Bool Address Value}
+variable {PC Instruction Memory : Type*} [Fintype PC]
+  {program : Program PC Instruction Bool} {semantics : Semantics Instruction Bool Memory}
 
-theorem run_succ_of_step {k : ℕ} {state state' : Program.State PC Address Value}
+theorem run_succ_of_step {k : ℕ} {state state' : Program.State PC Memory}
     (h : program.step semantics state = .running state') :
     program.run semantics (k + 1) state = program.run semantics k state' := by
   simp [Program.run, h]
 
-theorem run_add_of_running {a b : ℕ} {state state' : Program.State PC Address Value}
+theorem run_add_of_running {a b : ℕ} {state state' : Program.State PC Memory}
     (h : program.run semantics a state = .running state') :
     program.run semantics (a + b) state = program.run semantics b state' := by
   induction a generalizing state with
@@ -167,7 +167,7 @@ theorem run_add_of_running {a b : ℕ} {state state' : Program.State PC Address 
     | running next => rw [hs] at h; exact ih h
     | halted final => rw [hs] at h; simp at h
 
-theorem run_halted_of_le {a b : ℕ} {state final : Program.State PC Address Value}
+theorem run_halted_of_le {a b : ℕ} {state final : Program.State PC Memory}
     (h : program.run semantics a state = .halted final) (hab : a ≤ b) :
     program.run semantics b state = .halted final := by
   induction a generalizing state b with

@@ -18,7 +18,8 @@ def WordRAM.liftInstruction {w w' : ℕ} {Operation : Type*} (h : w ≤ w') :
 /-- TD word RAM with a fixed list of operations. -/
 def tdWordRAM (operations : List WordRAM.Operation) :
     TDMachine (fun w => RAM.Instruction (BitVec w) (BitVec w)
-      (RAM.Arithmetic (BitVec w) {operation // operation ∈ operations})) BitVec BitVec where
+      (RAM.Arithmetic (BitVec w) {operation // operation ∈ operations}))
+      (fun w => Tape (BitVec w) (BitVec w)) where
   semantics w := (wordRAM w operations).semantics
   lift := WordRAM.liftInstruction
 
