@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Prog
 import Formalgo.Core.RealRAM
 import Formalgo.Core.Code.Real
 
+set_option linter.all false
+
 /-!
 # Commands with real data
 

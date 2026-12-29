@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Cmd
 
+set_option linter.all false
+
 /-!
 # Reasoning about commands
 

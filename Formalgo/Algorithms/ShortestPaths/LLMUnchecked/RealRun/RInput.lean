@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RRep
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphCode
 
+set_option linter.all false
+
 /-!
 # The real input in the index memory
 

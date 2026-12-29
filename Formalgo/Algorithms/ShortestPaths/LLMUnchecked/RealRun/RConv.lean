@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RInput
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RSource
 
+set_option linter.all false
+
 /-!
 # Copying the real input into the index memory
 

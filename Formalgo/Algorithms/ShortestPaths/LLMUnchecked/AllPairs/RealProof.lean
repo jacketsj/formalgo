@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.RealRunFW
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Proof
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphHarness
 
+set_option linter.all false
+
 /-!
 # Proof that a real RAM finds all-pairs shortest paths in `O(V³)` steps
 

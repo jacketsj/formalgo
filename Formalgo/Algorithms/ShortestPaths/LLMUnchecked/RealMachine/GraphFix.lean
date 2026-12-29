@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphBoot
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Rules
 
+set_option linter.all false
+
 /-!
 # Undoing the boot
 

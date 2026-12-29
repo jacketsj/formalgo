@@ -3,6 +3,8 @@
 import Formalgo.Algorithms.Sorting.LLMUnchecked.ListAlgorithms
 import Formalgo.Algorithms.Sorting.LLMUnchecked.MergePassesMachine
 
+set_option linter.all false
+
 /-!
 # The sorting theorem
 

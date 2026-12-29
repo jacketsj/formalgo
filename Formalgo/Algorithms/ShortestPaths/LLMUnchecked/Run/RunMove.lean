@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunPop
 
+set_option linter.all false
+
 /-!
 # Running the moves of extraction
 

@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Codes
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Program
 
+set_option linter.all false
+
 /-!
 # Room for the output
 

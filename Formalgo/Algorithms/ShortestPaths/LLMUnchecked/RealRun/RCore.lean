@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RMain
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.ROutput
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RInput
 
+set_option linter.all false
+
 /-!
 # The core on reals
 

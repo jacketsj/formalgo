@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunOutput
 
+set_option linter.all false
+
 /-!
 # Running the setup
 

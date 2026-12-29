@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunInit
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunConv
 
+set_option linter.all false
+
 /-!
 # The pieces of the core
 

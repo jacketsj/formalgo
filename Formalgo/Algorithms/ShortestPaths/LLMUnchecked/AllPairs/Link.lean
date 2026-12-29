@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.FloydWarshall
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Codes
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.RunFW
 
+set_option linter.all false
+
 /-!
 # The program's matrices and the model's
 

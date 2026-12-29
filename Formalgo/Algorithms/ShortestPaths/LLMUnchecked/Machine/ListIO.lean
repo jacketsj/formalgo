@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Prog
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.TD
 
+set_option linter.all false
+
 /-!
 # Lists of numbers in and out
 

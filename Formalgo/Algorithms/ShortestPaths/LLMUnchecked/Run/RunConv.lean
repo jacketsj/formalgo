@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.CodeAlgorithm
 
+set_option linter.all false
+
 /-!
 # Converting adjacency lists to the edge list
 

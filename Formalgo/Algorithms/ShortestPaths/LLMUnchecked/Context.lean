@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.DijkstraFinish
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.IO
 
+set_option linter.all false
+
 /-!
 # The model's data for an input
 

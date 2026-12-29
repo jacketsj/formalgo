@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.VirtualMemory
 
+set_option linter.all false
+
 /-!
 # Merge sort
 

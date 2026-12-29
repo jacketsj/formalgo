@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.RealData.Merge
 
+set_option linter.all false
+
 /-!
 # Merging all pairs of runs of reals
 

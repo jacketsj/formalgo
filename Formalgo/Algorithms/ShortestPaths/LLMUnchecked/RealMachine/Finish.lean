@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Reloc
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Rules
 import Mathlib.Tactic.IntervalCases
 
+set_option linter.all false
+
 /-!
 # Writing out the result
 

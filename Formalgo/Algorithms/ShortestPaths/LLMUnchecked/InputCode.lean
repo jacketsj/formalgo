@@ -3,6 +3,8 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.IO
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunConv
 
+set_option linter.all false
+
 /-!
 # The statement's codes on the tape
 

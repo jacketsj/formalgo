@@ -6,6 +6,8 @@ import Formalgo.Core.TDWordRAM
 import Formalgo.Core.IntegerRAM
 import Formalgo.Core.Code
 
+set_option linter.all false
+
 /-!
 # Structured commands for the word RAM
 

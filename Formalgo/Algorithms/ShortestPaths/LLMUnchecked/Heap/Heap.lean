@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Model
 import Mathlib.Data.Finset.Card
 
+set_option linter.all false
+
 /-!
 # Invariants of the Fibonacci heap
 

@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapDec
 
+set_option linter.all false
+
 /-!
 # Decreasing a key
 

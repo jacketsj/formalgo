@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.Commands
 
+set_option linter.all false
+
 /-!
 # Registers over the input
 

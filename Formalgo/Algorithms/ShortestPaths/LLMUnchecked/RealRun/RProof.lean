@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RCore
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RConv
 
+set_option linter.all false
+
 /-!
 # The core for the real RAM, and its specification
 

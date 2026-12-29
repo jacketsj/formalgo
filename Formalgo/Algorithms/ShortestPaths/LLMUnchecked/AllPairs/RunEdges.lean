@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.RunInit
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Matrix
 
+set_option linter.all false
+
 /-!
 # Writing the edge weights
 

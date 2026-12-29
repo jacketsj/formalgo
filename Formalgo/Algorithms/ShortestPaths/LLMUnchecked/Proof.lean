@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.InputCode
 import Mathlib.Tactic.Linarith
 import Mathlib.Data.Nat.Size
 
+set_option linter.all false
+
 /-!
 # Proof that a TD word RAM finds shortest paths in `O(E + V log V)` steps
 

@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RProof
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphHarness
 
+set_option linter.all false
+
 /-!
 # Proof that a real RAM finds shortest paths with nonnegative real weights in `O(E + V log V)`
 

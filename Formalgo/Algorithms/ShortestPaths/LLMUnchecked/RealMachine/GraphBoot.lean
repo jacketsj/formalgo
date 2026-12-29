@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Raw
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphLayout
 
+set_option linter.all false
+
 /-!
 # Booting on a graph-shaped input
 

@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Harness
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphFix
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.GraphCode
 
+set_option linter.all false
+
 /-!
 # The harness for graph inputs
 

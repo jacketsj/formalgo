@@ -3,6 +3,8 @@
 import Formalgo.Algorithms.Sorting.LLMUnchecked.Tapes
 import Formalgo.Algorithms.Sorting.LLMUnchecked.VirtualMemory
 
+set_option linter.all false
+
 /-!
 # Commands as TD word RAM algorithms
 

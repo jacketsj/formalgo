@@ -3,6 +3,8 @@ import Formalgo.Core.RealRAM
 import Formalgo.Core.Code.Real
 import Formalgo.Core.Code.Graph
 
+set_option linter.all false
+
 /-!
 # Codes that read back
 

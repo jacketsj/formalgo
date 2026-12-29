@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapInsert
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.Dist
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm on the model: invariants
 

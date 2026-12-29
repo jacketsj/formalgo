@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapCut
 
+set_option linter.all false
+
 /-!
 # Marks, keys, and the cascade of cuts
 

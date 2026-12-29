@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapConsol
 
+set_option linter.all false
+
 /-!
 # Extracting the minimum: rebuilding the root array
 

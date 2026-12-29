@@ -1,6 +1,8 @@
 import Mathlib.Tactic.Ring
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Codes
 
+set_option linter.all false
+
 /-!
 # Shortest-paths input and output on the tape
 

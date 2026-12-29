@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.RealData.Passes
 
+set_option linter.all false
+
 /-!
 # The merge sort core on reals
 

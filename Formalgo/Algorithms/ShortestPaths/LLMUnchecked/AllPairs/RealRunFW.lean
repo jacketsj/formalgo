@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.RealRunEdges
 import Mathlib.Data.NNReal.Basic
 
+set_option linter.all false
+
 /-!
 # Running the rounds on the real RAM
 

@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunMove
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapTable
 
+set_option linter.all false
+
 /-!
 # Running the table loop of extraction
 

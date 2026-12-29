@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Compile
 import Mathlib.Data.List.GetD
 
+set_option linter.all false
+
 /-!
 # Moving a list into the data memory
 

@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.TDAlgorithm
 
+set_option linter.all false
+
 /-!
 # Lists of numbers in and out
 

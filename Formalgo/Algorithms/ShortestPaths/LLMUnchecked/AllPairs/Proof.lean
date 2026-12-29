@@ -3,6 +3,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Link
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.SetS
 import Mathlib.Tactic.Linarith
 
+set_option linter.all false
+
 /-!
 # Proof that a TD word RAM finds all-pairs shortest paths in `O(V³)` steps
 

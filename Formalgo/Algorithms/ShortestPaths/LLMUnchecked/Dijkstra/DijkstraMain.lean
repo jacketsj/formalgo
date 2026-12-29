@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.DijkstraScan
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm on the model: the main loop
 

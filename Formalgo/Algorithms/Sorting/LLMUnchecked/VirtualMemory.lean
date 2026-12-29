@@ -3,6 +3,8 @@
 import Formalgo.Algorithms.Sorting.LLMUnchecked.Reasoning
 import Formalgo.Algorithms.Sorting.LLMUnchecked.InputRegisters
 
+set_option linter.all false
+
 /-!
 # Registers and virtual memory
 

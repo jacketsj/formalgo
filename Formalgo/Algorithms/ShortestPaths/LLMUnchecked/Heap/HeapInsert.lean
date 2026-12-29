@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapExtract
 
+set_option linter.all false
+
 /-!
 # Inserting a node
 

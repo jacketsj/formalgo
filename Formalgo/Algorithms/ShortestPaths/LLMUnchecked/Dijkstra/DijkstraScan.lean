@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.DijkstraRelax
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm on the model: the scan of a settled vertex
 

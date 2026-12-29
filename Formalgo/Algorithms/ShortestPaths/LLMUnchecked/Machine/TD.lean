@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Cmd
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Tape
 
+set_option linter.all false
+
 /-!
 # Commands as TD word RAM algorithms
 

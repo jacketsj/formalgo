@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.Theorem
 
+set_option linter.all false
+
 /-!
 # Commands on the integer RAM
 

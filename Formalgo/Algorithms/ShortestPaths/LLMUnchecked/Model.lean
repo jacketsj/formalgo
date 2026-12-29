@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Refine
 
+set_option linter.all false
+
 /-!
 # A model of the program
 

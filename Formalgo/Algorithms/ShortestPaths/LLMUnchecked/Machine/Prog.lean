@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Harness
 
+set_option linter.all false
+
 /-!
 # Registers and virtual memory
 

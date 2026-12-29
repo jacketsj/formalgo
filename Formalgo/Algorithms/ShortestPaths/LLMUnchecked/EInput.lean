@@ -6,6 +6,8 @@ import Mathlib.Data.Sym.Sym2.Order
 import Formalgo.Core.Code.Graph
 import Formalgo.Core.TDWordRAM
 
+set_option linter.all false
+
 /-!
 # The input as an edge list
 

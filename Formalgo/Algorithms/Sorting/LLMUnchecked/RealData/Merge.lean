@@ -3,6 +3,8 @@
 import Formalgo.Algorithms.Sorting.LLMUnchecked.MergePasses
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Rules
 
+set_option linter.all false
+
 /-!
 # Merging two runs of reals
 

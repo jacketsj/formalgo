@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunExtract
 
+set_option linter.all false
+
 /-!
 # Running the cascade of cuts
 
