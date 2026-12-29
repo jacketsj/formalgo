@@ -1,6 +1,8 @@
 import Mathlib.Data.Fintype.Basic
 import Formalgo.Core.TDWordRAM
 
+set_option linter.all false
+
 /-!
 # Structured commands for the word RAM
 

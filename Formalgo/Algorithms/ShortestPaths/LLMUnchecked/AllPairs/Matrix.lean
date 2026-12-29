@@ -2,6 +2,8 @@
 import Mathlib.Algebra.Order.Group.Nat
 import Mathlib.Order.Basic
 
+set_option linter.all false
+
 /-!
 # The programs' matrices
 

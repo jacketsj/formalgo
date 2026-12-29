@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunScan
 
+set_option linter.all false
+
 /-!
 # Running the main loop
 

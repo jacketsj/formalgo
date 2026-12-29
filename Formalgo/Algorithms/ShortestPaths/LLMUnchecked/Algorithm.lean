@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.CodeAlgorithm
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm with a Fibonacci heap
 

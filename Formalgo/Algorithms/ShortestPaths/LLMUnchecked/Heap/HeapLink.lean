@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapRoots
 
+set_option linter.all false
+
 /-!
 # Linking two roots
 

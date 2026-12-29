@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.MergeRuns
 
+set_option linter.all false
+
 /-!
 # Merging all pairs of runs on the machine
 

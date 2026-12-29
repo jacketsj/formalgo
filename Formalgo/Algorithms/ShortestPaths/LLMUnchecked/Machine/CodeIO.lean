@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.ListIO
 
+set_option linter.all false
+
 /-!
 # Codes in and out
 

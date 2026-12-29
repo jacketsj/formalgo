@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.DijkstraMain
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Codes
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm on the model: start and finish
 

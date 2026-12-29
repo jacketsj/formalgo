@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.RealRunInit
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Matrix
 
+set_option linter.all false
+
 /-!
 # Writing the edge weights on the real RAM
 

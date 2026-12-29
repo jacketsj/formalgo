@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Raw
 
+set_option linter.all false
+
 /-!
 # Booting on a list of reals
 

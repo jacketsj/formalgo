@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Algorithm
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Rules
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm with a Fibonacci heap, on reals
 

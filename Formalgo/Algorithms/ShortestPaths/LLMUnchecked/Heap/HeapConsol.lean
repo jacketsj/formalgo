@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapPop
 
+set_option linter.all false
+
 /-!
 # Extracting the minimum: the pop loop
 

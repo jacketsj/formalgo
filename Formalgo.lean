@@ -25,4 +25,11 @@ import Formalgo.Data.GraphClasses
 import Formalgo.Algorithms.Sorting.Statement
 import Formalgo.Algorithms.Sorting.Proof
 import Formalgo.Algorithms.ShortestPaths.Statement
+import Formalgo.Algorithms.Flow.MaxFlow
+import Formalgo.Algorithms.Flow.MinCostFlow
+import Formalgo.Algorithms.Flow.MinCongestionFlow
+import Formalgo.Algorithms.Flow.MaxMultiflow
+import Formalgo.Algorithms.DirectedSpectralCuts.VertexExpansion
+import Formalgo.Algorithms.DirectedSpectralCuts.EdgeConductance
+import Formalgo.Algorithms.GraphSeparators.Statement
 import Formalgo.Complexity.Sorting.Statement

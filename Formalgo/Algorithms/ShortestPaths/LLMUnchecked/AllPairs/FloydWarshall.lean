@@ -4,6 +4,8 @@ import Mathlib.Combinatorics.SimpleGraph.Walk.Decomp
 import Mathlib.Algebra.Order.Monoid.WithTop
 import Mathlib.Algebra.Order.BigOperators.Group.List
 
+set_option linter.all false
+
 /-!
 # Floyd–Warshall, as a plain Lean model
 

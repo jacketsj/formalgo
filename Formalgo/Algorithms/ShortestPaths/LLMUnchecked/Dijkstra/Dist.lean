@@ -2,6 +2,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.EInput
 import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
 import Mathlib.Data.ENat.Lattice
 
+set_option linter.all false
+
 /-!
 # Distances
 

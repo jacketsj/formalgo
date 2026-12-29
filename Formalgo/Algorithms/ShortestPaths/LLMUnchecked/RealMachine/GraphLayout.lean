@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.CodeDefs
 import Mathlib.Data.List.GetD
 
+set_option linter.all false
+
 /-!
 # Positions in a graph-shaped code
 

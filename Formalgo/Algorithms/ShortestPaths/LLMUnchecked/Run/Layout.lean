@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Algorithm
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Context
 
+set_option linter.all false
+
 /-!
 # Memory and the model
 

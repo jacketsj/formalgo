@@ -3,6 +3,8 @@
 import Formalgo.Algorithms.Sorting.LLMUnchecked.MergeSort
 import Formalgo.Algorithms.Sorting.LLMUnchecked.MergePasses
 
+set_option linter.all false
+
 /-!
 # Merging two runs on the machine
 

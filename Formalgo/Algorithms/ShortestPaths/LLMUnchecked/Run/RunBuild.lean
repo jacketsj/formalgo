@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunSetup
 
+set_option linter.all false
+
 /-!
 # Running the construction of the adjacency lists
 

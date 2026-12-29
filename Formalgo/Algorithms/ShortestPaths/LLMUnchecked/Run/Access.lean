@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.Layout
 
+set_option linter.all false
+
 /-!
 # Reading and writing the arrays
 

@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunCut
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapConsol
 
+set_option linter.all false
+
 /-!
 # Running the links of consolidation
 

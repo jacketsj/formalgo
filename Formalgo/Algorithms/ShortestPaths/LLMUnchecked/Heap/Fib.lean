@@ -4,6 +4,8 @@ import Mathlib.Data.Nat.Size
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
 
+set_option linter.all false
+
 /-!
 # The degree bound
 

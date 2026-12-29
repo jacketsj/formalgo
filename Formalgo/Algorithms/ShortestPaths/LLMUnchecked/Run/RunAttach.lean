@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.Access
 
+set_option linter.all false
+
 /-!
 # Running `attach` and `detach`
 

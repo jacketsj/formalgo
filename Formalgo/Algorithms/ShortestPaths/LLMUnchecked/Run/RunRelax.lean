@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunDecKey
 
+set_option linter.all false
+
 /-!
 # Running the relaxation of a half-edge
 

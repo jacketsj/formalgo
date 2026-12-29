@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.Heap
 
+set_option linter.all false
+
 /-!
 # Moving roots in and out of the root array
 

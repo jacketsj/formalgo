@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunRelax
 
+set_option linter.all false
+
 /-!
 # Running the scan of a settled vertex
 

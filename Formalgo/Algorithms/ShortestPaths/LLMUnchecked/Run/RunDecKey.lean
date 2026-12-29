@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunCasc
 
+set_option linter.all false
+
 /-!
 # Running `decKey`
 

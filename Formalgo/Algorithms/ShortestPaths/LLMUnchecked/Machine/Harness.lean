@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Eval
 
+set_option linter.all false
+
 /-!
 # Registers over the input
 

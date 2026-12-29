@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunBuild
 
+set_option linter.all false
+
 /-!
 # Running the child-array addresses and the source
 

@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RScan
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RExtract
 
+set_option linter.all false
+
 /-!
 # Running the main loop on reals
 

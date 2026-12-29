@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.Commands
 
+set_option linter.all false
+
 /-!
 # Merge passes on lists
 

@@ -4,6 +4,8 @@ import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Data.Nat.Size
 import Mathlib.Tactic.Ring
 
+set_option linter.all false
+
 /-!
 # The model on an input with weights in any type
 

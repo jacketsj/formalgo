@@ -1,6 +1,8 @@
 import Formalgo.Core.TDWordRAM
 import Formalgo.Core.Code
 
+set_option linter.all false
+
 /-!
 # Tapes of the word RAM
 

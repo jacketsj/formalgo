@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Finish
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Codes
 
+set_option linter.all false
+
 /-!
 # The harness for the real RAM
 

@@ -4,6 +4,8 @@ import Formalgo.Algorithms.Sorting.LLMUnchecked.RealData.Core
 import Formalgo.Algorithms.Sorting.LLMUnchecked.RealData.Boot
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Harness
 
+set_option linter.all false
+
 /-!
 # Sorting reals on the real RAM
 

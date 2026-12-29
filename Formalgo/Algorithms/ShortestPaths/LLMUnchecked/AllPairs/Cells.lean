@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Program
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunConv
 
+set_option linter.all false
+
 /-!
 # The matrix in memory
 

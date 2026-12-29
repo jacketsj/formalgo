@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapLink
 
+set_option linter.all false
+
 /-!
 # Cutting a node to the roots
 

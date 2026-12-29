@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RPop
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RTable
 
+set_option linter.all false
+
 /-!
 # Running the extraction of the minimum on reals
 

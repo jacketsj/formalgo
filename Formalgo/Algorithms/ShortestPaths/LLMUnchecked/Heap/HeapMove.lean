@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapDecKey
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.Fib
 
+set_option linter.all false
+
 /-!
 # Extracting the minimum: removing it and moving its children
 

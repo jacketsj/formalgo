@@ -2,6 +2,8 @@
 
 import Formalgo.Algorithms.Sorting.LLMUnchecked.ListIO
 
+set_option linter.all false
+
 /-!
 # Algorithms on lists of numbers
 

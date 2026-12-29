@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.RealProgram
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunConv
 
+set_option linter.all false
+
 /-!
 # Running the first phases on the real RAM
 

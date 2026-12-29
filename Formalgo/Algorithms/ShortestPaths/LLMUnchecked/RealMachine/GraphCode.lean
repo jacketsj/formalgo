@@ -4,6 +4,8 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.EInput
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Codes
 
+set_option linter.all false
+
 /-!
 # The shortest-path codes over `ℝ`
 

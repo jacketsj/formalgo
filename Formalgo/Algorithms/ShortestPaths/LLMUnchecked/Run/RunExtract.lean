@@ -1,6 +1,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Run.RunTable
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Heap.HeapExtract
 
+set_option linter.all false
+
 /-!
 # Running the extraction of the minimum
 

@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.DijkstraInv
 
+set_option linter.all false
+
 /-!
 # Dijkstra's algorithm on the model: relaxing the edges of a settled vertex
 

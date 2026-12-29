@@ -2,6 +2,8 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealMachine.Rules
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.AllPairs.Cells
 
+set_option linter.all false
+
 /-!
 # Floyd–Warshall on the real RAM
 

@@ -1,5 +1,7 @@
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Machine.Prog
 
+set_option linter.all false
+
 /-!
 # Loops that follow a model
 

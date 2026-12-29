@@ -4,6 +4,8 @@ import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.Dijkstra.DijkstraInput
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.Keyless
 import Formalgo.Algorithms.ShortestPaths.LLMUnchecked.RealRun.RProgram
 
+set_option linter.all false
+
 /-!
 # Memory and the model, on reals
 
