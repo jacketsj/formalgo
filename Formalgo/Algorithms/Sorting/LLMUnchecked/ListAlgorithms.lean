@@ -166,7 +166,7 @@ theorem solvableWithin_list {core : Cmd} {f : List ℕ → List ℕ} {t : ℕ �
     (spec : IOSpec (List ℕ) (List ℕ)) (hspec : ∀ x, spec.valid x (f x)) (time : List ℕ → ℕ)
     (htime : ∀ x, t x.length + 43 * x.length + 400 ≤ time x) :
     (tdWordRAM ops).SolvableWithin spec time :=
-  ⟨_, inferInstance, cmdAlgorithm (List ℕ) (List ℕ) (listProgram core) W scale,
+  ⟨_, inferInstance, W, (cmdAlgorithm (List ℕ) (List ℕ) (listProgram core) W scale).program, scale,
     fun x => ⟨f x, (list_outputs hcore hf hW hscale hsmall x).1, hspec x⟩,
     fun x => haltsWithin_mono _ (list_outputs hcore hf hW hscale hsmall x).2 (htime x)⟩
 
