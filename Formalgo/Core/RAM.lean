@@ -1,5 +1,6 @@
 import Formalgo.Core.Program
 import Formalgo.Core.Semantics
+import Formalgo.Core.Tape
 
 /-!
 # Generic random-access machine (RAM)
@@ -45,7 +46,7 @@ structure RAM (Address Word : Type) (Extension : Type*) where
   /-- The address a word denotes, if any. -/
   toAddress? : Word → Option Address
   /-- The additional instructions. -/
-  extension : Semantics Extension Bool Address Word
+  extension : Semantics Extension Bool (Tape Address Word)
 
 namespace RAM
 
@@ -54,7 +55,7 @@ If a test has outcome `false`, nothing changes.
 All non-test outcomes are `true`. -/
 def semantics {Address Word : Type} {Extension : Type*} [DecidableEq Address]
     (ram : RAM Address Word Extension) :
-    Semantics (Instruction Address Word Extension) Bool Address Word where
+    Semantics (Instruction Address Word Extension) Bool (Tape Address Word) where
   exec instruction memory := match instruction with
     | .const destination value => (some true, memory.write destination value)
     | .copy destination source => (some true, memory.write destination (memory.read source))
@@ -93,7 +94,7 @@ def Arithmetic.map {Address Address' Operation : Type*} (address : Address → A
 /-- Arithmetic instructions with generic `eval` implementation. -/
 def arithmetic {Address Word Operation : Type*} [DecidableEq Address] [DecidableEq Word]
     (eval : Operation → Word → Word → Word) :
-    Semantics (Arithmetic Address Operation) Bool Address Word where
+    Semantics (Arithmetic Address Operation) Bool (Tape Address Word) where
   exec instruction memory := match instruction with
     | .apply operation destination left right =>
       (some true, memory.write destination (eval operation (memory.read left) (memory.read right)))

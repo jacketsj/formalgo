@@ -230,9 +230,9 @@ theorem map_halted {α β : Type*} {f : α → β} {s : Status α} {b : β} (h :
   | running a => simp [Status.map] at h
   | halted a => exact ⟨a, rfl⟩
 
-theorem status_halted_mono {PC I A V In Out : Type*} [Fintype PC]
-    {alg : Algorithm PC I Bool A V In Out} {sem : Semantics I Bool A V} {x : In} {a b : ℕ}
-    {st : Program.State PC A V} (h : (Runnable.run alg sem).status x a = .halted st)
+theorem status_halted_mono {PC I M A V In Out : Type*} [Fintype PC] [TapeMemory M A V]
+    {alg : Algorithm PC I Bool A V In Out} {sem : Semantics I Bool M} {x : In} {a b : ℕ}
+    {st : Program.State PC M} (h : (Runnable.run alg sem).status x a = .halted st)
     (hab : a ≤ b) : (Runnable.run alg sem).status x b = .halted st :=
   run_halted_of_le (program := alg.program) (semantics := sem) h hab
 

@@ -18,7 +18,7 @@ variable {operations : List RealRAM.Operation} {PC : Type} [Fintype PC]
 
 /-- The start state on input `x`. -/
 noncomputable def start (program : (realRAM operations).Program PC) (x : List ℝ) :
-    Program.State PC ℕ ℝ :=
+    Program.State PC (Tape ℕ ℝ) :=
   ⟨program.init, listCoding.encode x⟩
 
 theorem Indistinguishable.mono {R : ℝ → ℝ → Prop} {C C' : Set ℝ} (h : Indistinguishable R C')
@@ -57,17 +57,17 @@ the comparison results and the position of the output determine the permutation.
 theorem factorial_le (T : ℕ)
     (hT : ∀ π : Equiv.Perm (Fin n), ∃ f, program.run (realRAM operations).semantics T
         (start program (List.ofFn (a ∘ π))) = .halted f ∧
-      (listCoding.decode f.tape).Perm (List.ofFn (a ∘ π)) ∧
-      (listCoding.decode f.tape).Pairwise (· ≤ ·)) :
+      (listCoding.decode f.memory).Perm (List.ofFn (a ∘ π)) ∧
+      (listCoding.decode f.memory).Pairwise (· ≤ ·)) :
     n ! ≤ (T + n + 1) * 2 ^ T := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact Nat.mul_pos (Nat.succ_pos T) (Nat.two_pow_pos T)
   choose f hf hperm hsorted using hT
   choose W hWcard hW using fun π : Equiv.Perm (Fin n) =>
     run_write (program := program) T (start program (List.ofFn (a ∘ π)))
-  set out := fun π => listCoding.decode (f π).tape
+  set out := fun π => listCoding.decode (f π).memory
   set θ := fun π : Equiv.Perm (Fin n) => trace program T (start program (List.ofFn (a ∘ π)))
-  set k := fun π => ⌊(f π).tape.read 0⌋₊
+  set k := fun π => ⌊(f π).memory.read 0⌋₊
   have hperm' (π : Equiv.Perm (Fin n)) : (out π).Perm (List.ofFn a) :=
     (hperm π).trans (π.ofFn_comp_perm a)
   have hout_eq (π ρ : Equiv.Perm (Fin n)) : out π = out ρ :=
@@ -75,14 +75,14 @@ theorem factorial_le (T : ℕ)
   have hlen (π : Equiv.Perm (Fin n)) : (out π).length = n := by
     simpa using (hperm' π).length_eq
   have hcell (π : Equiv.Perm (Fin n)) (i : ℕ) (hi : i < n) :
-      (f π).tape.read (k π + 2 + i) = (out π).getD i 0 :=
+      (f π).memory.read (k π + 2 + i) = (out π).getD i 0 :=
     (decode_getD _ (by
-      rw [show (listCoding.decode (f π).tape).length = n from hlen π]; exact hi)).symm
+      rw [show (listCoding.decode (f π).memory).length = n from hlen π]; exact hi)).symm
   have hmem (π : Equiv.Perm (Fin n)) (v : ℝ) : v ∈ out π ↔ ∃ j, a j = v := by
     rw [(hperm' π).mem_iff, List.mem_ofFn]
   have hrel (π ρ : Equiv.Perm (Fin n)) (h : θ π = θ ρ) :
       TapeRel (SameFunction (ha.comp π π.injective) (ha.comp ρ ρ.injective))
-        (f π).tape (f ρ).tape := by
+        (f π).memory (f ρ).memory := by
     have := run_sameFunction hK ha π ρ h
     rw [hf π, hf ρ] at this
     exact this.2
@@ -102,7 +102,7 @@ theorem factorial_le (T : ℕ)
       k π + 2 ∈ W π₀ ∪ Finset.range (n + 1) := by
     by_contra hc
     simp only [Finset.mem_union, Finset.mem_range, not_or, not_lt] at hc
-    have h0 : (f π₀).tape.read (k π + 2) = 0 := by
+    have h0 : (f π₀).memory.read (k π + 2) = 0 := by
       have := hW π₀ _ hc.1
       rw [hf π₀] at this
       refine this.trans ?_
@@ -165,7 +165,7 @@ theorem lowerBound (spec : IOSpec (List ℝ) (List ℝ))
   obtain ⟨output, ⟨steps, final, hfinal, hout⟩, hvalid⟩ := h (List.ofFn (a ∘ π))
   have hfinal' : program.run (realRAM operations).semantics steps
       (start program (List.ofFn (a ∘ π))) = .halted final := hfinal
-  have hout' : listCoding.decode final.tape = output := hout
+  have hout' : listCoding.decode final.memory = output := hout
   have h1 := run_halted hstate' (t π₀ - t π)
   rw [Nat.add_sub_cancel' (hπ₀ π (Finset.mem_univ _))] at h1
   rw [← halted_unique hfinal' hstate'] at h1

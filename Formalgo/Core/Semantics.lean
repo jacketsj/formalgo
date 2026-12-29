@@ -1,4 +1,4 @@
-import Formalgo.Core.Tape
+import Mathlib.Tactic.TypeStar
 
 /-!
 # Semantics
@@ -6,9 +6,9 @@ import Formalgo.Core.Tape
 
 namespace Formalgo
 
-/-- The effect of each instruction on the tape. -/
-structure Semantics (Instruction Outcome Address Value : Type*) where
-  /-- Execute an instruction: its outcome (`none` halts) and the new tape. -/
-  exec : Instruction → Tape Address Value → Option Outcome × Tape Address Value
+/-- The effect of each instruction on memory. -/
+structure Semantics (Instruction Outcome Memory : Type*) where
+  /-- Execute an instruction: its outcome (`none` halts) and the new memory. -/
+  exec : Instruction → Memory → Option Outcome × Memory
 
 end Formalgo

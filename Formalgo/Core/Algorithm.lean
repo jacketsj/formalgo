@@ -18,24 +18,25 @@ structure Algorithm (PC Instruction Outcome Address Value Input Output : Type*) 
   tapeCoding : TapeCoding Input Output Address Value
 
 /-- An algorithm runs with semantics. -/
-instance {PC Instruction Outcome Address Value Input Output : Type*} [Fintype PC]
-    [Fintype Outcome] :
+instance {PC Instruction Outcome Memory Address Value Input Output : Type*} [Fintype PC]
+    [Fintype Outcome] [TapeMemory Memory Address Value] :
     Runnable (Algorithm PC Instruction Outcome Address Value Input Output)
-      (Semantics Instruction Outcome Address Value) Input Output (Program.State PC Address Value)
+      (Semantics Instruction Outcome Memory) Input Output (Program.State PC Memory)
     where
   run algorithm semantics := {
     status input steps := algorithm.program.run semantics steps
-      ⟨algorithm.program.init, algorithm.tapeCoding.encode input⟩
-    output state := algorithm.tapeCoding.decode state.tape }
+      ⟨algorithm.program.init, TapeMemory.init (algorithm.tapeCoding.encode input)⟩
+    output state := algorithm.tapeCoding.decode (TapeMemory.tape state.memory) }
 
 section Semantics
 
-variable {Instruction Outcome Address Value Input Output : Type*} [Fintype Outcome]
+variable {Instruction Outcome Memory Address Value Input Output : Type*} [Fintype Outcome]
+  [TapeMemory Memory Address Value]
   [NatCast Address] [DecidableEq Address] [Inhabited Value] [Code Input Value] [Code Output Value]
 
 /-- Some program with the standard tape coding has an execution trace for which the property
 `property` holds. -/
-def Semantics.HasTrace (semantics : Semantics Instruction Outcome Address Value)
+def Semantics.HasTrace (semantics : Semantics Instruction Outcome Memory)
     (property : ∀ {State}, ExecutionTrace Input Output State → Prop) : Prop :=
   ∃ (PC : Type) (_ : Fintype PC) (program : Program PC Instruction Outcome),
     let algorithm : Algorithm PC Instruction Outcome Address Value Input Output :=
@@ -44,7 +45,7 @@ def Semantics.HasTrace (semantics : Semantics Instruction Outcome Address Value)
 
 /-- Some program solves `spec` within `time input` steps on each input, with the standard tape
 coding. -/
-def Semantics.SolvableWithin (semantics : Semantics Instruction Outcome Address Value)
+def Semantics.SolvableWithin (semantics : Semantics Instruction Outcome Memory)
     (spec : IOSpec Input Output) (time : Input → ℕ) : Prop :=
   semantics.HasTrace fun trace =>
     trace.Solves spec ∧ ∀ input, trace.HaltsWithin input (time input)

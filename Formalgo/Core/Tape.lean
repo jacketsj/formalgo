@@ -18,4 +18,15 @@ def Tape.write {Address Value : Type*} [DecidableEq Address] (tape : Tape Addres
     (address : Address) (value : Value) : Tape Address Value :=
   ⟨fun i => if i = address then value else tape.read i⟩
 
+/-- A memory backed by a tape `Tape Address Value` (possibly alongside extra machine state). -/
+class TapeMemory (Memory : Type*) (Address Value : outParam Type*) where
+  /-- Initial memory holding `tape`. -/
+  init : Tape Address Value → Memory
+  /-- The underlying tape of `memory`. -/
+  tape : Memory → Tape Address Value
+
+instance {Address Value : Type*} : TapeMemory (Tape Address Value) Address Value where
+  init := id
+  tape := id
+
 end Formalgo
