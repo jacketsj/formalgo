@@ -1,3 +1,4 @@
+import Formalgo.Core.Channel
 import Formalgo.Core.TDAlgorithm
 import Formalgo.Core.WordRAM
 
@@ -22,5 +23,25 @@ def tdWordRAM (operations : List WordRAM.Operation) :
       (fun w => Tape (BitVec w) (BitVec w)) where
   semantics w := (wordRAM w operations).semantics
   lift := WordRAM.liftInstruction
+
+/-- TD word RAM with `<`, `+` and `−`. -/
+def TDWordRAM.withAddSub := tdWordRAM [.less, .add, .sub]
+
+/-- TD word RAM with `<`, `+`, `−` and `*`. -/
+def TDWordRAM.withMultiplication := tdWordRAM [.less, .add, .sub, .mul]
+
+/-- TD word RAM with `<`, `+`, `−`, `*` and `/`. -/
+def TDWordRAM.withDivision := tdWordRAM [.less, .add, .sub, .mul, .div]
+
+/-- TD word RAM with every operation. -/
+def TDWordRAM.standard :=
+  tdWordRAM [.add, .sub, .mul, .div, .mod, .less, .and, .or, .xor, .shiftLeft, .shiftRight]
+
+/-- Extend a `BitVec`-based TD machine with a `receive` instruction reading a `w`-bit word at
+word size `w` from a stream of bit sequences. -/
+def TDMachine.withWordChannel {Instruction : ℕ → Type*}
+    (machine : TDMachine Instruction (fun w => Tape (BitVec w) (BitVec w))) :=
+  machine.withChannel (fun h => (·.setWidth' h)) fun w (bits : ℕ → Bool) =>
+    BitVec.ofNat w (Fin.foldr w (fun i acc => 2 * acc + if bits i then 1 else 0) 0)
 
 end Formalgo
