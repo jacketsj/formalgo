@@ -58,4 +58,17 @@ def SpaceWithin (algorithm : A) (machine : Machine) (size : State → ℕ) (inpu
   ∀ steps, match (Runnable.run algorithm machine).status input steps with
     | .running state | .halted state => size state ≤ bound
 
+/-- A family of machines indexed by an external parameter `Ω` (for example, an input channel). -/
+structure MachineFamily (Ω Machine : Type*) where
+  /-- The machine for parameter `ω`. -/
+  on (ω : Ω) : Machine
+
+/-- Running an algorithm on a family of machines gives a trace indexed by `(input, ω)`. -/
+instance {A Machine Ω Input Output State : Type*} [Runnable A Machine Input Output State] :
+    Runnable A (MachineFamily Ω Machine) (Input × Ω) Output (Ω × State) where
+  run algorithm family := {
+    status := fun (input, ω) steps =>
+      ((Runnable.run algorithm (family.on ω)).status input steps).map (ω, ·)
+    output := fun (ω, state) => (Runnable.run algorithm (family.on ω)).output state }
+
 end Formalgo
