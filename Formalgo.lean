@@ -13,6 +13,7 @@ import Formalgo.Core.IOSpec
 import Formalgo.Core.Runnable
 import Formalgo.Core.Algorithm
 import Formalgo.Core.Code
+import Formalgo.Data.MultiDigraph
 import Formalgo.Core.Code.Graph
 import Formalgo.Core.Code.Matrix
 import Formalgo.Core.Code.Real
