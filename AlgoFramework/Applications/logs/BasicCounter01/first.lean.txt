@@ -1,0 +1,105 @@
+import Engine.Basic
+open Engine
+
+def bits : List Bool → Nat
+  | [] => 0
+  | b :: bs => (if b then 1 else 0) + 2 * bits bs
+
+def ones : List Bool → Nat
+  | [] => 0
+  | b :: bs => (if b then 1 else 0) + ones bs
+
+def flips : List Bool → List Bool → Nat
+  | b :: bs, c :: cs => (if b = c then 0 else 1) + flips bs cs
+  | _, _ => 0
+
+theorem flips_self (xs : List Bool) : flips xs xs = 0 := by
+  induction xs with
+  | nil => rfl
+  | cons b xs ih => simp [flips, ih]
+
+def visitBit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  if b then (false, 1, true) else (true, 0, false)
+
+def start (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def step (xs : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  editPrefix visitBit 1 xs
+
+theorem bit_range (xs : List Bool) : bits xs < 2 ^ xs.length := by
+  induction xs with
+  | nil => simp [bits]
+  | cons b xs ih =>
+    cases b <;> simp [bits, Nat.pow_succ] <;> omega
+
+theorem increment (xs : List Bool) :
+    (step xs 0).value.2 ≤ 1 ∧
+    bits (step xs 0).value.1 + (step xs 0).value.2 * 2 ^ xs.length = bits xs + 1 ∧
+    (step xs 0).cost + ones (step xs 0).value.1 ≤ 2 + ones xs ∧
+    (step xs 0).cost = flips xs (step xs 0).value.1 := by
+  induction xs with
+  | nil => simp [step, editPrefix, bits, ones, flips, Charged.free]
+  | cons b xs ih =>
+    rcases ih with ⟨hcarry, hsum, hcost, hflip⟩
+    cases b with
+    | false =>
+      simp [step, editPrefix.cons, visitBit, bits, ones, flips, flips_self, Charged.pay]
+      omega
+    | true =>
+      simp only [step] at hcarry hsum hcost hflip
+      simp only [step, editPrefix.cons, visitBit, Bool.true_eq, if_true,
+        Charged.pay, Prod.fst, Prod.snd, bits, ones, flips, List.length_cons,
+        Nat.pow_succ]
+      simp
+      constructor
+      · exact hcarry
+      · constructor
+        · by_cases h : (editPrefix visitBit 1 xs).value.2 = 0
+          · simp [h] at hsum ⊢
+            omega
+          · have h' : (editPrefix visitBit 1 xs).value.2 = 1 := by omega
+            simp [h'] at hsum ⊢
+            omega
+        · constructor <;> omega
+
+theorem zeroBits (p : Nat) : bits (List.replicate p false) = 0 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => simp [List.replicate_succ, bits, ih]
+
+theorem zeroOnes (p : Nat) : ones (List.replicate p false) = 0 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => simp [List.replicate_succ, ones, ih]
+
+def spec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n := o ≤ 1 ∧ n < 2 ^ p ∧ n + o * 2 ^ p = m + 1
+
+def view (_ : Nat) (xs : List Bool) := bits xs
+def inv (p : Nat) (xs : List Bool) := xs.length = p
+def credit (_ : Nat) (xs : List Bool) := ones xs
+def work (x : List Nat × Nat) := x.2 + x.1.length
+
+theorem ok : (service start step).batch.RunsIn
+    (fun x ys => (spec x.2).accepts x.1 ys) work := by
+  refine service.linear (size := id) (spec := spec) 2 view inv credit ?_ ?_
+  · intro p
+    simp [start, inv, view, credit, spec, zeroBits, zeroOnes, Charged.pay]
+  · intro p xs i hs
+    have hh := increment xs
+    have hl : (step xs i).value.1.length = xs.length := by simp [step]
+    change xs.length = p at hs
+    change (step xs i).value.1.length = p ∧
+      ((step xs i).value.2 ≤ 1 ∧
+        bits (step xs i).value.1 < 2 ^ p ∧
+        bits (step xs i).value.1 + (step xs i).value.2 * 2 ^ p = bits xs + 1) ∧
+      (step xs i).cost + ones (step xs i).value.1 ≤ 2 + ones xs
+    refine ⟨hl.trans hs, hh.1, ?_, ?_, hh.2.2.1⟩
+    · rw [← hs, ← hl]
+      exact bit_range _
+    · rw [← hs]
+      exact hh.2.1
+
+-- build_all verified within work from ok

@@ -1,0 +1,6 @@
+BlockFlow.MaxFlow.Input.Resource.physicalWork	theorem	590488375	-
+BlockFlow.MaxFlow.Input.Resource.pointWidth	theorem	4161921770	-
+BlockFlow.MaxFlow.Input.boundedProvider	def	3199004273	1825451381
+BlockFlow.MaxFlow.Input.bounded_priced	theorem	2173035112	-
+BlockFlow.MaxFlow.Input.bounded_public_flow	theorem	2742121163	-
+BlockFlow.MaxFlow.Input.bounded_reliable	theorem	2666903611	-

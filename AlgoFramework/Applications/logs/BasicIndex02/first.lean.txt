@@ -1,0 +1,112 @@
+import Engine.BasicChance
+
+open Engine.Independent Engine.Stochastic
+
+def fair : Law Bool := Law.uniform Bool
+def twoBits : Law (Bool × Bool) := fair.product fair
+
+def code (p : Bool × Bool) : Nat :=
+  if p.1 then 2 else if p.2 then 1 else 0
+
+def attempt (p : Bool × Bool) : Option Nat :=
+  if p = (true, true) then none else some (code p)
+
+def solve (xs : List (Bool × Bool)) : Option Nat :=
+  (Process.retry attempt).run xs none
+
+def spec (xs : List (Bool × Bool)) : Option Nat :=
+  ((xs.filter (fun p => p != (true, true))).map code).head?
+
+def work (xs : List (Bool × Bool)) : Nat := xs.length
+
+lemma run_present (xs : List (Bool × Bool)) (k : Nat) :
+    (Process.retry attempt).run xs (some k) = some k := by
+  apply Process.run_stopped
+  rfl
+
+-- build_all verified within work for solve from ok
+theorem ok (xs : List (Bool × Bool)) : solve xs = spec xs := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih =>
+    rcases p with ⟨a,b⟩
+    cases a <;> cases b <;>
+      simp [solve, spec, Process.run, Process.retry, attempt, code] at ih ⊢ <;>
+      try exact ih
+
+theorem output_range (xs : List (Bool × Bool)) (k : Nat)
+    (h : solve xs = some k) : k < 3 := by
+  induction xs with
+  | nil => simp [solve, Process.run] at h
+  | cons p xs ih =>
+    rcases p with ⟨a,b⟩
+    cases a <;> cases b <;>
+      simp [solve, Process.run, Process.retry, attempt, code] at h ⊢ <;>
+      first | omega | exact ih (by simpa [solve] using h)
+
+lemma fair_mass (b : Bool) : fair.event (fun x => x = b) = (1/2 : ℚ) := by
+  cases b <;> unfold fair <;> rw [Law.uniform_event] <;>
+    first
+    | decide
+    | norm_num [Fintype.card_subtype, Fintype.card_bool, Finset.univ_bool]
+    | simp <;> norm_num
+
+lemma pair_mass (p : Bool × Bool) :
+    twoBits.event (fun z => z = p) = (1/4 : ℚ) := by
+  have h : (fun z : Bool × Bool => z = p) =
+      (fun z => z.1 = p.1 ∧ z.2 = p.2) := by
+    funext z
+    apply propext
+    exact ⟨fun e => ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩,
+      fun e => Prod.ext e.1 e.2⟩
+  rw [h, twoBits, fair.product_event, fair_mass, fair_mass]
+  norm_num
+
+lemma reject_mass : twoBits.event (fun p => attempt p = none) = (1/4 : ℚ) := by
+  have h : (fun p : Bool × Bool => attempt p = none) =
+      (fun p => p = (true,true)) := by
+    funext p
+    rcases p with ⟨a,b⟩
+    cases a <;> cases b <;> simp [attempt, code]
+  rw [h, pair_mass]
+
+lemma accept_mass (k : Nat) (hk : k < 3) :
+    twoBits.event (fun p => attempt p = some k) = (1/4 : ℚ) := by
+  have h : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+  rcases h with rfl | rfl | rfl
+  · have e : (fun p : Bool × Bool => attempt p = some 0) =
+        (fun p => p = (false,false)) := by
+      funext p
+      rcases p with ⟨a,b⟩
+      cases a <;> cases b <;> simp [attempt, code]
+    rw [e, pair_mass]
+  · have e : (fun p : Bool × Bool => attempt p = some 1) =
+        (fun p => p = (false,true)) := by
+      funext p
+      rcases p with ⟨a,b⟩
+      cases a <;> cases b <;> simp [attempt, code]
+    rw [e, pair_mass]
+  · have e : (fun p : Bool × Bool => attempt p = some 2) =
+        (fun p => p = (true,false)) := by
+      funext p
+      rcases p with ⟨a,b⟩
+      cases a <;> cases b <;> simp [attempt, code]
+    rw [e, pair_mass]
+
+theorem failure_exact (n : Nat) :
+    twoBits.probability n (fun xs => solve xs = none) = (1/4 : ℚ)^n := by
+  unfold solve
+  rw [Process.retry_none, reject_mass]
+
+theorem output_exact (n k : Nat) (hk : k < 3) :
+    twoBits.probability n (fun xs => solve xs = some k) =
+      (1/4 : ℚ) * opportunities (1/4 : ℚ) n := by
+  unfold solve
+  rw [Process.retry_some, reject_mass, accept_mass k hk]
+
+def bits (xs : List (Bool × Bool)) : Nat := 2 * work xs
+
+theorem bits_bound (n : Nat) (xs : List (Bool × Bool)) (h : xs.length ≤ n) :
+    bits xs ≤ 2*n := by
+  unfold bits work
+  omega

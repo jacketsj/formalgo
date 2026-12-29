@@ -1,0 +1,66 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Indirect.lean:24:2: error: unsolved goals
+case init
+n : ℕ
+⊢ ∀ (i : ℕ), (Array.replicate n 0)[i]?.getD 0 = 0
+/home/jacketsj/proj/formalgo-setup/Applications/Indirect.lean:28:16: error: Ambiguous term
+  read
+Possible interpretations:
+  Engine.Access.read : ℕ → Txn ℕ
+  
+  MonadReader.read : ?m.35 ?m.34
+/home/jacketsj/proj/formalgo-setup/Applications/Indirect.lean:26:2: error: unsolved goals
+case localStep
+n i x : ℕ
+a : Array ℕ
+s : ℕ → ℕ
+hs : a.size = n
+hr : ∀ (i : ℕ), a[i]?.getD 0 = if i < n then s i else 0
+⊢ ((do
+          let p ← StateT.run (Engine.Access.read i) a
+          let p ← StateT.run (write p.1 x) p.2
+          StateT.run (Engine.Access.read i) p.2).1 =
+      if i < n then if (if i < n then s i else 0) < n ∧ i = if i < n then s i else 0 then x else s i else 0) ∧
+    (do
+              let p ← StateT.run (Engine.Access.read i) a
+              let p ← StateT.run (write p.1 x) p.2
+              StateT.run (Engine.Access.read i) p.2).2.size =
+        n ∧
+      ∀ (i_1 : ℕ),
+        (do
+                    let p ← StateT.run (Engine.Access.read i) a
+                    let p ← StateT.run (write p.1 x) p.2
+                    StateT.run (Engine.Access.read i) p.2).2[i_1]?.getD
+            0 =
+          if i_1 < n then if (if i < n then s i else 0) < n ∧ i_1 = if i < n then s i else 0 then x else s i_1 else 0
+/home/jacketsj/proj/formalgo-setup/Applications/Indirect.lean:28:22: warning: This simp argument is unused:
+  write
+
+Hint: Omit it from the simp argument list.
+  simp [impl, read, w̵r̵i̵t̵e̵,̵ ̵step, rep, hs, hr]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Indirect.lean:28:40: warning: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  simp [impl, read, write, step, rep, hs̵,̵ ̵h̵r]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Indirect.lean:28:44: warning: This simp argument is unused:
+  hr
+
+Hint: Omit it from the simp argument list.
+  simp [impl, read, write, step, rep, hs,̵ ̵h̵r̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+compiled with Engine.Access.compile
+Applications.Indirect.fast
+  ∃ C,
+    (Formalgo.tdWordRAM
+          (Engine.operations
+            (driver
+              (Tree.emit 0
+                (Tree.fetch Value.index
+                  (Tree.put (Value.localAt 0) Value.payload
+                    (Tree.fetch Value.index (Tree.finish (Value.localAt 1))))))))).SolvableWithin
+      (spec impl) fun p => C * MachineKit.length p

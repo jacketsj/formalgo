@@ -1,0 +1,46 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:16:47: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 1
+where
+ c := ↑b
+ d := ↑a
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:17:12: warning: This simp argument is unused:
+  myIteration
+
+Hint: Omit it from the simp argument list.
+  simp [m̵y̵I̵t̵e̵r̵a̵t̵i̵o̵n̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:18:12: warning: This simp argument is unused:
+  myIteration
+
+Hint: Omit it from the simp argument list.
+  simp [m̵y̵I̵t̵e̵r̵a̵t̵i̵o̵n̵,̵ ̵Nat.not_lt_of_ge (Nat.le_of_lt h)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:19:20: warning: This simp argument is unused:
+  myIteration
+
+Hint: Omit it from the simp argument list.
+  simp [myGoal, m̵y̵I̵t̵e̵r̵a̵t̵i̵o̵n̵,̵ ̵max_eq_right (Nat.le_of_lt h)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:21:12: warning: This simp argument is unused:
+  myIteration
+
+Hint: Omit it from the simp argument list.
+  simp [m̵y̵I̵t̵e̵r̵a̵t̵i̵o̵n̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:22:20: warning: This simp argument is unused:
+  myIteration
+
+Hint: Omit it from the simp argument list.
+  simp [myGoal, m̵y̵I̵t̵e̵r̵a̵t̵i̵o̵n̵,̵ ̵max_eq_left (Nat.le_of_not_gt h)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+lifted with Engine.Registers.compile
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:24:0: error: Compare.fast depends on extra axioms [sorryAx]
+/home/jacketsj/proj/formalgo-setup/Bench/Compare.lean:25:0: error: Compare.fast depends on extra axioms [sorryAx]

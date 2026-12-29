@@ -1,0 +1,372 @@
+import Engine.Basic
+
+open Engine
+open Engine.Tree
+
+abbrev TreapLabel := Nat × Nat
+abbrev Treap := BinaryTree TreapLabel
+
+def treapL (a b : TreapLabel) : Prop :=
+  b.1 < a.1 ∧ a.2 ≤ b.2
+
+def treapR (a b : TreapLabel) : Prop :=
+  a.1 < b.1 ∧ a.2 ≤ b.2
+
+def treapOrder (a b : TreapLabel) : Prop :=
+  a.1 < b.1
+
+abbrev TreapValid := Valid treapL treapR
+abbrev TreapModel := Model treapL treapR
+
+def treapSplit : Recursive (Nat × Treap) (Treap × Treap) where
+  step x :=
+    match x.2 with
+    | .nil => .done (.nil, .nil)
+    | .node a l r =>
+      if a.1 < x.1 then
+        .recur (x.1, r) fun y => (.node a l y.1, y.2)
+      else
+        .recur (x.1, l) fun y => (y.1, .node a y.2 r)
+  rank x := x.2.height
+  decrease x := by
+    rcases x with ⟨k, t⟩
+    cases t with
+    | nil => simp
+    | node a l r =>
+      by_cases h : a.1 < k
+      · simp [h, BinaryTree.height] <;> omega
+      · simp [h, BinaryTree.height] <;> omega
+
+def treapSplitPost (k : Nat) (s : Treap) (y : Treap × Treap) : Prop :=
+  Selection treapL treapR (fun a => a.1 < k) s y.1 ∧
+  Selection treapL treapR (fun a => k ≤ a.1) s y.2
+
+theorem treapSplitCorrect :
+    treapSplit.Correct₂ (fun _ s => TreapValid s) treapSplitPost := by
+  apply Recursive.verify₂
+  intro k s hs
+  cases s with
+  | nil =>
+    simp [treapSplit]
+    exact ⟨Selection.nil treapL treapR _, Selection.nil treapL treapR _⟩
+  | node a l r =>
+    by_cases h : a.1 < k
+    · simp [treapSplit, h]
+      refine ⟨hs.right, ?_⟩
+      intro y hy
+      rcases hy with ⟨hyL, hyR⟩
+      have hl : All (fun x : TreapLabel => x.1 < k) l :=
+        hs.all_left.mono (fun x hx => by
+          change x.1 < a.1 ∧ a.2 ≤ x.2 at hx
+          omega)
+      exact ⟨hyL.keep_left hs h hl,
+        hyR.omit_left (by omega) (hl.mono (fun x hx => by omega))⟩
+    · simp [treapSplit, h]
+      refine ⟨hs.left, ?_⟩
+      intro y hy
+      rcases hy with ⟨hyL, hyR⟩
+      have hr : All (fun x : TreapLabel => k ≤ x.1) r :=
+        hs.all_right.mono (fun x hx => by
+          change a.1 < x.1 ∧ a.2 ≤ x.2 at hx
+          omega)
+      exact ⟨hyL.omit_right h (hr.mono (fun x hx => by omega)),
+        hyR.keep_right hs (by omega) hr⟩
+
+theorem treapRootMin (a : TreapLabel) (l r : Treap)
+    (h : TreapValid (.node a l r)) :
+    All (fun x : TreapLabel => a.2 ≤ x.2) (.node a l r) := by
+  intro x hx
+  have hl := h.all_left
+  have hr := h.all_right
+  simp at hx
+  rcases hx with hxa | hxl | hxr
+  · subst x
+    omega
+  · exact (hl x hxl).2
+  · exact (hr x hxr).2
+
+def treapMerge : Recursive (Treap × Treap) Treap where
+  step x :=
+    match x.1, x.2 with
+    | .nil, t => .done t
+    | s, .nil => .done s
+    | .node a l r, .node b u v =>
+      if a.2 ≤ b.2 then
+        .recur (r, x.2) fun y => .node a l y
+      else
+        .recur (x.1, u) fun y => .node b y v
+  rank x := x.1.height + x.2.height
+  decrease x := by
+    rcases x with ⟨s, t⟩
+    cases s with
+    | nil => simp
+    | node a l r =>
+      cases t with
+      | nil => simp
+      | node b u v =>
+        by_cases h : a.2 ≤ b.2
+        · simp [h, BinaryTree.height] <;> omega
+        · simp [h, BinaryTree.height] <;> omega
+
+def treapMergePre (s t : Treap) : Prop :=
+  TreapValid s ∧ TreapValid t ∧ Across treapOrder s t
+
+theorem treapMergeCorrect :
+    treapMerge.Correct₂ treapMergePre (UnionModel treapL treapR) := by
+  apply Recursive.verify₂
+  intro s t h
+  rcases h with ⟨hs, ht, hst⟩
+  cases s with
+  | nil =>
+    simp [treapMerge]
+    exact UnionModel.nil_left ht
+  | node a l r =>
+    cases t with
+    | nil =>
+      simp [treapMerge]
+      exact UnionModel.nil_right hs
+    | node b u v =>
+      by_cases hp : a.2 ≤ b.2
+      · simp [treapMerge, hp]
+        refine ⟨⟨hs.right, ht, hst.left_right⟩, ?_⟩
+        intro y hy
+        apply hy.node_left hs
+        intro x hx
+        exact ⟨hst.root_left x hx,
+          le_trans hp (treapRootMin b u v ht x hx)⟩
+      · simp [treapMerge, hp]
+        refine ⟨⟨hs, ht.left, hst.right_left⟩, ?_⟩
+        intro y hy
+        apply hy.node_right ht
+        intro x hx
+        exact ⟨hst.root_right x hx,
+          le_trans (by omega : b.2 ≤ a.2) (treapRootMin a l r hs x hx)⟩
+
+def treapCut (k : Nat) (s : Treap) : Charged (Treap × Treap) := do
+  let y ← treapSplit.call (k, s)
+  let z ← treapSplit.call (k + 1, y.2)
+  pure (y.1, z.2)
+
+def treapCutPost (k : Nat) (s : Treap) (y : Treap × Treap)
+    (c : Nat) : Prop :=
+  Selection treapL treapR (fun x => x.1 < k) s y.1 ∧
+  Selection treapL treapR (fun x => k < x.1) s y.2 ∧
+  c ≤ 2 * s.height
+
+theorem treapCutCorrect (k : Nat) (s : Treap) (hs : TreapValid s) :
+    (treapCut k s).Ensures (treapCutPost k s) := by
+  unfold treapCut
+  apply treapSplitCorrect.bind
+  · exact hs
+  intro y hy
+  apply treapSplitCorrect.bind
+  · exact hy.2.model.valid
+  intro z hz
+  rw [Charged.ensures_pure]
+  refine ⟨hy.1, ?_, ?_⟩
+  · have hh := hy.2.trans hz.2
+    have he : (fun x : TreapLabel => k ≤ x.1 ∧ k + 1 ≤ x.1) =
+        (fun x : TreapLabel => k < x.1) := by
+      funext x
+      apply propext
+      omega
+    rw [he] at hh
+    exact hh
+  · have hh := hy.2.height
+    simp only [treapSplit]
+    omega
+
+def treapWithout (k : Nat) (S : Set TreapLabel) : Set TreapLabel :=
+  {x ∈ S | x.1 ≠ k}
+
+def treapErase (k : Nat) (s : Treap) : Charged Treap := do
+  let y ← treapCut k s
+  treapMerge.call (y.1, y.2)
+
+theorem treapEraseCorrect (k : Nat) (s : Treap) (hs : TreapValid s) :
+    (treapErase k s).Ensures
+      (fun t c => TreapModel t (treapWithout k (contents s)) ∧
+        c ≤ 4 * s.height) := by
+  unfold treapErase
+  apply (treapCutCorrect k s hs).bind
+  intro y c hy
+  rcases hy with ⟨hl, hr, hc⟩
+  have ha : treapMergePre y.1 y.2 :=
+    ⟨hl.model.valid, hr.model.valid,
+      hl.across hr (fun x z hx hz => by
+        change x.1 < z.1
+        omega)⟩
+  have hm := treapMergeCorrect.call ha
+  apply hm.weaken
+  intro t d hd
+  rcases hd with ⟨hd, hcost⟩
+  constructor
+  · apply (hd.on hl.model hr.model).cast
+    ext a
+    simp [treapWithout]
+    omega
+  · have hL := hl.height
+    have hR := hr.height
+    simp only [treapMerge] at hcost
+    omega
+
+def treapSingle (k p : Nat) : Treap :=
+  .node (k, p) .nil .nil
+
+def treapPut (k p : Nat) (s : Treap) : Charged Treap := do
+  let y ← treapCut k s
+  let z ← treapMerge.call (y.1, treapSingle k p)
+  treapMerge.call (z, y.2)
+
+theorem treapPutCorrect (k p : Nat) (s : Treap) (hs : TreapValid s) :
+    (treapPut k p s).Ensures
+      (fun t c => TreapModel t (insert (k,p) (treapWithout k (contents s))) ∧
+        c ≤ 5 * s.height + 2) := by
+  unfold treapPut
+  apply (treapCutCorrect k s hs).bind
+  intro y c hy
+  rcases hy with ⟨hl, hr, hc⟩
+  have hm : TreapModel (treapSingle k p) {(k,p)} :=
+    Model.one treapL treapR (k,p)
+  have ho : All (fun x : TreapLabel => x.1 = k) (treapSingle k p) :=
+    All.one (k,p) rfl
+  have hab : Across treapOrder y.1 (treapSingle k p) :=
+    hl.all.combineAcross ho (fun x z hx hz => by
+      change x.1 < z.1
+      omega)
+  apply treapMergeCorrect.bind
+  · exact ⟨hl.model.valid, hm.valid, hab⟩
+  intro z hz
+  have har : Across treapOrder y.1 y.2 :=
+    hl.across hr (fun x a hx ha => by
+      change x.1 < a.1
+      omega)
+  have hbr : Across treapOrder (treapSingle k p) y.2 :=
+    ho.combineAcross hr.all (fun x a hx ha => by
+      change x.1 < a.1
+      omega)
+  have hzr : treapMergePre z y.2 :=
+    ⟨hz.model.valid, hr.model.valid, hz.across_left har hbr⟩
+  have hu := treapMergeCorrect.call hzr
+  apply hu.weaken
+  intro t d hd
+  rcases hd with ⟨hd, hcost⟩
+  constructor
+  · apply (hd.on (hz.on hl.model hm) hr.model).cast
+    ext a
+    simp [treapWithout]
+    omega
+  · have hL := hl.height
+    have hR := hr.height
+    have hZ := hz.height
+    simp only [treapMerge, treapSingle, BinaryTree.height] at hcost hZ ⊢
+    omega
+
+theorem treapSplitCharge (k : Nat) (s : Treap) :
+    (treapSplit.call (k,s)).cost = s.height := by
+  simp [treapSplit]
+
+theorem treapMergeCharge (s t : Treap) :
+    (treapMerge.call (s,t)).cost = s.height + t.height := by
+  simp [treapMerge]
+
+theorem treapCutCharge (k : Nat) (s : Treap) :
+    (treapCut k s).cost =
+      s.height + (treapSplit.eval (k,s)).2.height := by
+  simp [treapCut, treapSplitCharge]
+
+theorem treapEraseCharge (k : Nat) (s : Treap) :
+    (treapErase k s).cost =
+      (treapCut k s).cost + (treapCut k s).value.1.height +
+        (treapCut k s).value.2.height := by
+  simp [treapErase, treapMergeCharge, Nat.add_assoc]
+
+theorem treapPutCharge (k p : Nat) (s : Treap) :
+    (treapPut k p s).cost =
+      (treapCut k s).cost +
+      ((treapCut k s).value.1.height + (treapSingle k p).height) +
+      (treapMerge.eval ((treapCut k s).value.1, treapSingle k p)).height +
+      (treapCut k s).value.2.height := by
+  simp [treapPut, treapMergeCharge, Nat.add_assoc]
+
+theorem treapSeparated : Separated treapL treapR := by
+  constructor
+  · intro x h
+    exact Nat.lt_irrefl _ h.1
+  · intro x h
+    exact Nat.lt_irrefl _ h.1
+  · intro x y h j
+    exact Nat.lt_asymm h.1 j.1
+
+abbrev TreapRequest := Nat × Nat × Nat
+
+def treapUpdate (x : Set TreapLabel × TreapRequest) :
+    Set TreapLabel × Unit :=
+  (if x.2.2.2 = 0 then
+      treapWithout x.2.1 x.1
+    else
+      insert (x.2.1, x.2.2.1) (treapWithout x.2.1 x.1),
+    ())
+
+def treapSpec :=
+  Protocol.action (∅ : Set TreapLabel) treapUpdate
+
+def treapStart : Treap := .nil
+
+def treapOp (i : TreapRequest) (s : Treap) : Charged (Treap × Unit) := do
+  let t ← if i.2.2 = 0 then treapErase i.1 s
+    else treapPut i.1 i.2.1 s
+  pure (t, ())
+
+def treapSize (s : Treap) : Nat :=
+  5 * s.numNodes + 2
+
+theorem ok :
+    PricedSimulation treapStart treapOp treapSpec TreapModel treapSize 5 := by
+  apply PricedSimulation.transition
+  · exact Model.nil treapL treapR
+  · intro i s m t hs ht
+    unfold treapSize
+    by_cases h : i.2.2 = 0
+    · have ht' : TreapModel t (treapWithout i.1 m) := by
+        simpa [treapUpdate, h] using ht
+      have hsub : treapWithout i.1 m ⊆ m := by
+        intro x hx
+        exact hx.1
+      have hn := ht'.nodes_le hs treapSeparated hsub
+      omega
+    · have ht' : TreapModel t
+          (insert (i.1,i.2.1) (treapWithout i.1 m)) := by
+        simpa [treapUpdate, h] using ht
+      have hsub :
+          insert (i.1,i.2.1) (treapWithout i.1 m) ⊆
+            insert (i.1,i.2.1) m := by
+        intro x hx
+        simp [treapWithout] at hx ⊢
+        grind
+      have hn := ht'.nodes_le_insert hs treapSeparated hsub
+      omega
+  · intro i s m hs
+    unfold treapOp
+    by_cases h : i.2.2 = 0
+    · simp only [h, if_true]
+      apply (treapEraseCorrect i.1 s hs.valid).bind
+      intro t c ht
+      rw [Charged.ensures_pure]
+      constructor
+      · simpa [treapUpdate, h, hs.eq] using ht.1
+      · have hh := BinaryTree.height_le_numNodes s
+        have hc := ht.2
+        unfold treapSize
+        omega
+    · simp only [h, if_false]
+      apply (treapPutCorrect i.1 i.2.1 s hs.valid).bind
+      intro t c ht
+      rw [Charged.ensures_pure]
+      constructor
+      · simpa [treapUpdate, h, hs.eq] using ht.1
+      · have hh := BinaryTree.height_le_numNodes s
+        have hc := ht.2
+        unfold treapSize
+        omega
+-- build_all verified from ok

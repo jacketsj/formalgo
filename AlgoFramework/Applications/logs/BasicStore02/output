@@ -1,0 +1,129 @@
+Source.lean:86:17: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.pure_cost, Recursive.call_cost, storeLookup]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:86:36: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵
+  ̵ ̵ ̵ ̵ ̵Recursive.call_cost, storeLookup]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:92:38: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, Charged.pure_cost, h,̵ ̵h̵1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:94:40: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, Charged.pure_cost, h,̵ ̵h̵1, h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:94:43: warning: This simp argument is unused:
+  h1
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, Charged.pure_cost, h, h1̵,̵ ̵h̵2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:116:19: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.bind_value, Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Recursive.call_value, hc, hr]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:116:38: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵ ̵Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Recursive.call_value, hc, hr]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:116:58: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.bind_cost, Charged.bind_value, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵Charged.pure_value, Recursive.call_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Recursive.call_value, hc, hr]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:117:8: warning: This simp argument is unused:
+  Charged.pure_value
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.bind_cost, Charged.bind_value, Charged.pure_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵v̵a̵l̵u̵e̵,̵ ̵Recursive.call_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Recursive.call_value, hc, hr]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:122:10: warning: This simp argument is unused:
+  h0
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeMap, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value, h̵0̵,̵ ̵h1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:126:12: warning: This simp argument is unused:
+  h0
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value, h̵0̵,̵ ̵h1, h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:126:16: warning: This simp argument is unused:
+  h1
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, storeSpec, Protocol.action, storeUpdate, storeView, storeSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value, h0, h̵1̵,̵ ̵h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:118:20: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:126:28: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:118:20: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:126:28: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:122:18: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:130:26: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := storeSpec.accepts } fun i => C * MachineKit.Control.total ok.work i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin { valid := storeSpec.accepts } fun i =>
+      C * MachineKit.Control.total ok.work i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := storeSpec.accepts } fun i =>
+      C * MachineKit.Control.total ok.work i

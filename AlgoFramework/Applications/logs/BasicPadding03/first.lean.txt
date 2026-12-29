@@ -1,0 +1,206 @@
+import Engine.BasicChance
+
+open Engine Engine.Independent Engine.Independent.Law
+open scoped BigOperators
+
+structure PartitionInput where
+  n : Nat
+  r : Nat
+  distances : List Nat
+  lower : List Nat
+  draws : List (Nat × Nat)
+
+def dist (a : PartitionInput) (u v : Nat) : Nat :=
+  Rectangle.read a.n a.distances u v
+
+def lowerEntry (a : PartitionInput) (c v : Nat) : Nat :=
+  Rectangle.read a.n a.lower c v
+
+def candidate (a : PartitionInput) (v : Nat) (z : Nat × Nat) : Nat :=
+  if z.1 < a.n ∧ Bounded.someBelow a.n
+      (fun u => dist a u v ≤ a.r ∧ z.2 < lowerEntry a z.1 u)
+  then z.1 + 1 else 0
+
+def vertexLabel (a : PartitionInput) (xs : List (Nat × Nat)) (v : Nat) : Nat :=
+  let k := FirstValue.pick 0 xs (candidate a v)
+  if k = 0 then v else k - 1
+
+def result (a : PartitionInput) : List Nat :=
+  (List.range a.n).map (vertexLabel a a.draws)
+
+def good (a : PartitionInput) (out : List Nat) : Prop :=
+  out.length = a.n ∧
+  ∀ v : Fin a.n, out[v.val]? = some (vertexLabel a a.draws v.val)
+
+def time (a : PartitionInput) : Nat :=
+  100 * (a.n + 1) * (a.draws.length + 1) * (a.n + 1)
+
+theorem ok (a : PartitionInput) : good a (result a) := by
+  constructor
+  · simp [result]
+  · intro v
+    simp [result, v.isLt]
+
+theorem vertexLabel_cons_hit (a : PartitionInput) (v c : Nat)
+    (z : Nat × Nat) (xs : List (Nat × Nat))
+    (h : candidate a v z = c + 1) :
+    vertexLabel a (z :: xs) v = c := by
+  simp [vertexLabel, FirstValue.pick_cons, h]
+
+theorem vertexLabel_cons_miss (a : PartitionInput) (v : Nat)
+    (z : Nat × Nat) (xs : List (Nat × Nat))
+    (h : candidate a v z = 0) :
+    vertexLabel a (z :: xs) v = vertexLabel a xs v := by
+  simp [vertexLabel, FirstValue.pick_cons, h]
+
+theorem partition_radius (a : PartitionInput) (R : Nat)
+    (x : Fin a.n → Fin a.n → Nat)
+    (hzero : ∀ v : Fin a.n, dist a v.val v.val = 0)
+    (hsupport : ∀ c v : Fin a.n, 0 < x c v → dist a c.val v.val ≤ R)
+    (hlocal : ∀ u v : Fin a.n, dist a u.val v.val ≤ 2 * a.r →
+      ∀ c : Fin a.n, lowerEntry a c.val u.val ≤ x c v) :
+    ∀ v : Fin a.n, ∃ c : Fin a.n,
+      (result a)[v.val]? = some c.val ∧ dist a c.val v.val ≤ R := by
+  intro v
+  let k := FirstValue.pick 0 a.draws (candidate a v.val)
+  have hout := (ok a).2 v
+  by_cases hk : k = 0
+  · refine ⟨v, ?_, ?_⟩
+    · rw [hout]
+      simp [vertexLabel, ← show k = _ from rfl, hk]
+    · rw [hzero v]
+      exact Nat.zero_le R
+  · obtain ⟨z, _, hz⟩ := FirstValue.of_ne_default hk
+    have hcand : candidate a v.val z ≠ 0 := by
+      rwa [hz]
+    have hguard : z.1 < a.n ∧ Bounded.someBelow a.n
+        (fun u => dist a u v.val ≤ a.r ∧ z.2 < lowerEntry a z.1 u) := by
+      by_contra h
+      exact hcand (if_neg h)
+    let c : Fin a.n := ⟨z.1, hguard.1⟩
+    obtain ⟨u, hu⟩ := Bounded.someBelow_fin.mp hguard.2
+    have hx := hlocal u v (by omega) c
+    have hnear : dist a c.val v.val ≤ R := by
+      apply hsupport c v
+      have hlt := hu.2
+      change z.2 < lowerEntry a c.val u.val at hlt
+      omega
+    have hc : k = c.val + 1 := by
+      rw [← hz]
+      exact if_pos hguard
+    refine ⟨c, ?_, hnear⟩
+    rw [hout]
+    change some (if k = 0 then v.val else k - 1) = some c.val
+    simp [hk, hc]
+
+def encodeDraw {n D : Nat} (z : Fin n × Fin D) : Nat × Nat :=
+  (z.1.val, z.2.val)
+
+def withDraws (a : PartitionInput) {D : Nat}
+    (xs : List (Fin a.n × Fin D)) : PartitionInput :=
+  { a with draws := xs.map encodeDraw }
+
+theorem read_result_draws (a : PartitionInput) {D : Nat}
+    (xs : List (Fin a.n × Fin D)) (v : Fin a.n) :
+    (result (withDraws a xs))[v.val]? =
+      some (vertexLabel a (xs.map encodeDraw) v.val) := by
+  simpa [withDraws, vertexLabel, candidate, dist, lowerEntry] using
+    (ok (withDraws a xs)).2 v
+
+theorem partition_padding (a : PartitionInput) (D : Nat)
+    [NeZero a.n] [NeZero D] (q : ℚ)
+    (x : Fin a.n → Fin a.n → Nat)
+    (hzero : ∀ v : Fin a.n, dist a v.val v.val = 0)
+    (hsym : ∀ u v : Fin a.n, dist a u.val v.val = dist a v.val u.val)
+    (htri : ∀ u v w : Fin a.n, dist a u.val w.val ≤
+      dist a u.val v.val + dist a v.val w.val)
+    (hxbound : ∀ c v : Fin a.n, x c v ≤ D)
+    (hybound : ∀ c v : Fin a.n, lowerEntry a c.val v.val ≤ D)
+    (hxsum : ∀ v : Fin a.n, (∑ c : Fin a.n, x c v) ≤ D)
+    (hysum : ∀ v : Fin a.n,
+      q ≤ (∑ c : Fin a.n, (lowerEntry a c.val v.val : ℚ)) / D)
+    (hlocal : ∀ u v : Fin a.n, dist a u.val v.val ≤ 2 * a.r →
+      ∀ c : Fin a.n, lowerEntry a c.val u.val ≤ x c v)
+    (v : Fin a.n) :
+    let draws := (uniform (Fin a.n)).product (uniform (Fin D))
+    q / 4 ≤ draws.probability a.n (fun xs =>
+      ∀ w : Fin a.n, dist a v.val w.val ≤ a.r →
+        (result (withDraws a xs))[w.val]? =
+          (result (withDraws a xs))[v.val]?) := by
+  intro draws
+  let G : Fin a.n × Fin D → Prop :=
+    fun z => z.2.val < lowerEntry a z.1.val v.val
+  let B : Fin a.n × Fin D → Prop :=
+    fun z => z.2.val < x z.1 v
+  let P : List (Fin a.n × Fin D) → Prop :=
+    fun xs => ∀ w : Fin a.n, dist a v.val w.val ≤ a.r →
+      (result (withDraws a xs))[w.val]? =
+        (result (withDraws a xs))[v.val]?
+  letI : DecidablePred G := fun z => inferInstanceAs (Decidable
+    (z.2.val < lowerEntry a z.1.val v.val))
+  letI : DecidablePred B := fun z => inferInstanceAs (Decidable
+    (z.2.val < x z.1 v))
+  have hv : dist a v.val v.val ≤ a.r := by
+    rw [hzero v]
+    exact Nat.zero_le _
+  have sub : ∀ z, G z → B z := by
+    intro z hz
+    have hl := hlocal v v (by rw [hzero v]; exact Nat.zero_le _) z.1
+    exact lt_of_lt_of_le hz hl
+  have hit : ∀ z, G z → ∀ w : Fin a.n, dist a v.val w.val ≤ a.r →
+      candidate a w.val (encodeDraw z) = z.1.val + 1 := by
+    intro z hz w hw
+    apply if_pos
+    refine ⟨z.1.isLt, Bounded.someBelow_fin.mpr ?_⟩
+    exact ⟨v, hw, hz⟩
+  have miss : ∀ z, ¬ B z → ∀ w : Fin a.n, dist a v.val w.val ≤ a.r →
+      candidate a w.val (encodeDraw z) = 0 := by
+    intro z hz w hw
+    apply if_neg
+    intro h
+    obtain ⟨u, hu⟩ := Bounded.someBelow_fin.mp h.2
+    have hdist := htri u w v
+    have hreverse := hsym w v
+    have huw := hu.1
+    have huv : dist a u.val v.val ≤ 2 * a.r := by omega
+    have hl := hlocal u v huv z.1
+    apply hz
+    exact lt_of_lt_of_le hu.2 hl
+  have win : ∀ z xs, G z → (∀ y ∈ xs, ¬ B y) → P (z :: xs) := by
+    intro z xs hz _ w hw
+    simp only [read_result_draws, List.map_cons,
+      vertexLabel_cons_hit a w.val z.1.val (encodeDraw z)
+        (xs.map encodeDraw) (hit z hz w hw),
+      vertexLabel_cons_hit a v.val z.1.val (encodeDraw z)
+        (xs.map encodeDraw) (hit z hz v hv)]
+  have skip : ∀ z xs, ¬ B z → P xs → P (z :: xs) := by
+    intro z xs hz hp w hw
+    have he := hp w hw
+    simp only [read_result_draws] at he
+    simpa only [read_result_draws, List.map_cons,
+      vertexLabel_cons_miss a w.val (encodeDraw z)
+        (xs.map encodeDraw) (miss z hz w hw),
+      vertexLabel_cons_miss a v.val (encodeDraw z)
+        (xs.map encodeDraw) (miss z hz v hv)] using he
+  have hq : q ≤ (a.n : ℚ) * draws.event G := by
+    change q ≤ (a.n : ℚ) *
+      ((uniform (Fin a.n)).product (uniform (Fin D))).event
+        (fun z => z.2.val < lowerEntry a z.1.val v.val)
+    rw [uniform_interval_rate (fun c : Fin a.n => lowerEntry a c.val v.val)
+      (fun c => hybound c v)]
+    exact hysum v
+  have hb : (a.n : ℚ) * draws.event B ≤ 1 := by
+    change (a.n : ℚ) *
+      ((uniform (Fin a.n)).product (uniform (Fin D))).event
+        (fun z => z.2.val < x z.1 v) ≤ 1
+    rw [uniform_interval_rate (fun c : Fin a.n => x c v)
+      (fun c => hxbound c v)]
+    have hc : (∑ c : Fin a.n, (x c v : ℚ)) ≤ (D : ℚ) := by
+      exact_mod_cast hxsum v
+    have hD : 0 < (D : ℚ) := by
+      exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne D)
+    apply (div_le_iff₀ hD).2
+    simpa using hc
+  exact draws.probability_unique_ge a.n G B P sub win skip q hq hb
+
+-- build_all verified within time for result from ok

@@ -1,0 +1,108 @@
+import Engine.Basic
+open Engine
+
+def zeros : List Nat → Nat
+  | [] => 0
+  | i :: xs => if i = 0 then zeros xs + 1 else zeros xs
+
+def answer (_ : Nat) (xs : List Nat) (o : Nat) : Prop :=
+  o = zeros xs
+
+def port := Interface.history answer
+
+def handle (s : Nat × Nat) : Nat × Nat :=
+  let t := if s.2 = 0 then s.1 + 1 else s.1
+  (t, t)
+
+def provider := Component.simple (fun (_ : Nat) => 0) handle
+
+theorem impl : port.Accepts provider := by
+  refine Interface.summary (fun (_ : Nat) xs => zeros xs) ?_ ?_
+  · intro p
+    rfl
+  · intro p xs i
+    exact ⟨rfl, rfl⟩
+
+theorem substitution {A B : Type} (c : Client port.Accepts A B)
+    {g : A → B → Prop} {t : A → Nat} (h : c.RunsIn g t) :
+    (c.link provider).RunsIn g t :=
+  h.link impl
+
+structure Caller where
+  remaining : Nat
+  limit : Nat
+  reply : Nat
+
+def client := port.drive
+  (fun (_ : Nat × Nat) => 0)
+  (fun x => Caller.mk x.1 x.2 0)
+  (fun c => 0 < c.remaining)
+  (fun c => if c.reply < c.limit then 0 else 1)
+  (fun c o => Caller.mk (c.remaining - 1) c.limit o)
+  (fun c => c.reply)
+
+def goal (x : Nat × Nat) (o : Nat) : Prop :=
+  o = min x.1 x.2
+
+def time (x : Nat × Nat) : Nat := x.1
+
+def inv (x : Nat × Nat) (c : Caller) (m : List Nat) : Prop :=
+  c.remaining ≤ x.1 ∧ c.limit = x.2 ∧
+  c.reply = min (x.1 - c.remaining) x.2 ∧ c.reply = zeros m
+
+def rank (_ : Nat × Nat) (c : Caller) (_ : List Nat) : Nat :=
+  c.remaining
+
+theorem min_step (a k : Nat) :
+    (if min a k < k then min a k + 1 else min a k) =
+      min (a + 1) k := by
+  by_cases h : a < k
+  · have h₁ : min a k = a := Nat.min_eq_left (by omega)
+    have h₂ : min (a + 1) k = a + 1 := Nat.min_eq_left (by omega)
+    simp [h₁, h₂, h]
+  · have h₁ : min a k = k := Nat.min_eq_right (by omega)
+    have h₂ : min (a + 1) k = k := Nat.min_eq_right (by omega)
+    simp [h₁, h₂]
+
+theorem correct : client.RunsIn goal time := by
+  refine Interface.drive.ranked inv rank ?_ ?_ ?_
+  · intro x
+    change (x.1 ≤ x.1 ∧ x.2 = x.2 ∧
+      0 = min (x.1 - x.1) x.2 ∧ 0 = zeros []) ∧ x.1 ≤ x.1
+    simp [zeros]
+  · intro x c m o n ih active step
+    rcases ih with ⟨hr, hk, hm, hc⟩
+    change 0 < c.remaining at active
+    change answer 0 ((if c.reply < c.limit then 0 else 1) :: m) o ∧
+      n = (if c.reply < c.limit then 0 else 1) :: m at step
+    rcases step with ⟨ho, hn⟩
+    change o = zeros ((if c.reply < c.limit then 0 else 1) :: m) at ho
+    subst n
+    have hop : o = if c.reply < c.limit then c.reply + 1 else c.reply := by
+      by_cases h : c.reply < c.limit
+      · rw [ho]
+        simp [h, zeros, ← hc]
+      · rw [ho]
+        simp [h, zeros, ← hc]
+    have hm' : o = min ((x.1 - c.remaining) + 1) x.2 := by
+      rw [hop, hm, hk]
+      exact min_step _ _
+    have hsub : x.1 - (c.remaining - 1) = (x.1 - c.remaining) + 1 := by
+      omega
+    refine ⟨?_, ?_⟩
+    · change c.remaining - 1 ≤ x.1 ∧ c.limit = x.2 ∧
+        o = min (x.1 - (c.remaining - 1)) x.2 ∧
+        o = zeros ((if c.reply < c.limit then 0 else 1) :: m)
+      refine ⟨by omega, hk, ?_, ho⟩
+      rw [hsub]
+      exact hm'
+    · change c.remaining - 1 < c.remaining
+      omega
+  · intro x c m ih done
+    change ¬ 0 < c.remaining at done
+    change c.reply = min x.1 x.2
+    have he : c.remaining = 0 := by omega
+    simpa [he] using ih.2.2.1
+
+def installed := correct.link impl
+-- build_all verified from installed

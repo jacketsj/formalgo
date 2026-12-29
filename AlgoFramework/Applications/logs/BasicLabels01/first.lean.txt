@@ -1,0 +1,97 @@
+import Engine.Basic
+open Engine
+open scoped BigOperators
+
+structure LabelInput where
+  rows : Nat
+  cols : Nat
+  den : Nat
+  budget : Nat
+  cells : List Nat
+
+def entry (x : LabelInput) (i j : Nat) : Nat :=
+  if x.den ≤ x.rows * Rectangle.read x.cols x.cells i j then 1 else 0
+
+def result (x : LabelInput) :=
+  Rectangle.tabulate x.rows x.cols (entry x)
+
+def time (x : LabelInput) := x.rows * x.cols + x.rows
+
+def good (x : LabelInput) (out : List Nat) : Prop :=
+  ∀ (allowed : Nat → Nat → Prop) (family : Set (Set Nat))
+    (score : Set Nat → Nat → Nat),
+    0 < x.rows →
+    0 < x.den →
+    (∀ i j, i < x.rows → j < x.cols →
+      0 < Rectangle.read x.cols x.cells i j → allowed i j) →
+    (∀ j, j < x.cols →
+      (∑ i ∈ Finset.range x.rows, Rectangle.read x.cols x.cells i j) ≤
+        x.budget * x.den) →
+    (∀ s ∈ family,
+      (∀ j ∈ s, j < x.cols) ∧
+      x.den ≤ (∑ i ∈ Finset.range x.rows, score s i) ∧
+      (∀ i j, i < x.rows → j ∈ s →
+        score s i ≤ Rectangle.read x.cols x.cells i j)) →
+    out.length = x.rows * x.cols ∧
+    (∀ i j, i < x.rows → j < x.cols →
+      Rectangle.read x.cols out i j =
+        (if x.den ≤ x.rows * Rectangle.read x.cols x.cells i j then 1 else 0)) ∧
+    (∀ i j, i < x.rows → j < x.cols →
+      Rectangle.read x.cols out i j = 1 → allowed i j) ∧
+    (∀ s ∈ family, ∃ i, i < x.rows ∧
+      ∀ j ∈ s, Rectangle.read x.cols out i j = 1) ∧
+    (∀ j, j < x.cols →
+      ((Finset.range x.rows).filter
+        (fun i => Rectangle.read x.cols out i j = 1)).card ≤ x.rows * x.budget)
+
+theorem ok (x : LabelInput) : good x (result x) := by
+  intro allowed family score hrows hden hallowed hbudget hfamily
+  have hread (i j : Nat) (hi : i < x.rows) (hj : j < x.cols) :
+      Rectangle.read x.cols (result x) i j =
+        (if x.den ≤ x.rows * Rectangle.read x.cols x.cells i j then 1 else 0) := by
+    change Rectangle.read x.cols (Rectangle.tabulate x.rows x.cols (entry x)) i j =
+      entry x i j
+    exact Rectangle.read_tabulate (entry x) hi hj
+  have hiff (i j : Nat) (hi : i < x.rows) (hj : j < x.cols) :
+      Rectangle.read x.cols (result x) i j = 1 ↔
+        x.den ≤ x.rows * Rectangle.read x.cols x.cells i j := by
+    by_cases h : x.den ≤ x.rows * Rectangle.read x.cols x.cells i j
+    · simp [hread i j hi hj, h]
+    · simp [hread i j hi hj, h]
+  refine ⟨Rectangle.length_tabulate x.rows x.cols (entry x), hread, ?_, ?_, ?_⟩
+  · intro i j hi hj hselected
+    have hc := (hiff i j hi hj).mp hselected
+    apply hallowed i j hi hj
+    by_contra hn
+    have hz : Rectangle.read x.cols x.cells i j = 0 := by omega
+    rw [hz, Nat.mul_zero] at hc
+    omega
+  · intro s hs
+    obtain ⟨hbound, hsum, hscore⟩ := hfamily s hs
+    have hne : (Finset.range x.rows).Nonempty :=
+      ⟨0, Finset.mem_range.mpr hrows⟩
+    obtain ⟨i, hi, hlarge⟩ := FiniteSum.exists_large hne hsum
+    rw [Finset.card_range] at hlarge
+    have hir := Finset.mem_range.mp hi
+    refine ⟨i, hir, ?_⟩
+    intro j hj
+    apply (hiff i j hir (hbound j hj)).mpr
+    exact hlarge.trans (Nat.mul_le_mul_left x.rows (hscore i j hir hj))
+  · intro j hj
+    have hcharge := FiniteSum.charge_filter
+      (s := Finset.range x.rows)
+      (p := fun i => Rectangle.read x.cols (result x) i j = 1)
+      (f := fun i => Rectangle.read x.cols x.cells i j)
+      (q := x.den) (k := x.rows)
+      (fun i hi hs => (hiff i j (Finset.mem_range.mp hi) hj).mp hs)
+    have hc :
+        ((Finset.range x.rows).filter
+          (fun i => Rectangle.read x.cols (result x) i j = 1)).card * x.den ≤
+          (x.rows * x.budget) * x.den := calc
+      _ ≤ x.rows * (∑ i ∈ Finset.range x.rows,
+          Rectangle.read x.cols x.cells i j) := hcharge
+      _ ≤ x.rows * (x.budget * x.den) :=
+          Nat.mul_le_mul_left x.rows (hbudget j hj)
+      _ = (x.rows * x.budget) * x.den := (Nat.mul_assoc _ _ _).symm
+    exact Nat.le_of_mul_le_mul_right hc hden
+-- build_all verified within time for result from ok

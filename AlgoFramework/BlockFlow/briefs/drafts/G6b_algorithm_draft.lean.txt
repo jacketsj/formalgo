@@ -1,0 +1,291 @@
+import Mathlib
+import BlockFlow.Core.Graph
+import Engine.Dynamics
+import Engine.PathBudget
+
+/-!
+# Binary rounding of dyadic flows by Euler tours (task G6)
+
+This module states the binary-rounding theorem for flows on a directed
+multigraph.  A rational flow whose net inflow is integral at every vertex can
+be rounded to an integral flow with the same net inflow, no larger cost and
+the same integral box bounds.  The algorithmic version works with numerators
+over a common power-of-two denominator `2 ^ j`, repeatedly flipping sign
+choices on an Euler-tour decomposition of the arcs with odd numerators and
+then dividing every numerator by two.
+
+The file also contains an executable implementation of the algorithm and a
+framework work bound for its primitive state-machine steps.
+-/
+
+namespace BlockFlow.Gen.BinaryRounding
+
+open BlockFlow (Digraph)
+
+/-! ## Mathematical statement -/
+
+/-- `x` has integral net inflow at every vertex. -/
+def HasIntegralInflow {n m : ℕ} (G : Digraph n m) (x : Fin m → ℚ) : Prop :=
+  ∀ v : Fin n, ∃ z : ℤ, G.inflow x v = (z : ℚ)
+
+/-- A dyadic flow represented by numerators `N` over denominator `2 ^ j`. -/
+def scaledFlow {m : ℕ} (N : Fin m → ℤ) (j : ℕ) : Fin m → ℚ :=
+  fun e => (N e : ℚ) / (2 : ℚ) ^ j
+
+/-- The ordinary rational-flow form of binary rounding: every rational
+feasible flow with integral net inflows has an integral flow with the same
+net inflows, the same bounds and no larger cost. -/
+theorem exists_integral_rounding {n m : ℕ} (G : Digraph n m)
+    (lo hi cost : Fin m → ℤ) (x : Fin m → ℚ)
+    (hlo : ∀ e : Fin m, (lo e : ℚ) ≤ x e)
+    (hhi : ∀ e : Fin m, x e ≤ (hi e : ℚ))
+    (hin : HasIntegralInflow G x) :
+    ∃ y : Fin m → ℤ,
+      (∀ e : Fin m, lo e ≤ y e ∧ y e ≤ hi e) ∧
+      G.inflow (fun e : Fin m => (y e : ℚ)) = G.inflow x ∧
+      (∑ e, (cost e : ℚ) * (y e : ℚ)) ≤ ∑ e, (cost e : ℚ) * x e := by
+  sorry
+
+/-- The dyadic form of binary rounding, matching the algorithm's input
+representation.  Integral net inflow is expressed by divisibility of the
+integer numerator inflow by `2 ^ j`. -/
+theorem exists_integral_rounding_dyadic {n m : ℕ} (G : Digraph n m)
+    (lo hi cost : Fin m → ℤ) (j : ℕ) (N : Fin m → ℤ)
+    (hlo : ∀ e : Fin m, (2 : ℤ) ^ j * lo e ≤ N e)
+    (hhi : ∀ e : Fin m, N e ≤ (2 : ℤ) ^ j * hi e)
+    (hin : ∀ v : Fin n, (2 : ℤ) ^ j ∣ G.inflow N v) :
+    ∃ y : Fin m → ℤ,
+      (∀ e : Fin m, lo e ≤ y e ∧ y e ≤ hi e) ∧
+      G.inflow (fun e : Fin m => (y e : ℚ)) = G.inflow (scaledFlow N j) ∧
+      (∑ e, (cost e : ℚ) * (y e : ℚ)) ≤
+        ∑ e, (cost e : ℚ) * scaledFlow N j e := by
+  sorry
+
+/-! ## Executable state machine for the algorithm -/
+
+/-- One step of a closed-walk decomposition phase. -/
+inductive Phase where
+  | startRound
+  | reset
+  | build
+  | decomp
+  | applyLoad
+  | applyScan
+  | applyWrite
+  | halve
+  | done
+  deriving DecidableEq, Repr
+
+/-- Mutable-style state of one binary-rounding computation.  The field `fuel`
+is a countdown used to schedule the executable run and to state the work
+bound. -/
+structure RState (n m : ℕ) where
+  level : ℕ
+  fuel : ℕ
+  M : Fin m → ℤ
+  adj : Fin n → List (Fin m × ℤ)
+  used : Fin m → Bool
+  stackV : List (Fin n)
+  stackE : List (Fin m × ℤ)
+  circuit : List (Fin m × ℤ)
+  tours : List (List (Fin m × ℤ))
+  pos : ℕ
+  current : List (Fin m × ℤ)
+  scanRest : List (Fin m × ℤ)
+  delta : ℤ
+  sign : ℤ
+  phase : Phase
+
+/-- A generous linear schedule bound for all primitive steps of one run. -/
+def roundFuel (n m j : ℕ) : ℕ :=
+  12 * (j * (n + m + 2) + 1)
+
+/-- Is an integer numerator odd? -/
+def isOdd (z : ℤ) : Bool := decide (z % 2 ≠ 0)
+
+/-- Initial state of the algorithm on numerators `N` over `2 ^ j`. -/
+def initialState {n m : ℕ} (N : Fin m → ℤ) (j : ℕ) : RState n m where
+  level := j
+  fuel := roundFuel n m j
+  M := N
+  adj := fun _ => []
+  used := fun _ => false
+  stackV := []
+  stackE := []
+  circuit := []
+  tours := []
+  pos := 0
+  current := []
+  scanRest := []
+  delta := 0
+  sign := 0
+  phase := .startRound
+
+/-- One primitive transition of the algorithm.  Every branch inspects or
+updates a constant number of scalar/array cells. -/
+def roundStepCore {n m : ℕ} (G : Digraph n m) (cost : Fin m → ℤ)
+    (st : RState n m) : RState n m :=
+  match st.phase with
+  | .startRound =>
+      if st.level = 0 then
+        { st with phase := .done }
+      else
+        { st with phase := .reset, pos := 0, stackV := [], stackE := [],
+                  circuit := [], tours := [], current := [], scanRest := [],
+                  delta := 0, sign := 0 }
+  | .reset =>
+      let adj' := if h : st.pos < n then
+          Function.update st.adj ⟨st.pos, h⟩ [] else st.adj
+      let used' := if h : st.pos < m then
+          Function.update st.used ⟨st.pos, h⟩ false else st.used
+      if st.pos < max n m then
+        { st with adj := adj', used := used', pos := st.pos + 1 }
+      else
+        { st with adj := adj', used := used', pos := 0, phase := .build }
+  | .build =>
+      if h : st.pos < m then
+        let e : Fin m := ⟨st.pos, h⟩
+        let st1 := if isOdd (st.M e) then
+            let a1 := Function.update st.adj (G.tail e)
+              ((e, (1 : ℤ)) :: st.adj (G.tail e))
+            { st with adj := (Function.update a1 (G.head e)
+                ((e, (-1 : ℤ)) :: a1 (G.head e))) }
+          else st
+        { st1 with pos := st.pos + 1 }
+      else
+        { st with pos := 0, phase := .decomp }
+  | .decomp =>
+      match st.stackV with
+      | v :: vs =>
+          match st.adj v with
+          | [] =>
+              match st.stackE with
+              | [] => { st with stackV := vs }
+              | x :: es =>
+                  { st with stackV := vs, stackE := es,
+                            circuit := x :: st.circuit }
+          | x :: rest =>
+              let adj' := Function.update st.adj v rest
+              if st.used x.1 then
+                { st with adj := adj' }
+              else
+                let nextV := if x.2 = 1 then G.head x.1 else G.tail x.1
+                { st with adj := adj',
+                          used := Function.update st.used x.1 true,
+                          stackV := nextV :: v :: vs,
+                          stackE := x :: st.stackE }
+      | [] =>
+          if st.circuit ≠ [] then
+            { st with tours := st.circuit :: st.tours, circuit := [] }
+          else if h : st.pos < n then
+            { st with stackV := [⟨st.pos, h⟩], stackE := [], pos := st.pos + 1 }
+          else
+            { st with pos := 0, phase := .applyLoad }
+  | .applyLoad =>
+      match st.tours with
+      | [] => { st with pos := 0, phase := .halve }
+      | walk :: rest =>
+          { st with tours := rest, current := walk, scanRest := walk,
+                    delta := 0, sign := 0, phase := .applyScan }
+  | .applyScan =>
+      match st.scanRest with
+      | x :: rest =>
+          { st with scanRest := rest,
+                    delta := st.delta + cost x.1 * x.2 }
+      | [] =>
+          { st with sign := if st.delta ≤ 0 then (1 : ℤ) else (-1 : ℤ),
+                    scanRest := st.current, phase := .applyWrite }
+  | .applyWrite =>
+      match st.scanRest with
+      | x :: rest =>
+          { st with scanRest := rest,
+                    M := Function.update st.M x.1 (st.M x.1 + st.sign * x.2) }
+      | [] => { st with phase := .applyLoad, current := [] }
+  | .halve =>
+      if h : st.pos < m then
+        let e : Fin m := ⟨st.pos, h⟩
+        { st with M := Function.update st.M e (st.M e / 2), pos := st.pos + 1 }
+      else
+        { st with level := st.level - 1, pos := 0, phase := .startRound }
+  | .done => st
+
+/-- One scheduled transition, decrementing the fuel counter. -/
+def roundStep {n m : ℕ} (G : Digraph n m) (cost : Fin m → ℤ)
+    (st : RState n m) : RState n m :=
+  { roundStepCore G cost st with fuel := st.fuel - 1 }
+
+/-- Run a fixed number of scheduled transitions. -/
+def runSteps {n m : ℕ} (G : Digraph n m) (cost : Fin m → ℤ) :
+    ℕ → RState n m → RState n m
+  | 0, st => st
+  | k + 1, st => runSteps G cost k (roundStep G cost st)
+
+/-- The executable binary-rounding algorithm. -/
+def binaryRounding {n m : ℕ} (G : Digraph n m)
+    (_lo _hi : Fin m → ℤ) (cost : Fin m → ℤ) (j : ℕ) (N : Fin m → ℤ) :
+    Fin m → ℤ :=
+  (runSteps G cost (roundFuel n m j) (initialState N j)).M
+
+/-- Correctness of the executable algorithm: on dyadic inputs it returns an
+integral flow within the original integral bounds, with the same net inflow
+and no larger cost. -/
+theorem binaryRounding_correct {n m : ℕ} (G : Digraph n m)
+    (lo hi cost : Fin m → ℤ) (j : ℕ) (N : Fin m → ℤ)
+    (hlo : ∀ e : Fin m, (2 : ℤ) ^ j * lo e ≤ N e)
+    (hhi : ∀ e : Fin m, N e ≤ (2 : ℤ) ^ j * hi e)
+    (hin : ∀ v : Fin n, (2 : ℤ) ^ j ∣ G.inflow N v) :
+    let y := binaryRounding G lo hi cost j N
+    (∀ e : Fin m, lo e ≤ y e ∧ y e ≤ hi e) ∧
+    G.inflow (fun e : Fin m => (y e : ℚ)) =
+      G.inflow (fun e : Fin m => (N e : ℚ) / (2 : ℚ) ^ j) ∧
+    (∑ e, (cost e : ℚ) * (y e : ℚ)) ≤
+      ∑ e, (cost e : ℚ) * ((N e : ℚ) / (2 : ℚ) ^ j) := by
+  sorry
+
+/-- The scheduled state machine always reaches the `.done` phase within
+`roundFuel n m j` primitive steps (independently of the numerical input). -/
+theorem binaryRounding_reaches_done {n m : ℕ} (G : Digraph n m)
+    (cost : Fin m → ℤ) (j : ℕ) (N : Fin m → ℤ) :
+    (runSteps G cost (roundFuel n m j) (initialState N j)).phase = Phase.done := by
+  sorry
+
+/-! ## Framework work bound -/
+
+/-- Deterministic transition system of the executable state machine.  A move
+is one primitive scheduled step; a return observes the final numerator
+vector once the state machine has reached `.done`. -/
+def roundingDynamics {n m : ℕ} (G : Digraph n m) (cost : Fin m → ℤ) :
+    Engine.Dynamics (RState n m) (Fin m → ℤ) where
+  step s t := 0 < s.fuel ∧ s.phase ≠ Phase.done ∧ t = roundStep G cost s
+  returns s y := s.phase = Phase.done ∧ y = s.M
+
+/-- Every prefix of the state machine uses at most `roundFuel`, which is
+linear in `j * (n + m)` up to a uniform constant.  Thus the algorithm uses
+`O(j * (n + m))` primitive operations. -/
+theorem binaryRounding_work {n m : ℕ} (G : Digraph n m)
+    (cost : Fin m → ℤ) :
+    (roundingDynamics G cost).Budget
+      (fun input : (Fin m → ℤ) × ℕ => initialState input.1 input.2)
+      (fun _ _ => 1)
+      (fun input : (Fin m → ℤ) × ℕ => roundFuel n m input.2) := by
+  intro input t k path
+  have hfuel : ∀ {s u : RState n m} {d : ℕ},
+      (roundingDynamics G cost).Path (fun _ _ => 1) s u d →
+        u.fuel + d = s.fuel := by
+    intro s u d p
+    induction p with
+    | nil => simp
+    | @cons s t u n hs _ ih =>
+        obtain ⟨hpos, _, rfl⟩ := hs
+        have hstep : (roundStep G cost s).fuel = s.fuel - 1 := rfl
+        rw [hstep] at ih
+        change u.fuel + (1 + n) = s.fuel
+        omega
+  have hk := hfuel path
+  have hinit : ((fun input : (Fin m → ℤ) × ℕ =>
+      initialState (n := n) input.1 input.2) input).fuel = roundFuel n m input.2 := rfl
+  rw [hinit] at hk
+  change k ≤ roundFuel n m input.2
+  omega
+
+end BlockFlow.Gen.BinaryRounding

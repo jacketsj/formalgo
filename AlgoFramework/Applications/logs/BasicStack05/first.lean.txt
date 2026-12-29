@@ -1,0 +1,78 @@
+import Engine.Basic
+open Engine
+
+inductive Request where
+  | push (x : Nat)
+  | pop
+
+inductive Reply where
+  | pushed (success : Bool)
+  | popped (value : Option Nat)
+
+-- The mathematical stack is a list, with its most recent element first.
+def initial (_ : Nat) : List Nat := []
+
+def update (capacity : Nat) : List Nat × Request → List Nat × Reply
+  | (xs, .push x) =>
+    if xs.length < capacity then (x :: xs, .pushed true)
+    else (xs, .pushed false)
+  | (xs, .pop) => (xs.tail, .popped xs.head?)
+
+def spec (capacity : Nat) :=
+  Protocol.action (initial capacity) (update capacity)
+
+-- The private component carries its configured bound with its storage.
+def start (capacity : Nat) : Charged (Nat × List Nat) :=
+  .free (capacity, [])
+
+def step (s : Nat × List Nat) (request : Request) :
+    Charged ((Nat × List Nat) × Reply) :=
+  match request with
+  | .push x =>
+    if s.2.length < s.1 then
+      .free ((s.1, x :: s.2), .pushed true)
+    else .free (s, .pushed false)
+  | .pop =>
+    match s.2 with
+    | [] => .free (s, .popped none)
+    | x :: xs => .free ((s.1, xs), .popped (some x))
+
+def view (_ : Nat) (s : Nat × List Nat) : List Nat := s.2
+
+def inv (capacity : Nat) (s : Nat × List Nat) : Prop :=
+  s.1 = capacity ∧ s.2.length ≤ capacity
+
+def credit (_ : Nat) (_ : Nat × List Nat) : Nat := 0
+
+def localProof : (service start step).Provides spec
+    (fun p => p + 1) (fun _ _ => 0 + 1) := by
+  refine service.action (build := fun p => p) (fee := fun _ => 0)
+    view inv credit initial update ?_ ?_
+  · intro p
+    simp [start, inv, view, credit, initial, Charged.free]
+  · rintro p ⟨cap, xs⟩ i ⟨hc, hb⟩
+    change cap = p at hc
+    change xs.length ≤ p at hb
+    subst cap
+    cases i with
+    | push x =>
+      by_cases h : xs.length < p
+      · simp [step, inv, view, update, h, credit, Charged.free] <;> omega
+      · simp [step, inv, view, update, h, credit, Charged.free, hb]
+    | pop =>
+      cases xs with
+      | nil =>
+        simp [step, inv, view, update, credit, Charged.free]
+      | cons x xs =>
+        simp [step, inv, view, update, credit, Charged.free] at *
+        omega
+
+def work (x : List Request × Nat) : Nat :=
+  x.2 + 1 + (1 + (0 + 1)) * x.1.length + 2
+
+theorem ok : (service start step).batch.Solves
+    (fun x ys => (spec x.2).accepts x.1 ys)
+    work :=
+  localProof.uniform
+
+-- build_all verified within work from ok

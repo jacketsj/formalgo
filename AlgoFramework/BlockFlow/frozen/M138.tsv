@@ -1,0 +1,7 @@
+BlockFlow.Impl.Finite.iterationCoeff	def	2570800247	1193310836
+BlockFlow.Impl.Finite.iteration_le	theorem	3770549151	-
+BlockFlow.Impl.Finite.localCoeff	def	2546708756	1533305836
+BlockFlow.Impl.Finite.solverCoeff	def	2570800247	3882468101
+BlockFlow.Impl.Finite.volume_le	theorem	3532184303	-
+BlockFlow.Impl.Finite.width_le	theorem	1391058813	-
+BlockFlow.Impl.Finite.work_envelope	theorem	420558636	-

@@ -1,0 +1,5 @@
+BlockFlow.Applications.Partition.problem	def	1206134913	2768909709
+BlockFlow.Applications.Circuit.exists_solution	theorem	4126965379	-
+BlockFlow.Applications.Circuit.has_gradient	theorem	1506924312	-
+BlockFlow.Applications.Circuit.problem	def	325425529	3174265787
+BlockFlow.Applications.Circuit.problem_objective	theorem	3428208939	-

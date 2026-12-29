@@ -1,0 +1,189 @@
+import Engine.BasicAnalysis
+
+open Engine
+open Engine.FinitePairing
+
+abbrev Input := Nat × Nat × Nat × Nat × List Nat
+
+abbrev rows (x : Input) : Nat := x.1 + 1
+abbrev cols (x : Input) : Nat := x.2.1 + 1
+abbrev scale (x : Input) : Nat := x.2.2.1
+abbrev cap (x : Input) : Nat := x.2.2.2.1
+
+def table (x : Input) : Fin (rows x) → Fin (cols x) → Nat :=
+  Rectangle.matrix (rows x) (cols x) x.2.2.2.2
+
+def horizon (x : Input) : Nat :=
+  rows x * cap x * cap x
+
+abbrev State (x : Input) :=
+  (Fin (rows x) → Nat) × (Fin (cols x) → Nat)
+
+def initial (x : Input) : State x :=
+  (fun _ => 0, fun _ => 0)
+
+def selectColumn (x : Input) (w : Fin (rows x) → Nat) : Fin (cols x) :=
+  IndexFold.argmin (show 0 < cols x from Nat.succ_pos _)
+    (fun j : Fin (cols x) => pair w (fun i => table x i j))
+
+def roundedMean (x : Input) (w : Fin (rows x) → Nat) (j : Fin (cols x)) : Nat :=
+  Grid.bounded (pair w (fun i => table x i j)) (total w) (cap x)
+
+def advance (x : Input) (st : State x) : State x :=
+  let j := selectColumn x st.1
+  let b := roundedMean x st.1 j
+  (fun i => st.1 i + table x i j - b,
+   fun k => st.2 k + if j = k then 1 else 0)
+
+def path (x : Input) : Nat → State x :=
+  History.atStep (advance x) (initial x)
+
+def weights (x : Input) (t : Nat) : Fin (rows x) → Nat :=
+  (path x t).1
+
+def counts (x : Input) (t : Nat) : Fin (cols x) → Nat :=
+  (path x t).2
+
+def chosen (x : Input) (t : Nat) : Fin (cols x) :=
+  selectColumn x (weights x t)
+
+def increment (x : Input) (t : Nat) (i : Fin (rows x)) : Nat :=
+  table x i (chosen x t)
+
+def fee (x : Input) (t : Nat) : Nat :=
+  roundedMean x (weights x t) (chosen x t)
+
+def heaviest (x : Input) (c : Fin (cols x) → Nat) : Nat :=
+  let i := IndexFold.argmax (show 0 < rows x from Nat.succ_pos _)
+    (mulVec (table x) c)
+  mulVec (table x) c i
+
+def result (x : Input) : List Nat × Nat :=
+  let c := counts x (horizon x)
+  (Coordinates.materialize c, heaviest x c)
+
+def valid (x : Input) : Prop :=
+  0 < scale x ∧ 0 < cap x ∧
+  (∀ i j, table x i j ≤ cap x) ∧
+  (∀ j, scale x ≤ ∑ i, table x i j)
+
+def goal (x : Input) (r : List Nat × Nat) : Prop :=
+  valid x →
+  r.1.length = cols x ∧
+  0 < r.2 ∧
+  (∀ j : Fin (cols x),
+    0 ≤ scaled ℚ (Coordinates.vector (cols x) r.1) (scale x) r.2 j) ∧
+  (∀ i : Fin (rows x),
+    mulVec (liftMatrix ℚ (table x))
+      (scaled ℚ (Coordinates.vector (cols x) r.1) (scale x) r.2) i ≤
+        (scale x : ℚ)) ∧
+  (∀ y : Fin (cols x) → ℚ,
+    (∀ j, 0 ≤ y j) →
+    (∀ i, mulVec (liftMatrix ℚ (table x)) y i ≤ (scale x : ℚ)) →
+    total y ≤ (1 + 2 * (rows x : ℚ) / (scale x : ℚ)) *
+      total (scaled ℚ (Coordinates.vector (cols x) r.1) (scale x) r.2))
+
+theorem path_succ (x : Input) (t : Nat) :
+    path x (t + 1) = advance x (path x t) :=
+  History.atStep_succ ..
+
+theorem counts_succ (x : Input) (t : Nat) (j : Fin (cols x)) :
+    counts x (t + 1) j = counts x t j + if chosen x t = j then 1 else 0 := by
+  unfold counts
+  rw [path_succ]
+  rfl
+
+theorem weights_succ (x : Input) (t : Nat) (i : Fin (rows x)) :
+    weights x (t + 1) i =
+      weights x t i + increment x t i - fee x t := by
+  unfold weights
+  rw [path_succ]
+  rfl
+
+theorem ok (x : Input) : goal x (result x) := by
+  unfold goal
+  intro hv
+  rcases hv with ⟨hs, hB, hentry, hcolumn⟩
+  have hT : 0 < horizon x := by
+    unfold horizon
+    exact Nat.mul_pos (Nat.mul_pos (Nat.succ_pos _) hB) hB
+  have hcount : counts x (horizon x) = Visits.count (chosen x) (horizon x) :=
+    Visits.history_pointwise (chosen x) (horizon x) (counts x)
+      (by intro j; rfl) (by intro t _ j; exact counts_succ x t j)
+  have htotal : total (counts x (horizon x)) = horizon x := by
+    rw [hcount, Visits.total_visits]
+  have hupper : ∀ i, mulVec (table x) (counts x (horizon x)) i ≤
+      heaviest x (counts x (horizon x)) := by
+    intro i
+    exact IndexFold.le_argmax (show 0 < rows x from Nat.succ_pos _)
+      (mulVec (table x) (counts x (horizon x))) i
+  have hd : 0 < heaviest x (counts x (horizon x)) :=
+    positive_upper (table x) (counts x (horizon x)) hs
+      (by rw [htotal]; exact hT) hupper hcolumn
+  have hcenter : ∀ t < horizon x,
+      fee x t = Grid.roundUp (pair (weights x t) (increment x t))
+        (total (weights x t)) := by
+    intro t _
+    exact Grid.bounded_mean (weights x t) (increment x t) (cap x)
+      (fun i => hentry i (chosen x t))
+  have hrate : Fintype.card (Fin (rows x)) * cap x ^ 2 ≤ horizon x := by
+    simp [horizon, pow_two, Nat.mul_assoc]
+  have hpotential : ∀ i : Fin (rows x),
+      (∑ t ∈ Finset.range (horizon x), increment x t i) ≤
+        (∑ t ∈ Finset.range (horizon x), fee x t) + horizon x :=
+    Quadratic.centered
+      (w := weights x) (inc := increment x) (fee := fee x)
+      (B := cap x) (T := horizon x)
+      (by intro i; rfl)
+      (by intro t _ i; exact weights_succ x t i)
+      hcenter
+      (by intro t _ i; exact hentry i (chosen x t))
+      hrate
+  have hload : ∀ i : Fin (rows x),
+      mulVec (table x) (counts x (horizon x)) i ≤
+        (∑ t ∈ Finset.range (horizon x), fee x t) + horizon x := by
+    intro i
+    rw [hcount, Visits.mulVec_count]
+    exact hpotential i
+  have hpeak : heaviest x (counts x (horizon x)) ≤
+      (∑ t ∈ Finset.range (horizon x), fee x t) + horizon x := by
+    unfold heaviest
+    exact hload _
+  simp only [result, Coordinates.vector_materialize]
+  refine ⟨by simp, hd, ?_, ?_, ?_⟩
+  · intro j
+    exact scaled_nonneg (counts x (horizon x)) (scale x)
+      (heaviest x (counts x (horizon x))) j
+  · exact mulVec_scaled_le (table x) (counts x (horizon x)) (scale x) hd hupper
+  · intro y hy hyrow
+    have hV : 0 ≤ total y :=
+      Finset.sum_nonneg (fun j _ => hy j)
+    have hVmax : total y ≤ (rows x : ℚ) := by
+      simpa only [Fintype.card_fin] using
+        total_le_card (table x) y hs hy hyrow hcolumn
+    have hfee : ∀ t < horizon x, (fee x t : ℚ) * total y ≤
+        (scale x : ℚ) + total y := by
+      intro t ht
+      have hmin : ∀ j : Fin (cols x),
+          pair (weights x t) (increment x t) ≤
+            pair (weights x t) (fun i => table x i j) := by
+        intro j
+        exact IndexFold.argmin_le (show 0 < cols x from Nat.succ_pos _)
+          (fun k : Fin (cols x) => pair (weights x t) (fun i => table x i k)) j
+      have hscore := interchange_cast (table x) y (weights x t)
+        (scale x : ℚ) (pair (weights x t) (increment x t)) hy hyrow hmin
+      rw [hcenter t ht]
+      exact Grid.cast_roundUp_le (weights x t) (increment x t)
+        (by positivity : (0 : ℚ) ≤ (scale x : ℚ)) hV hscore
+    have hprod : (heaviest x (counts x (horizon x)) : ℚ) * total y ≤
+        (horizon x : ℚ) * ((scale x : ℚ) + total y + total y) :=
+      History.mean_scaled_le hV hpeak hfee
+    rw [total_scaled, htotal]
+    exact Relative.upper
+      (by exact_mod_cast hs)
+      (by exact_mod_cast hd)
+      (by positivity)
+      hprod
+      (by linarith)
+
+-- build_all verified within time for result from ok

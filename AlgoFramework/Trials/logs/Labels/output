@@ -1,0 +1,15 @@
+/home/jacketsj/proj/formalgo-setup/Trials/Labels.lean:32:34: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+/home/jacketsj/proj/formalgo-setup/Trials/Labels.lean:32:34: warning: 'ring' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo-setup/Trials/Labels.lean:60:6: error: Type mismatch: After simplification, term
+  hs
+ has type
+  @LE.le ℚ Rat.instLE (↑(sparseRound p v).card * (↑n)⁻¹) K
+but is expected to have type
+  @LE.le ℚ Rat.instLE (↑(sparseRound p v).card / ↑n) K
+/home/jacketsj/proj/formalgo-setup/Trials/Labels.lean:85:6: warning: try 'simp' instead of 'simpa'
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`

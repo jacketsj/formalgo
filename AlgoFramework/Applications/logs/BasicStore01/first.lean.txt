@@ -1,0 +1,127 @@
+import Engine.Basic
+open Engine
+
+abbrev WriteLog := List (Nat × Nat)
+abbrev StoreState := WriteLog × List WriteLog
+abbrev StoreMap := Nat → Option Nat
+abbrev StoreModel := StoreMap × List StoreMap
+abbrev StoreRequest := Nat × Nat × Nat
+
+def storeAnswer : Option Nat → Nat
+  | none => 0
+  | some v => v + 1
+
+def storeContents : WriteLog → StoreMap
+  | [] => fun _ => none
+  | a :: rest => fun k =>
+      if k = a.1 then some a.2 else storeContents rest k
+
+def storeLookup : Recursive (Nat × WriteLog) (Option Nat) where
+  step x :=
+    match x.2 with
+    | [] => .done none
+    | a :: rest =>
+      if x.1 = a.1 then .done (some a.2)
+      else .recur (x.1, rest) (fun v => v)
+  rank x := x.2.length
+  decrease x := by
+    rcases x with ⟨k, xs⟩
+    cases xs with
+    | nil => simp
+    | cons a rest =>
+      by_cases h : k = a.1 <;> simp [h]
+
+theorem storeLookup_correct :
+    storeLookup.Correct (fun _ => True)
+      (fun x y => y = storeContents x.2 x.1) := by
+  apply Recursive.contract
+  intro x hx
+  rcases x with ⟨k, xs⟩
+  cases xs with
+  | nil => simp [storeLookup, storeContents]
+  | cons a rest =>
+    by_cases h : k = a.1 <;> simp [storeLookup, storeContents, h]
+
+theorem storeLookup_eval (k : Nat) (xs : WriteLog) :
+    storeLookup.eval (k, xs) = storeContents xs k :=
+  storeLookup_correct (k, xs) True.intro
+
+theorem storeLookup_rank (x : Nat × WriteLog) :
+    storeLookup.rank x = x.2.length := rfl
+
+def storeInitial : StoreState := ([], [])
+
+def storeModelInitial : StoreModel := ((fun _ => none), [])
+
+def storeView (s : StoreState) : StoreModel :=
+  (storeContents s.1, s.2.map storeContents)
+
+-- Command 0 reads, 1 puts, 2 saves, and every other code restores.
+-- The second and third components hold the key and value.
+def storeUpdate (p : StoreModel × StoreRequest) : StoreModel × Nat :=
+  let m := p.1
+  let i := p.2
+  if i.1 = 0 then
+    (m, storeAnswer (m.1 i.2.1))
+  else if i.1 = 1 then
+    (((fun k => if k = i.2.1 then some i.2.2 else m.1 k), m.2), 0)
+  else if i.1 = 2 then
+    ((m.1, m.1 :: m.2), 0)
+  else
+    match m.2 with
+    | [] => (m, 0)
+    | saved :: rest => ((saved, rest), 0)
+
+def storeSpec := Protocol.action storeModelInitial storeUpdate
+
+def storeOp (i : StoreRequest) (s : StoreState) :
+    Charged (StoreState × Nat) :=
+  if i.1 = 0 then do
+    let v ← storeLookup.call (i.2.1, s.1)
+    pure (s, storeAnswer v)
+  else if i.1 = 1 then
+    pure (((i.2.1, i.2.2) :: s.1, s.2), 0)
+  else if i.1 = 2 then
+    pure ((s.1, s.1 :: s.2), 0)
+  else
+    match s.2 with
+    | [] => pure (s, 0)
+    | saved :: rest => pure ((saved, rest), 0)
+
+theorem storeRead_bound (i : StoreRequest) (s : StoreState)
+    (h : i.1 = 0) : (storeOp i s).cost ≤ s.1.length := by
+  simp [storeOp, h, Charged.bind_cost, Charged.pure_cost,
+    Recursive.call_cost, storeLookup_rank]
+
+def storeSize (s : StoreState) : Nat :=
+  max s.1.length (ListWork.peak (fun xs : WriteLog => xs.length) s.2)
+
+theorem ok : PricedSimulation storeInitial storeOp storeSpec
+    (fun s m => storeView s = m) storeSize 1 := by
+  refine PricedSimulation.ofView storeView ?_ ?_
+  · rfl
+  · intro i s
+    unfold Charged.Ensures
+    by_cases h0 : i.1 = 0
+    · simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView,
+        storeSize, h0, Charged.bind_cost, Charged.bind_value,
+        Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+        Recursive.call_value, storeLookup_eval, storeLookup_rank] <;> omega
+    · by_cases h1 : i.1 = 1
+      · simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView,
+          storeContents, storeSize, h0, h1, Charged.pure_cost,
+          Charged.pure_value] <;> omega
+      · by_cases h2 : i.1 = 2
+        · simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView,
+            storeSize, h0, h1, h2, Charged.pure_cost,
+            Charged.pure_value] <;> omega
+        · cases hs : s.2 with
+          | nil =>
+            simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView,
+              storeSize, h0, h1, h2, hs, Charged.pure_cost,
+              Charged.pure_value]
+          | cons saved rest =>
+            simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView,
+              storeSize, h0, h1, h2, hs, Charged.pure_cost,
+              Charged.pure_value] <;> omega
+-- build_all verified from ok

@@ -1,0 +1,25 @@
+Source.lean:28:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≥ 0
+  a ≥ 0
+  a - b ≥ 0
+where
+ a := ↑i.2
+ b := ↑i.1.length
+Source.lean:63:4: error: unsolved goals
+case refine_1.right
+i : I
+hi : valid i
+⊢ i.1.length + (1 + 2 * (List.map List.length i.1).sum) ≤ i.1.length + 1 + 2 * (List.map List.length i.1).sum
+Source.lean:90:6: error: unsolved goals
+case neg.right
+i : I
+hi : valid i
+m : S
+x : A
+xs : List A
+hlen : List.length m = i.1.length
+hp : (route i).Pending id (PartialMap.cells m) (x :: xs)
+hb : Band Prod.snd 1 (x :: xs)
+fresh : ¬PartialMap.cells m x.1 = none
+⊢ 1 + (xs.length + 2 * unspent i.1 List.length m) ≤ xs.length + 1 + 2 * unspent i.1 List.length m

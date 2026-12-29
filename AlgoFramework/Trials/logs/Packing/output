@@ -1,0 +1,5 @@
+/home/jacketsj/proj/formalgo-setup/Trials/Packing.lean:76:7: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Finset.toList', which is 'noncomputable'
+/home/jacketsj/proj/formalgo-setup/Trials/Packing.lean:96:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'rows', which is 'noncomputable'
+/home/jacketsj/proj/formalgo-setup/Trials/Packing.lean:101:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'rows', which is 'noncomputable'
+/home/jacketsj/proj/formalgo-setup/Trials/Packing.lean:127:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'choose', which is 'noncomputable'
+/home/jacketsj/proj/formalgo-setup/Trials/Packing.lean:152:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'rows', which is 'noncomputable'

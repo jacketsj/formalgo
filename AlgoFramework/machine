@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Build the local tooling or check Lean clients against a built Formalgo checkout."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from Bench.coverage import local_modules
+
+root = Path(__file__).resolve().parent
+repo = Path(os.environ.get("FORMALGO", root.parent)).resolve()
+modules = local_modules(root)
+
+
+def imports(path):
+    return set(re.findall(r"^[ \t]*(?:(?:public|meta) +)*import +(?:all +)?([\w.]+)", path.read_text(), re.M))
+
+
+def build(cache, clients, fresh, sources):
+    # Compute the local closure. A client can live outside the framework directory.
+    pending = set().union(*(imports(path) for path in clients))
+    if fresh:
+        pending.update(k for k in sources if k.startswith("MachineKit."))
+    local = {}
+    external = set()
+    while pending:
+        k = pending.pop()
+        if k in local:
+            continue
+        if k in sources:
+            local[k] = imports(sources[k])
+            pending.update(local[k])
+        elif k.startswith("Formalgo."):
+            external.add(k)
+
+    def olean(folder, name):
+        return folder / (name.replace(".", "/") + ".olean")
+
+    library = repo / ".lake/build/lib/lean"
+    if fresh or any(not olean(library, k).exists() for k in external):
+        if external:
+            subprocess.run(["lake", "build", *sorted(external)], cwd=repo, check=True)
+    path = subprocess.check_output(["lake", "env", "printenv", "LEAN_PATH"],
+                                   cwd=repo, text=True).strip()
+    env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(cache), path]))
+    stamp = max([0, *(olean(library, k).stat().st_mtime_ns for k in external)])
+
+    def lean(args):
+        result = subprocess.run(["lean", "-DwarningAsError=true", *args], env=env,
+                                cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True)
+        # Lean can recover from a panic and still exit with status zero.
+        if "PANIC at " in result.stdout:
+            print(result.stdout, end="", flush=True)
+            raise RuntimeError("Lean internal error during verification")
+        if result.stdout and (result.returncode or "-o" not in args):
+            print(result.stdout, end="", flush=True)
+        result.check_returncode()
+
+    def compile_module(k):
+        out = olean(cache, k)
+        newest = max([sources[k].stat().st_mtime_ns, stamp,
+                      *(olean(cache, dep).stat().st_mtime_ns for dep in local[k] if dep in sources)])
+        if out.exists() and out.stat().st_mtime_ns >= newest:
+            return
+        out.parent.mkdir(exist_ok=True, parents=True)
+        print(f"Building {k}", flush=True)
+        source = sources[k]
+        source_root = root if modules.get(k) == source else source.parent
+        lean([f"--root={source_root}", "-o", str(out), str(source)])
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        while local:
+            ready = sorted(k for k, deps in local.items() if not deps.intersection(local))
+            if not ready:
+                sys.exit(f"Cyclic imports in {sorted(local)}")
+            list(pool.map(compile_module, ready))
+            for k in ready:
+                del local[k]
+    for path in clients:
+        print(f"Checking {path.name}", flush=True)
+        lean([str(path)])
+    print(f"Passed {len(clients)} client file(s)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("files", type=Path, nargs="*", help="Lean clients (default all MachineTests)")
+    parser.add_argument("--fresh", action="store_true",
+                        help="check Formalgo dependencies and rebuild local imports in temporary storage")
+    parser.add_argument("--extra-modules", type=Path, help="directory of generated Lean modules")
+    args = parser.parse_args()
+    sources = dict(modules)
+    if args.extra_modules and not args.fresh:
+        parser.error("--extra-modules requires --fresh")
+    if args.extra_modules:
+        for source in args.extra_modules.resolve().glob("*.lean"):
+            if source.stem in sources:
+                parser.error(f"generated module {source.stem} conflicts with {sources[source.stem]}")
+            sources[source.stem] = source
+    clients = [p.resolve() for p in args.files] or sorted((root / "MachineTests").glob("*.lean"))
+    if args.fresh:
+        with TemporaryDirectory() as tmp:
+            build(Path(tmp), clients, True, sources)
+    else:
+        # Keep separate caches when switching checkouts.
+        import hashlib
+        key = hashlib.sha256(str(repo).encode()).hexdigest()[:12]
+        build(root / ".compiler-build" / key, clients, False, sources)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as e:
+        sys.exit(e.returncode)

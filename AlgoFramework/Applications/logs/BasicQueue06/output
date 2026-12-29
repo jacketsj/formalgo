@@ -1,0 +1,30 @@
+Source.lean:39:66: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:40:76: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:39:66: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:40:76: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:36:102: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := spec.accepts } fun i => C * MachineKit.Control.total (fun x => x.length) i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin { valid := spec.accepts } fun i =>
+      C * MachineKit.Control.total (fun x => x.length) i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := spec.accepts } fun i =>
+      C * MachineKit.Control.total (fun x => x.length) i

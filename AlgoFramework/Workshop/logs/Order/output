@@ -1,0 +1,8 @@
+lifted with Engine.Registers.compile
+Workshop.Order.fast
+  ∃ C, (tdWordRAM (operations (Registers.code swap))).SolvableWithin spec fun x => C * (1 + 1)
+lifted with Engine.Registers.Batch.compile
+Workshop.Order.many
+  ∃ C,
+    (tdWordRAM (operations (Registers.Batch.code swap))).SolvableWithin (Registers.Batch.each spec) fun xs =>
+      C * Registers.Batch.cost (fun x => 1) xs

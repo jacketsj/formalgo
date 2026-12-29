@@ -1,0 +1,7 @@
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.F_bound_live	theorem	574304307	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.FiniteGrid	def	940082739	2523373271
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.decodeGrid	def	2012357740	2528188695
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.evaluate_bound_live	theorem	859205325	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.evaluationBound	def	1946577319	956481342
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.liveNumerator	def	1699112883	1001172555
+BlockFlow.Ipm.Nonlinear.Words.Runtime.Exact.observed_grid	theorem	1667768029	-

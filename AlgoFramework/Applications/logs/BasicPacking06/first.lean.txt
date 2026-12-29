@@ -1,0 +1,177 @@
+import Engine.BasicAnalysis
+
+open Engine
+open Engine.FinitePairing
+
+abbrev Input := Nat × Nat × Nat × Nat × List Nat
+
+abbrev rows (x : Input) := x.1 + 1
+abbrev cols (x : Input) := x.2.1 + 1
+abbrev scale (x : Input) := x.2.2.1
+abbrev bound (x : Input) := x.2.2.2.1
+
+def matrix (x : Input) : Fin (rows x) → Fin (cols x) → Nat :=
+  Rectangle.matrix (rows x) (cols x) x.2.2.2.2
+
+def rounds (x : Input) : Nat :=
+  rows x * bound x * bound x
+
+abbrev State (x : Input) :=
+  (Fin (rows x) → Nat) × (Fin (cols x) → Nat)
+
+def initial (x : Input) : State x :=
+  (fun _ => 0, fun _ => 0)
+
+def choose (x : Input) (z : State x) : Fin (cols x) :=
+  IndexFold.argmin (show 0 < cols x from Nat.succ_pos _)
+    (fun j => pair z.1 (fun i => matrix x i j))
+
+def increment (x : Input) (z : State x) : Fin (rows x) → Nat :=
+  fun i => matrix x i (choose x z)
+
+def charge (x : Input) (z : State x) : Nat :=
+  Grid.bounded (pair z.1 (increment x z)) (total z.1) (bound x)
+
+def next (x : Input) (z : State x) : State x :=
+  let j := choose x z
+  let b := Grid.bounded
+    (pair z.1 (fun i => matrix x i j)) (total z.1) (bound x)
+  (fun i => z.1 i + matrix x i j - b,
+   fun k => z.2 k + if j = k then 1 else 0)
+
+def path (x : Input) : Nat → State x :=
+  History.atStep (next x) (initial x)
+
+def counts (x : Input) : Fin (cols x) → Nat :=
+  (path x (rounds x)).2
+
+def heaviest (x : Input) (c : Fin (cols x) → Nat) : Fin (rows x) :=
+  IndexFold.argmax (show 0 < rows x from Nat.succ_pos _)
+    (mulVec (matrix x) c)
+
+def peak (x : Input) (c : Fin (cols x) → Nat) : Nat :=
+  mulVec (matrix x) c (heaviest x c)
+
+def result (x : Input) : (Fin (cols x) → Nat) × Nat :=
+  let c := counts x
+  (c, peak x c)
+
+def time (x : Input) : Nat :=
+  (rounds x + 1) * ((rows x + 1) * (cols x + 1) + bound x)
+
+def valid (x : Input) : Prop :=
+  0 < scale x ∧ 0 < bound x ∧
+  (∀ i j, matrix x i j ≤ bound x) ∧
+  (∀ j, scale x ≤ ∑ i, matrix x i j)
+
+def goal (x : Input) (out : (Fin (cols x) → Nat) × Nat) : Prop :=
+  0 < out.2 ∧
+  (∀ j, 0 ≤ scaled ℚ out.1 (scale x) out.2 j) ∧
+  (∀ i, mulVec (liftMatrix ℚ (matrix x))
+    (scaled ℚ out.1 (scale x) out.2) i ≤ (scale x : ℚ)) ∧
+  ∀ y : Fin (cols x) → ℚ, (∀ j, 0 ≤ y j) →
+    (∀ i, mulVec (liftMatrix ℚ (matrix x)) y i ≤ (scale x : ℚ)) →
+    total y ≤ (1 + 2 * (rows x : ℚ) / (scale x : ℚ)) *
+      total (scaled ℚ out.1 (scale x) out.2)
+
+theorem ok (x : Input) (hx : valid x) : goal x (result x) := by
+  obtain ⟨hs, hB, hentry, hcolumns⟩ := hx
+  let c := counts x
+  let d := peak x c
+  let picked : Nat → Fin (cols x) := fun t => choose x (path x t)
+  let fees : Nat → Nat := fun t => charge x (path x t)
+  have hpath (t : Nat) : path x (t + 1) = next x (path x t) :=
+    History.atStep_succ ..
+  have hmoves : ∀ t < rounds x, ∀ k,
+      (path x (t + 1)).2 k =
+        (path x t).2 k + if picked t = k then 1 else 0 := by
+    intro t ht k
+    rw [hpath] <;> rfl
+  have hc : c = Visits.count picked (rounds x) :=
+    Visits.history_pointwise picked (rounds x)
+      (fun t => (path x t).2) (fun _ => rfl) hmoves
+  have htotal : total c = rounds x := by
+    rw [hc, Visits.total_visits]
+  have hrounds : 0 < rounds x := by
+    unfold rounds
+    positivity
+  have hupper (i : Fin (rows x)) : mulVec (matrix x) c i ≤ d :=
+    IndexFold.le_argmax (show 0 < rows x from Nat.succ_pos _)
+      (mulVec (matrix x) c) i
+  have hd : 0 < d := by
+    apply positive_upper (matrix x) c hs
+    · rw [htotal]
+      exact hrounds
+    · exact hupper
+    · exact hcolumns
+  have hload (i : Fin (rows x)) :
+      mulVec (matrix x) c i =
+        ∑ t ∈ Finset.range (rounds x), matrix x i (picked t) := by
+    rw [hc, Visits.mulVec_count]
+  have hcenter (z : State x) :
+      charge x z = Grid.roundUp (pair z.1 (increment x z)) (total z.1) :=
+    Grid.bounded_mean z.1 (increment x z) (bound x)
+      (fun i => hentry i (choose x z))
+  have hrate : Fintype.card (Fin (rows x)) * bound x ^ 2 ≤ rounds x := by
+    simp [rounds, pow_two, Nat.mul_assoc]
+  have hpotential :
+      ∀ i : Fin (rows x),
+        (∑ t ∈ Finset.range (rounds x), matrix x i (picked t)) ≤
+          (∑ t ∈ Finset.range (rounds x), fees t) + rounds x :=
+    Quadratic.centered
+      (w := fun t => (path x t).1)
+      (inc := fun t i => matrix x i (picked t))
+      (fee := fees)
+      (fun _ => rfl)
+      (by
+        intro t ht i
+        rw [hpath] <;> rfl)
+      (fun t _ => hcenter (path x t))
+      (fun t _ i => hentry i (picked t))
+      hrate
+  have hbudget : d ≤
+      (∑ t ∈ Finset.range (rounds x), fees t) + rounds x := by
+    change mulVec (matrix x) c (heaviest x c) ≤ _
+    rw [hload]
+    exact hpotential _
+  change 0 < d ∧
+    (∀ j, 0 ≤ scaled ℚ c (scale x) d j) ∧
+    (∀ i, mulVec (liftMatrix ℚ (matrix x))
+      (scaled ℚ c (scale x) d) i ≤ (scale x : ℚ)) ∧
+    ∀ y : Fin (cols x) → ℚ, (∀ j, 0 ≤ y j) →
+      (∀ i, mulVec (liftMatrix ℚ (matrix x)) y i ≤ (scale x : ℚ)) →
+      total y ≤ (1 + 2 * (rows x : ℚ) / (scale x : ℚ)) *
+        total (scaled ℚ c (scale x) d)
+  refine ⟨hd, scaled_nonneg c (scale x) d,
+    mulVec_scaled_le (matrix x) c (scale x) hd hupper, ?_⟩
+  intro y hy hfeasible
+  have hV : 0 ≤ total y := Finset.sum_nonneg (fun j _ => hy j)
+  have hVm : total y ≤ (rows x : ℚ) := by
+    simpa only [Fintype.card_fin] using
+      (total_le_card (matrix x) y hs hy hfeasible hcolumns)
+  have hb (t : Nat) : (fees t : ℚ) * total y ≤ (scale x : ℚ) + total y := by
+    let z := path x t
+    have hlo (j : Fin (cols x)) :
+        pair z.1 (increment x z) ≤ pair z.1 (fun i => matrix x i j) :=
+      IndexFold.argmin_le (show 0 < cols x from Nat.succ_pos _)
+        (fun j => pair z.1 (fun i => matrix x i j)) j
+    have hcross : (pair z.1 (increment x z) : ℚ) * total y ≤
+        (total z.1 : ℚ) * (scale x : ℚ) :=
+      interchange_cast (matrix x) y z.1 (scale x : ℚ)
+        (pair z.1 (increment x z)) hy hfeasible hlo
+    change (charge x z : ℚ) * total y ≤ _
+    rw [hcenter]
+    exact Grid.cast_roundUp_le z.1 (increment x z) (by positivity) hV hcross
+  have hscaled : (d : ℚ) * total y ≤
+      (rounds x : ℚ) * ((scale x : ℚ) + 2 * total y) := by
+    simpa only [two_mul, add_assoc] using
+      (History.mean_scaled_le hV hbudget (fun t _ => hb t))
+  have hsQ : 0 < (scale x : ℚ) := by exact_mod_cast hs
+  have hdQ : 0 < (d : ℚ) := by exact_mod_cast hd
+  have hroundsQ : 0 ≤ (rounds x : ℚ) := by positivity
+  have hlocal : (scale x : ℚ) + 2 * total y ≤
+      (scale x : ℚ) + 2 * (rows x : ℚ) := by linarith
+  rw [total_scaled, htotal]
+  exact Relative.upper hsQ hdQ hroundsQ hscaled hlocal
+
+-- build_all verified within time for result from ok

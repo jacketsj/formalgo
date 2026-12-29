@@ -1,0 +1,90 @@
+import Engine.Basic
+
+open Engine
+
+def remInit (x : Nat × Nat) := x
+
+def remMore (s : Nat × Nat) : Prop := 0 < s.2
+
+def remNext (s : Nat × Nat) : Nat × Nat := (s.2, s.1 % s.2)
+
+def remAnswer (s : Nat × Nat) := s.1
+
+def remMeasure (s : Nat × Nat) := s.2
+
+def gcdSpec (x : Nat × Nat) (z : Nat) : Prop :=
+  ∀ d : Nat, d ∣ z ↔ d ∣ x.1 ∧ d ∣ x.2
+
+def remInv (x s : Nat × Nat) : Prop :=
+  ∀ d : Nat, (d ∣ s.1 ∧ d ∣ s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+
+theorem remInitial (x : Nat × Nat) : remInv x (remInit x) := by
+  intro d
+  rfl
+
+theorem remPreserve (x s : Nat × Nat) (hi : remInv x s) (_hm : remMore s) :
+    remInv x (remNext s) := by
+  intro d
+  change (d ∣ s.2 ∧ d ∣ s.1 % s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+  rw [← hi d]
+  constructor
+  · rintro ⟨hb, hr⟩
+    exact ⟨(Nat.dvd_mod_iff hb).mp hr, hb⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨hb, (Nat.dvd_mod_iff hb).mpr ha⟩
+
+theorem remPositive (x s : Nat × Nat) (_hi : remInv x s) (hm : remMore s) :
+    0 < remMeasure s := hm
+
+theorem remHalf (x s : Nat × Nat) (_hi : remInv x s) (hm : remMore s)
+    (_h₁ : remMore (remNext s)) (_h₂ : remMore (remNext (remNext s))) :
+    2 * remMeasure (remNext (remNext s)) ≤ remMeasure s := by
+  change 0 < s.2 at hm
+  change 2 * (s.2 % (s.1 % s.2)) ≤ s.2
+  let r := s.1 % s.2
+  change 2 * (s.2 % r) ≤ s.2
+  have hr : r < s.2 := Nat.mod_lt s.1 hm
+  by_cases h : 2 * r ≤ s.2
+  · have hmod := Nat.mod_le s.2 r
+    have hrpos : 0 < r := _h₁
+    have hlt := Nat.mod_lt s.2 hrpos
+    omega
+  · have hle : r ≤ s.2 := by omega
+    rw [Nat.mod_eq_sub_mod hle, Nat.mod_eq_of_lt (by omega : s.2 - r < r)]
+    omega
+
+theorem remFinish (x s : Nat × Nat) (hi : remInv x s) (hm : ¬ remMore s) :
+    gcdSpec x (remAnswer s) := by
+  have hz : s.2 = 0 := by
+    change ¬ 0 < s.2 at hm
+    omega
+  intro d
+  change d ∣ s.1 ↔ d ∣ x.1 ∧ d ∣ x.2
+  rw [← hi d]
+  rw [hz]
+  simp
+
+theorem remRounds :
+    (Kernel.recurrence remInit remMore (Kernel.act remNext) remAnswer).RunsIn
+      gcdSpec (fun x : Nat × Nat => x.2.log2) :=
+  Kernel.runs_halving₂ remInit remMore remNext remAnswer remInv remMeasure
+    remInitial remPreserve remPositive remHalf remFinish
+
+def remUpper (s : Nat × Nat) := s.1
+
+def remLower (s : Nat × Nat) := s.2
+
+def remPeak (s : Nat × Nat) := max s.1 s.2
+
+theorem remFits (s : Nat × Nat) (hm : remMore s) :
+    remUpper s ≤ remPeak s ∧ remPeak (remNext s) ≤ remLower s ∧
+      remPeak (remNext s) ≤ remPeak s := by
+  change 0 < s.2 at hm
+  change s.1 ≤ max s.1 s.2 ∧ max s.2 (s.1 % s.2) ≤ s.2 ∧
+    max s.2 (s.1 % s.2) ≤ max s.1 s.2
+  have h : s.1 % s.2 ≤ s.2 := Nat.le_of_lt (Nat.mod_lt s.1 hm)
+  rw [max_eq_left h]
+  omega
+
+def remFull := remRounds.scales remUpper remLower remPeak remFits
+-- build_all verified from remFull

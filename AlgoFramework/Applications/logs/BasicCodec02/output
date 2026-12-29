@@ -1,0 +1,4 @@
+Source.lean:64:8: error: Expected type must not contain free variables
+  0 < (a, 1).2
+
+Hint: Use the `+revert` option to automatically clean up and revert free variables

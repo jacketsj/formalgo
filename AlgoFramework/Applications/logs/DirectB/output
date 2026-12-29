@@ -1,0 +1,28 @@
+/home/jacketsj/proj/formalgo-setup/Applications/DirectB.lean:17:57: warning: This simp argument is unused:
+  Prod.fst
+
+Hint: Omit it from the simp argument list.
+  simp only [List.foldl_cons, List.sum_cons, charge, Prod.f̵st̵,̵ ̵P̵r̵o̵d̵.̵s̵nd]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/DirectB.lean:17:67: warning: This simp argument is unused:
+  Prod.snd
+
+Hint: Omit it from the simp argument list.
+  simp only [List.foldl_cons, List.sum_cons, charge, Prod.fst,̵ ̵P̵r̵o̵d̵.̵s̵n̵d̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/DirectB.lean:19:19: warning: This simp argument is unused:
+  Prod.fst
+
+Hint: Omit it from the simp argument list.
+  simp only [̵P̵r̵o̵d̵.̵f̵s̵t̵,̵ ̵P̵r̵o̵d̵.̵s̵n̵d̵,̵[̲P̲r̲o̲d̲.̲s̲n̲d̲,̲ Nat.min_def]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/DirectB.lean:19:29: warning: This simp argument is unused:
+  Prod.snd
+
+Hint: Omit it from the simp argument list.
+  simp only [Prod.fst, P̵r̵o̵d̵.̵s̵n̵d̵,̵ ̵Nat.min_def]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

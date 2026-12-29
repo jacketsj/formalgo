@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Keep the short Group/check Name interface while letting Lake build dependencies.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+group=${1:?expected a module group}
+shift
+(( $# )) || { echo "Usage: $group/check NAME ..." >&2; exit 2; }
+targets=()
+sources=()
+for name in "$@"; do
+  [[ "$name" =~ ^[a-zA-Z0-9_]+$ ]] || { echo "Invalid module name: $name" >&2; exit 2; }
+  targets+=("+$group.$name")
+  sources+=("$root/$group/$name.lean")
+done
+if [[ -n ${FORMALGO:-} ]]; then
+  # Other checkouts may not declare this library in their Lake configuration.
+  exec "$root/machine" "${sources[@]}"
+fi
+cd "$root/.."
+exec lake build "${targets[@]}"

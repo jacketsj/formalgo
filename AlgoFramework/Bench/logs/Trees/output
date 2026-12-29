@@ -1,0 +1,21 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Trees.lean:62:51: error(lean.invalidField): Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to project the field `trans` from an expression
+  hp
+of type `p.le q`
+/home/jacketsj/proj/formalgo-setup/Bench/Trees.lean:83:85: error(lean.invalidField): Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to project the field `trans` from an expression
+  Nat.le_of_lt (Nat.lt_of_not_ge hp)
+of type `q.le p`
+/home/jacketsj/proj/formalgo-setup/Bench/Trees.lean:100:4: error: Type mismatch
+  Nat.add_lt_add_right (right_height ?m.1560 ?m.1561 ?m.1562 ?m.1563) ?m.1564
+has type
+  height ?m.1563 + ?m.1564 < height (node ?m.1560 ?m.1561 ?m.1562 ?m.1563) + ?m.1564
+but is expected to have type
+  height r + height (node j q s t) < height a + height b
+/home/jacketsj/proj/formalgo-setup/Bench/Trees.lean:101:4: error: Type mismatch
+  Nat.add_lt_add_left (left_height ?m.1567 ?m.1568 ?m.1569 ?m.1570) ?m.1571
+has type
+  ?m.1571 + height ?m.1569 < ?m.1571 + height (node ?m.1567 ?m.1568 ?m.1569 ?m.1570)
+but is expected to have type
+  height (node k p l r) + height s < height a + height b
+/home/jacketsj/proj/formalgo-setup/Bench/Trees.lean:204:65: error(lean.invalidField): Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to project the field `trans` from an expression
+  (bl x hx).left
+of type `x.fst.succ.le k`

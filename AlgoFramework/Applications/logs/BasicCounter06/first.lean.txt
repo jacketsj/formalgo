@@ -1,0 +1,85 @@
+import Engine.Basic
+open Engine
+
+def bitWeight : Bool → Nat
+  | false => 0
+  | true => 1
+
+def bitValue (xs : List Bool) : Nat := weighted 2 bitWeight xs
+
+def counterVisit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  match b with
+  | false => (true, 0, false)
+  | true => (false, 1, true)
+
+def counterStart (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def counterStep (xs : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  editPrefix counterVisit 1 xs
+
+def counterSpec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n := n < 2 ^ p ∧
+    ((o = 0 ∧ m + 1 = n) ∨ (o = 1 ∧ m + 1 = n + 2 ^ p))
+
+theorem counterRange (xs : List Bool) : bitValue xs < 2 ^ xs.length :=
+  weighted.lt_pow 2 bitWeight (by intro b; cases b <;> decide) xs
+
+theorem counterArithmetic (xs : List Bool) :
+    let r := (counterStep xs 0).value
+    (r.2 = 0 ∧ bitValue xs + 1 = bitValue r.1) ∨
+    (r.2 = 1 ∧ bitValue xs + 1 = bitValue r.1 + 2 ^ xs.length) := by
+  induction xs with
+  | nil => simp [counterStep, editPrefix, bitValue, weighted]
+  | cons b xs ih =>
+    cases b <;>
+      simp [counterStep, editPrefix.cons, counterVisit, bitValue, weighted, bitWeight, pow_succ] at ih ⊢ <;> omega
+
+theorem counterEquation (xs : List Bool) (i : Nat) :
+    let r := (counterStep xs i).value
+    r.2 ≤ 1 ∧ bitValue xs + 1 = bitValue r.1 + r.2 * 2 ^ xs.length := by
+  change (counterStep xs 0).value.2 ≤ 1 ∧
+    bitValue xs + 1 = bitValue (counterStep xs 0).value.1 +
+      (counterStep xs 0).value.2 * 2 ^ xs.length
+  rcases counterArithmetic xs with h | h <;> simp [h.1, h.2]
+
+theorem counterChanges (xs : List Bool) (i : Nat) :
+    changes xs (counterStep xs i).value.1 = (counterStep xs i).cost :=
+  editPrefix.changes_eq counterVisit
+    (by intro s a; cases a <;> simp [counterVisit]) 1 xs
+
+def counterCredit (xs : List Bool) : Nat := (xs.map bitWeight).sum
+
+theorem counterPay (s : Nat) (a : Bool) :
+    let t := counterVisit s a
+    1 + bitWeight t.1 + (if t.2.2 then 2 else 0) ≤ 2 + bitWeight a := by
+  cases a <;> simp [counterVisit, bitWeight]
+
+theorem counterAmortized (xs : List Bool) (i : Nat) :
+    (counterStep xs i).cost + counterCredit (counterStep xs i).value.1
+      ≤ 2 + counterCredit xs :=
+  editPrefix.amortized counterVisit bitWeight (fun _ => 2) counterPay 1 xs
+
+theorem localProof : (service counterStart counterStep).Provides counterSpec
+    (fun p => p + 1) (fun _ _ => 2 + 1) := by
+  refine service.indexed (size := id) 2 List.length bitValue counterCredit ?_ ?_ ?_ ?_
+  · intro p
+    have hv := weighted.replicate_zero 2 bitWeight false (by rfl) p
+    simp [counterStart, counterSpec, bitValue, counterCredit, hv, bitWeight,
+      List.map_replicate, List.sum_replicate_nat]
+  · intro s i
+    simp [counterStep]
+  · intro s i
+    exact counterAmortized s i
+  · intro s i
+    constructor
+    · simpa [counterStep] using counterRange (counterStep s i).value.1
+    · exact counterArithmetic s
+
+def work (x : List Nat × Nat) := x.2 + x.1.length
+
+theorem ok : (service counterStart counterStep).batch.RunsIn
+    (fun x ys => (counterSpec x.2).accepts x.1 ys) work :=
+  localProof.linear
+-- build_all verified within work from ok

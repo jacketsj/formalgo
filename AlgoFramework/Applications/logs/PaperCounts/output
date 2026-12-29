@@ -1,0 +1,18 @@
+/home/jacketsj/proj/formalgo-setup/Applications/PaperCounts.lean:32:4: error: Type mismatch: After simplification, term
+  miss i
+ has type
+  (∑ w, if i ∉ resolves w then law.mass w else 0) ≤ q
+but is expected to have type
+  (∑ x, if i ∈ s ∧ i ∉ resolves x then law.mass x else 0) ≤ q
+/home/jacketsj/proj/formalgo-setup/Applications/PaperCounts.lean:46:18: error: Invalid `←` modifier: `greedy` is a declaration name to be unfolded
+
+Hint: The simplifier cannot "refold" definitions by name. Use `rw` for this instead,
+                      or use the `←` simp modifier with an equational lemma for `greedy`.
+/home/jacketsj/proj/formalgo-setup/Applications/PaperCounts.lean:46:2: error: Type mismatch: After simplification, term
+  stopped
+ has type
+  GreedyPolicy.run { stop := fun s => decide (s = ∅), step := fun s w => {i ∈ s | i ∉ resolves w} } id potential actions
+      n s =
+    ∅
+but is expected to have type
+  greedy resolves actions n s = ∅

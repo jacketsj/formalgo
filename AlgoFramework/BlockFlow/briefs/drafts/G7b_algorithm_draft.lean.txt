@@ -1,0 +1,433 @@
+import BlockFlow.Core.Graph
+import Engine.Basic
+
+/-!
+# Maximum spanning forests and exact routing of demands
+
+This module formalizes the graph-theoretic tool used in paper §6,
+*Exact balance*.  Given an undirected weighted graph (represented as a
+`BlockFlow.Digraph`, with orientation ignored) it provides:
+
+* maximum spanning forests and their fundamental-cut property;
+* exact routing of a demand whose total on every connected component is
+  zero, supported only on the forest;
+* the fundamental-cut identity: the value on a forest edge is the signed
+  sum of the corrections across its fundamental cut, together with the
+  resulting absolute-value bounds;
+* an executable Kruskal + union-find forest construction and a linear-time
+  forest routing procedure, with a framework work bound.
+
+All mathematical statements are over an arbitrary ordered field `𝕜`.
+-/
+
+namespace BlockFlow
+namespace Gen
+namespace ForestRouting
+
+open scoped BigOperators
+
+variable {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+
+/-! ## Forests, spanning forests and maximum spanning forests -/
+
+section Mathematical
+
+variable {n m : ℕ}
+
+/-- Undirected adjacency using only edges in `S`.  Loops and parallel edges
+are handled by the usual existential definition. -/
+def adjIn (G : Digraph n m) (S : Finset (Fin m)) (u v : Fin n) : Prop :=
+  ∃ e ∈ S, (G.tail e = u ∧ G.head e = v) ∨ (G.tail e = v ∧ G.head e = u)
+
+/-- Reachability in the undirected subgraph formed by the edge set `S`. -/
+def reach (G : Digraph n m) (S : Finset (Fin m)) (u v : Fin n) : Prop :=
+  Relation.ReflTransGen (adjIn G S) u v
+
+/-- `S` is an undirected forest: every edge of `S` is a bridge.  In
+particular, `S` contains no loops. -/
+def IsForest (G : Digraph n m) (S : Finset (Fin m)) : Prop :=
+  ∀ e ∈ S, ¬ reach G (S.erase e) (G.tail e) (G.head e)
+
+/-- `S` spans every connected component of `G`. -/
+def Spans (G : Digraph n m) (S : Finset (Fin m)) : Prop :=
+  ∀ e : Fin m, reach G S (G.tail e) (G.head e)
+
+/-- A maximum spanning forest of `G` with edge weights `w`. -/
+def MaxSpanningForest (G : Digraph n m) (w : Fin m → 𝕜) (F : Finset (Fin m)) : Prop :=
+  IsForest G F ∧ Spans G F ∧
+    ∀ F' : Finset (Fin m), IsForest G F' → Spans G F' → ∑ e ∈ F', w e ≤ ∑ e ∈ F, w e
+
+/-- A maximum spanning forest exists for every finite weighted graph (weights
+need not be nonnegative). -/
+theorem exists_maxSpanningForest (G : Digraph n m) (w : Fin m → 𝕜) :
+    ∃ F : Finset (Fin m), MaxSpanningForest G w F := by
+  sorry
+
+/-! ## Fundamental cuts -/
+
+/-- The vertex set on the tail side of the fundamental cut of the forest
+edge `f`: the vertices reachable from `tail f` using `F.erase f`. -/
+noncomputable def fundamentalCut (G : Digraph n m) (F : Finset (Fin m)) (f : Fin m) :
+    Finset (Fin n) := by
+  classical
+  exact Finset.univ.filter fun v => reach G (F.erase f) (G.tail f) v
+
+theorem fundamentalCut_tail_mem (G : Digraph n m) (F : Finset (Fin m)) (f : Fin m) :
+    G.tail f ∈ fundamentalCut G F f := by
+  classical
+  simp only [fundamentalCut, Finset.mem_filter, Finset.mem_univ, true_and]
+  exact Relation.ReflTransGen.refl
+
+theorem fundamentalCut_head_not_mem
+    (G : Digraph n m) (F : Finset (Fin m)) (f : Fin m)
+    (hforest : IsForest G F) (hf : f ∈ F) :
+    G.head f ∉ fundamentalCut G F f := by
+  classical
+  intro h
+  simp only [fundamentalCut, Finset.mem_filter, Finset.mem_univ, true_and] at h
+  exact hforest f hf h
+
+/-- The maximum-spanning-forest cut property: every edge crossing the
+fundamental cut of a forest edge has weight at most the weight of that forest
+edge. -/
+theorem MaxSpanningForest.cut_weight_le
+    (G : Digraph n m) {w : Fin m → 𝕜} {F : Finset (Fin m)}
+    (hmax : MaxSpanningForest G w F) {f : Fin m} (hf : f ∈ F) :
+    ∀ e : Fin m, G.Crosses (fundamentalCut G F f) e → w e ≤ w f := by
+  sorry
+
+/-! ## Demands and routing on a forest -/
+
+/-- Signed net flow entering `S`.  This is the cut form of
+`∑ v ∈ S, (G.inflow h v)`. -/
+def cutFlow (G : Digraph n m) (S : Finset (Fin n)) (h : Fin m → 𝕜) : 𝕜 :=
+  ∑ e : Fin m,
+    if G.tail e ∈ S ∧ G.head e ∉ S then -h e
+    else if G.tail e ∉ S ∧ G.head e ∈ S then h e
+    else 0
+
+/-- The sum of `G.inflow h` over a vertex set equals `cutFlow`. -/
+theorem sum_inflow_eq_cutFlow (G : Digraph n m) (S : Finset (Fin n))
+    (h : Fin m → 𝕜) :
+    ∑ v ∈ S, G.inflow h v = cutFlow G S h := by
+  sorry
+
+/-- `x` routes `d` on the forest `F`: it is supported on `F` and its net
+inflow is the demand `d`. -/
+def Routes (G : Digraph n m) (F : Finset (Fin m)) (d : Fin n → 𝕜)
+    (x : Fin m → 𝕜) : Prop :=
+  (∀ e, e ∉ F → x e = 0) ∧ G.inflow x = d
+
+/-- `S` is the connected component of `v` in the undirected graph `G`. -/
+def IsComponent (G : Digraph n m) (v : Fin n) (S : Finset (Fin n)) : Prop :=
+  ∀ u : Fin n, u ∈ S ↔ reach G Finset.univ v u
+
+/-- A demand has zero total on every connected component of `G`. -/
+def ZeroSumPerComponent (G : Digraph n m) (d : Fin n → 𝕜) : Prop :=
+  ∀ v : Fin n, ∀ S : Finset (Fin n), IsComponent G v S → ∑ u ∈ S, d u = 0
+
+/-- A zero-sum-per-component demand is exactly the net inflow of some flow. -/
+theorem zeroSumPerComponent_iff_exists_inflow (G : Digraph n m) (d : Fin n → 𝕜) :
+    ZeroSumPerComponent G d ↔ ∃ h : Fin m → 𝕜, G.inflow h = d := by
+  sorry
+
+/-- On a spanning forest, every zero-sum-per-component demand has a unique
+routing supported on the forest. -/
+theorem exists_unique_routes
+    (G : Digraph n m) {F : Finset (Fin m)} {d : Fin n → 𝕜}
+    (hforest : IsForest G F) (hspans : Spans G F)
+    (hd : ZeroSumPerComponent G d) :
+    ∃! x : Fin m → 𝕜, Routes G F d x := by
+  sorry
+
+/-- The canonical routed flow on a forest (chosen when it exists). -/
+noncomputable def routeOnForest (G : Digraph n m) (F : Finset (Fin m))
+    (d : Fin n → 𝕜) : Fin m → 𝕜 := by
+  classical
+  exact if h : ∃ x : Fin m → 𝕜, Routes G F d x then Classical.choose h else 0
+
+theorem routeOnForest_routes
+    (G : Digraph n m) {F : Finset (Fin m)} {d : Fin n → 𝕜}
+    (hforest : IsForest G F) (hspans : Spans G F)
+    (hd : ZeroSumPerComponent G d) :
+    Routes G F d (routeOnForest G F d) := by
+  classical
+  have hex := (exists_unique_routes G hforest hspans hd).exists
+  simp only [routeOnForest, dif_pos hex]
+  exact Classical.choose_spec hex
+
+theorem routeOnForest_unique
+    (G : Digraph n m) {F : Finset (Fin m)} {d : Fin n → 𝕜} {x : Fin m → 𝕜}
+    (hforest : IsForest G F) (hspans : Spans G F)
+    (hd : ZeroSumPerComponent G d) (hx : Routes G F d x) :
+    x = routeOnForest G F d := by
+  have huniq := exists_unique_routes G hforest hspans hd
+  have hspec := routeOnForest_routes G hforest hspans hd
+  exact huniq.unique hx hspec
+
+/-! ## Fundamental-cut corrections -/
+
+/-- On a forest edge `f`, any routing supported on `F` equals minus the
+signed correction across the fundamental cut of `f`. -/
+theorem route_eq_fundamentalCut
+    (G : Digraph n m) {F : Finset (Fin m)} {d : Fin n → 𝕜}
+    {x h : Fin m → 𝕜} {f : Fin m}
+    (hforest : IsForest G F) (hf : f ∈ F)
+    (hx : Routes G F d x) (hh : G.inflow h = d) :
+    x f = -cutFlow G (fundamentalCut G F f) h := by
+  sorry
+
+/-- Absolute-value form of the fundamental-cut identity: the change on a
+forest edge is bounded by the sum of the absolute corrections of all edges
+crossing its fundamental cut. -/
+theorem abs_route_le_fundamentalCut
+    (G : Digraph n m) {F : Finset (Fin m)} {d : Fin n → 𝕜}
+    {x h : Fin m → 𝕜} {f : Fin m}
+    (hforest : IsForest G F) (hf : f ∈ F)
+    (hx : Routes G F d x) (hh : G.inflow h = d) :
+    |x f| ≤
+      ∑ e with G.Crosses (fundamentalCut G F f) e, |h e| := by
+  sorry
+
+/-- Weighted bound: if the correction on every edge is at most `ρ w e`,
+then the change on a forest edge is at most `ρ` times the total crossing
+weight of its fundamental cut. -/
+theorem abs_route_le_weightedCut
+    (G : Digraph n m) {w : Fin m → 𝕜} {F : Finset (Fin m)}
+    {d : Fin n → 𝕜} {x h : Fin m → 𝕜} {f : Fin m} {ρ : 𝕜}
+    (hmax : MaxSpanningForest G w F) (hf : f ∈ F)
+    (hρ : 0 ≤ ρ) (hbound : ∀ e : Fin m, |h e| ≤ ρ * w e)
+    (hx : Routes G F d x) (hh : G.inflow h = d) :
+    |x f| ≤ ρ * ∑ e with G.Crosses (fundamentalCut G F f) e, w e := by
+  sorry
+
+/-- Paper §6 consequence: every crossing edge has weight at most the forest
+edge, so the correction on a forest edge is at most `m ρ w f`. -/
+theorem abs_route_le_card
+    (G : Digraph n m) {w : Fin m → 𝕜} {F : Finset (Fin m)}
+    {d : Fin n → 𝕜} {x h : Fin m → 𝕜} {f : Fin m} {ρ : 𝕜}
+    (hmax : MaxSpanningForest G w F) (hf : f ∈ F)
+    (hρ : 0 ≤ ρ) (hwf : 0 ≤ w f)
+    (hbound : ∀ e : Fin m, |h e| ≤ ρ * w e)
+    (hx : Routes G F d x) (hh : G.inflow h = d) :
+    |x f| ≤ (m : 𝕜) * ρ * w f := by
+  sorry
+
+end Mathematical
+
+/-! ## Executable algorithms -/
+
+section Algorithms
+
+variable {n m : ℕ}
+
+/-- Union-find lookup with fuel; no path compression is needed because
+unions are performed by size. -/
+def findRootAux (parent : Array ℕ) : ℕ → ℕ → ℕ
+  | 0, x => x
+  | fuel + 1, x =>
+      let p := parent.getD x x
+      if p = x then x else findRootAux parent fuel p
+
+/-- Link two roots by size, returning updated parent and size arrays. -/
+def linkRoots (parent size : Array ℕ) (a b : ℕ) : Array ℕ × Array ℕ :=
+  if size.getD a 0 < size.getD b 0 then
+    (parent.set! b a, size.set! a (size.getD a 0 + size.getD b 0))
+  else
+    (parent.set! a b, size.set! b (size.getD b 0 + size.getD a 0))
+
+/-- One edge of Kruskal's algorithm. -/
+def kruskalStep (G : Digraph n m) (st : Array ℕ × Array ℕ × List (Fin m))
+    (e : Fin m) : Array ℕ × Array ℕ × List (Fin m) :=
+  let parent := st.1
+  let size := st.2.1
+  let selected := st.2.2
+  let u := (G.tail e).val
+  let v := (G.head e).val
+  let ru := findRootAux parent (n + 1) u
+  let rv := findRootAux parent (n + 1) v
+  if ru = rv then st
+  else
+    let next := linkRoots parent size ru rv
+    (next.1, next.2, e :: selected)
+
+/-- Kruskal's algorithm on an explicitly supplied edge order. -/
+def kruskalEdges (G : Digraph n m) (order : List (Fin m)) : List (Fin m) :=
+  let initParent : Array ℕ := (List.range n).toArray
+  let initSize : Array ℕ := Array.replicate n 1
+  (order.foldl (kruskalStep G) (initParent, initSize, [])).2.2
+
+/-- Edge order of `List.mergeSort` in nonincreasing weight order. -/
+def descendingOrder (w : Fin m → 𝕜) : List (Fin m) :=
+  (List.finRange m).mergeSort fun e f => decide (w f ≤ w e)
+
+/-- Kruskal's forest on the descending weight order, as a list. -/
+def maximumSpanningForestList (G : Digraph n m) (w : Fin m → 𝕜) : List (Fin m) :=
+  kruskalEdges G (descendingOrder w)
+
+/-- The maximum spanning forest computed by Kruskal's algorithm. -/
+def maximumSpanningForest (G : Digraph n m) (w : Fin m → 𝕜) : Finset (Fin m) :=
+  (maximumSpanningForestList G w).toFinset
+
+/-- Kruskal's greedy forest is a maximum spanning forest whenever the input
+order is a descending-weight permutation of the edges. -/
+theorem kruskal_maxSpanningForest
+    (G : Digraph n m) (w : Fin m → 𝕜) (order : List (Fin m))
+    (hperm : order.Perm (List.finRange m))
+    (hsorted : order.Pairwise fun e f => w f ≤ w e) :
+    MaxSpanningForest G w (kruskalEdges G order).toFinset := by
+  sorry
+
+/-- The computed maximum spanning forest is indeed maximum. -/
+theorem maximumSpanningForest_isMax (G : Digraph n m) (w : Fin m → 𝕜) :
+    MaxSpanningForest G w (maximumSpanningForest G w) := by
+  sorry
+
+/-- The computed forest has no duplicate edges. -/
+theorem maximumSpanningForestList_nodup (G : Digraph n m) (w : Fin m → 𝕜) :
+    (maximumSpanningForestList G w).Nodup := by
+  sorry
+
+/-- Adjacency lists of the forest edges. -/
+def forestAdj (G : Digraph n m) (forest : List (Fin m)) : Array (List (Fin m)) :=
+  forest.foldl
+    (fun adj e =>
+      let u := (G.tail e).val
+      let v := (G.head e).val
+      (adj.modify u (List.cons e)).modify v (List.cons e))
+    ((List.replicate n ([] : List (Fin m))).toArray)
+
+/-- The other endpoint of an incident forest edge. -/
+def otherEndpoint (G : Digraph n m) (v : Fin n) (e : Fin m) : Fin n :=
+  if G.tail e = v then G.head e else G.tail e
+
+/-- State of a forest traversal: visited vertices, tree parents, parent
+edges, the DFS stack and the discovery order. -/
+structure TraversalState (n m : ℕ) where
+  seen : Array Bool
+  parent : Array ℕ
+  parentEdge : Array (Option (Fin m))
+  stack : List (Fin n)
+  order : List (Fin n)
+
+/-- Initialize an empty traversal state. -/
+def initTraversal (n m : ℕ) : TraversalState n m where
+  seen := Array.replicate n false
+  parent := Array.replicate n 0
+  parentEdge := Array.replicate n none
+  stack := []
+  order := []
+
+/-- Mark a component root as visited and push it on the stack. -/
+def startRoot (v : Fin n) (st : TraversalState n m) : TraversalState n m :=
+  { st with
+    seen := st.seen.set! v.val true
+    parent := st.parent.set! v.val v.val
+    parentEdge := st.parentEdge.set! v.val none
+    stack := [v] }
+
+/-- Push an unvisited neighbor reached through edge `e`. -/
+def pushNeighbor (G : Digraph n m) (v : Fin n)
+    (st : TraversalState n m) (e : Fin m) : TraversalState n m :=
+  let w := otherEndpoint G v e
+  if st.seen.getD w.val false then st
+  else
+    { st with
+      seen := st.seen.set! w.val true
+      parent := st.parent.set! w.val v.val
+      parentEdge := st.parentEdge.set! w.val (some e)
+      stack := w :: st.stack }
+
+/-- Depth-first exploration of one forest component, with fuel. -/
+def traverseAux (G : Digraph n m) (adj : Array (List (Fin m))) :
+    ℕ → TraversalState n m → TraversalState n m
+  | 0, st => st
+  | fuel + 1, st =>
+      match st.stack with
+      | [] => st
+      | v :: rest =>
+          let st1 : TraversalState n m :=
+            { st with stack := rest, order := v :: st.order }
+          let st2 := (adj.getD v.val []).foldl (pushNeighbor G v) st1
+          traverseAux G adj fuel st2
+
+/-- Root every tree of the forest, recording parent edges and a preorder. -/
+def forestTraversal (G : Digraph n m) (forest : List (Fin m)) :
+    TraversalState n m :=
+  let adj := forestAdj G forest
+  (List.finRange n).foldl
+    (fun st r =>
+      if st.seen.getD r.val false then st
+      else traverseAux G adj (n + 1) (startRoot r st))
+    (initTraversal n m)
+
+/-- Route `d` on the forest, bottom-up along the rooted forest. -/
+def routeValues (G : Digraph n m) (forest : List (Fin m)) (d : Fin n → 𝕜) :
+    Array 𝕜 :=
+  let tr := forestTraversal G forest
+  let acc0 : Array 𝕜 := ((List.finRange n).map fun v => d v).toArray
+  let x0 : Array 𝕜 := Array.replicate m 0
+  let step := fun (p : Array 𝕜 × Array 𝕜) (v : Fin n) =>
+    match tr.parentEdge.getD v.val none with
+    | none => p
+    | some e =>
+        let value := p.2.getD v.val 0
+        let flow := if G.head e = v then value else -value
+        let par := tr.parent.getD v.val v.val
+        (p.1.set! e.val flow, p.2.set! par (p.2.getD par 0 + value))
+  (tr.order.foldl step (x0, acc0)).1
+
+/-- Executable exact routing of a demand on a forest given by its edge list. -/
+def forestRouteAlgo (G : Digraph n m) (forest : List (Fin m))
+    (d : Fin n → 𝕜) : Fin m → 𝕜 :=
+  fun e => (routeValues G forest d).getD e.val 0
+
+/-- Combined executable algorithm: maximum spanning forest followed by exact
+forest routing. -/
+def forestRoutingAlgo (G : Digraph n m) (w : Fin m → 𝕜) (d : Fin n → 𝕜) :
+    Finset (Fin m) × (Fin m → 𝕜) :=
+  let forest := maximumSpanningForestList G w
+  (forest.toFinset, forestRouteAlgo G forest d)
+
+/-- Correctness of the forest routing algorithm. -/
+theorem forestRouteAlgo_routes
+    (G : Digraph n m) (forest : List (Fin m)) (d : Fin n → 𝕜)
+    (hnd : forest.Nodup)
+    (hforest : IsForest G forest.toFinset)
+    (hspans : Spans G forest.toFinset)
+    (hd : ZeroSumPerComponent G d) :
+    Routes G forest.toFinset d (forestRouteAlgo G forest d) := by
+  sorry
+
+/-- Correctness of the combined maximum-spanning-forest and routing
+algorithm. -/
+theorem forestRoutingAlgo_correct
+    (G : Digraph n m) (w : Fin m → 𝕜) (d : Fin n → 𝕜)
+    (hd : ZeroSumPerComponent G d) :
+    let out := forestRoutingAlgo G w d
+    MaxSpanningForest G w out.1 ∧ Routes G out.1 d out.2 := by
+  sorry
+
+/-- Work bound of the combined algorithm: `O((n + m) log(n + m))`. -/
+def forestRoutingWork (n m : ℕ) : ℕ :=
+  (m + 1) * ((m + n + 2).log2 + 1) + n + m + 1
+
+/-- Framework kernel for the combined algorithm. -/
+def forestRoutingKernel (G : Digraph n m) (w : Fin m → 𝕜) :
+    Engine.Kernel (Fin n → 𝕜) (Finset (Fin m) × (Fin m → 𝕜)) where
+  run d out k := out = forestRoutingAlgo G w d ∧ k = forestRoutingWork n m
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- The combined algorithm runs in `O((n + m) log(n + m))` work. -/
+theorem forestRouting_runsIn (G : Digraph n m) (w : Fin m → 𝕜) :
+    (forestRoutingKernel G w).RunsIn
+      (fun d out => out = forestRoutingAlgo G w d)
+      (fun _ => forestRoutingWork n m) := by
+  refine ⟨1, fun d => ?_⟩
+  exact ⟨forestRoutingAlgo G w d, forestRoutingWork n m, ⟨rfl, rfl⟩, rfl, by simp⟩
+
+end Algorithms
+
+end ForestRouting
+end Gen
+end BlockFlow

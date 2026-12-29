@@ -1,0 +1,3307 @@
+{
+  "files": {
+    "Trials/library.sha256": "256a7f3cb0b270a7663b5ea32aa7e87fe676d06c11fb4d94cedadf534aa84c38",
+    "Trials/staging.sha256": "feb28adf8274a0e36e75b10d26bb8c4bdaf321ad831718eed4d06d009dd4990c",
+    "MachineTests/report.py": "ce4791289dfd7ab02207b61f6c84b8c760e275689e4a8b14b5f2a0954acf6040",
+    "MachineTests/cohort.sha256": "20e0340d648419e57feb85bca3cc2f930404b104c927eae8404315c515f6296a",
+    "MachineTests/current.sha256": "e5f502d5596cb8602037d3d62738733eacaf86ea86efe45a0537fe979b702eba",
+    "Workshop/report.py": "3bf12b197d4015ff3c7017844a6e31da5a1f979578fda3317d1e66da595ddd4e",
+    "Workshop/first.sha256": "c649ad2d1626e9602e63a192d19c5f9817ae2766dec55edc4633b1946d4c99b0",
+    "Workshop/second.sha256": "40caa394baac6b853af83a697003859200a2a394799ebc93690183e5e65c45a5",
+    "Workshop/third.sha256": "b5774a464e79d708f43092751d0d32eceee5e7a07b461cefab9b03f14625947a",
+    "Workshop/final.sha256": "82935177c12b5a786ffe6ef4f0a9bbde15046a60fff51cd9ab4a3a31e2688f10",
+    "Trials/starts.tsv": "931cffc15d73a517c29efa87fb030f9c2eb8ed5df0a8c883e4a46947e1ff0e61",
+    "Trials/followup.tsv": "718013b9a90b42c24f5c8ed0ca30993a03c3bf2202dd64b56d018ff535f2ad49",
+    "MachineTests/logs/sol-start": "813485c6bb135009de30dfa2e0b20f557c10e9f55aed46ca55759171bee70ddf",
+    "MachineTests/logs/terra-start": "1c5e3d57215b0a163d3cd57b205aaf5b877151d51ac9b810e126d974bf720ce6",
+    "MachineTests/logs/paths-start": "01a7e87111ab4c45c09a92fde5d6aa72e77003585afbeb0099b88d0f86d1cdf4",
+    "MachineTests/logs/map-start": "8b858b835b77d8024611535ff46299d3b7ac63fa631f60522e9dda0266c69bb4",
+    "Bench/logs/Paths-start": "2bda344486fb3c121e2544750c3d50e459307971a9c72b24cbaf2b3c04f9f404",
+    "Bench/logs/Trees-start": "54adda20790eb6b7a1e87e466728b059202212389eeae782bf4debda54350890",
+    "Bench/logs/Breadth-start": "1ca66dec8e635a7a176913fdee32afb9d67c82bf970c5e6bf81d61046734352b",
+    "Bench/logs/Cuts-start": "1699a7e745d3de1d813b840919f55a9d549b28aefc63f968deb2a63f6ca88a8a",
+    "Bench/logs/Weights-start": "2db4a9994e4613d6717ee435ebc9c365124368b121ecccc0280d54a70645580b",
+    "Bench/logs/Metric-start": "c7a6347c56dc0a2ad33f49a7f3cd2296dfbe486ae557e0371d03fe0f8db6de38",
+    "Bench/logs/Depth-start": "da8c63e9e85a44e3610939db160ed6b605df5ae1bbb0e4e35beac78343c9eb15",
+    "Bench/logs/Rounding-start": "c0952a7126c410c80f7d8a9d3956a08b46a47cdde54becbb321e23710593b58f",
+    "Bench/logs/Volume-start": "d582e1498bc60f4be0ff17e7a7ef753eb833911b8f69973d5d0bac156038999c",
+    "Bench/logs/Padding-start": "e7e6d0520c0f53b306ac3654401aa83b2de646d7e30dd7d89160b2cd8f17811c",
+    "Bench/logs/Arithmetic-start": "7a139fc6270d747c8f286c9e988c7d1cb5e32abe8823534c397164e6194a6cdc",
+    "Bench/logs/Cover-start": "4c7092f04f93d74f751ce6e291f7a8259f2fcd591ba73d10429114ac664a3f0b",
+    "Bench/logs/Compare-start": "71674a717e36779cab9be0939168090a89f4bd2d50286e6054423a1d30393e9e",
+    "Workshop/logs/Moment-start": "a28988938a56c5a41349de24e3edd68e3a786f46c51bcf1f53b49238a11c4633",
+    "Workshop/logs/Cursor-start": "1eefa42b1da3f268cfe24178f2a9f134dbad8a29445ce6d9a093bdb40dae076f",
+    "Workshop/logs/Frontier-start": "c7919a6a9f3813ee07093180d4a1e0ac132937686971575dab18518bf0071a15",
+    "Workshop/logs/Geometric-start": "538e4375454d2bb75488cd150fe13127c2520e2adecbe64cd73e77f304435f7c",
+    "Workshop/logs/Store-start": "538e4375454d2bb75488cd150fe13127c2520e2adecbe64cd73e77f304435f7c",
+    "Workshop/logs/Order-start": "538e4375454d2bb75488cd150fe13127c2520e2adecbe64cd73e77f304435f7c",
+    "Workshop/logs/Greedy-start": "e857b4efe3252f7cee9ee60f5d064d2436442880019208d6574b4f95374927b2",
+    "Workshop/logs/Records-start": "e857b4efe3252f7cee9ee60f5d064d2436442880019208d6574b4f95374927b2",
+    "Workshop/logs/Simultaneous-start": "22638b0dafcbb64dea61f95fe76e5ca6efc4a6df8c2af2fdb395bde6c1bd8b7a",
+    "Workshop/logs/Directed-start": "35227b003fb316c7b35a214dfacd4dd97135491b9513e9ac1cc290c6e7c428d7",
+    "Applications/logs/Indirect-start": "8adab96aeafae1a71836bd15f87b0fc65b959e494f7d9f8483bf712033ea32ee",
+    "Applications/logs/Stack-start": "8adab96aeafae1a71836bd15f87b0fc65b959e494f7d9f8483bf712033ea32ee",
+    "Applications/logs/Fifo-start": "8adab96aeafae1a71836bd15f87b0fc65b959e494f7d9f8483bf712033ea32ee",
+    "Applications/logs/Relocate-start": "8f52ce93d69aeede526c30b68c29c9247bddb46117260737fe98056635b3b7f7",
+    "Applications/logs/Exchange-start": "74a26b8d65103d80b30211c1dcac5b16ca81528dbce5f0c40f21387148fba3c9",
+    "Applications/compiler.sha256": "c114d5052db2b7561cf8a758257bbf346d3d81d585baca502cb701af9ab63e2a",
+    "Applications/map.sha256": "fc9f5169c35ce9607cb8babec13586a8e7cdfb9d400bcc6609a90b884aeefe10",
+    "Applications/literals.sha256": "b3004bf7454dfdbbe5ddfbfc0524e8bff09c98b4fadab4a9659e32b6f9fc71e6",
+    "Applications/logs/Successor-start": "f25ca1ada76894adaed45c2c73cbca595d933c0bd1a42b2feead208cdaec69c9",
+    "Applications/logs/Drain-start": "bc72067f033551e8bbcec5827899ed10187f998e70df2eb38866385a58eb5b12",
+    "Applications/logs/Ripple-start": "e220e68f12cd71c8c88a4fe4410918d9083fac0ee2f739812ef18e9fe757281e",
+    "Applications/logs/Release-start": "d610b34a814015550459efcc3891c46ab41e5752b5d68188649c216ad85820e6",
+    "Applications/logs/Reverse-start": "d610b34a814015550459efcc3891c46ab41e5752b5d68188649c216ad85820e6",
+    "Applications/logs/Ancestors-start": "ae24d42eb293a9e74bc03eddc0141265aeac35b2b381c1e245f4b24e8be6e5ef",
+    "Applications/logs/Sorted-start": "ae24d42eb293a9e74bc03eddc0141265aeac35b2b381c1e245f4b24e8be6e5ef",
+    "Applications/traversal.sha256": "0a868a353207a9f681d70c15ae614a6d3d2226a73dc4a87ba91cdb1de63da1be",
+    "Applications/occupancy.sha256": "6e481a203e4b7f19dc7bcb8c9b646bbe7914f3f68c981c980a2a7c7c283272db",
+    "Applications/invariants.sha256": "01a0b6dc010e0cded03566edc572580fefa5c6107a397f252e66c4f628ac4717",
+    "Applications/substitution.sha256": "10481cb78289cb1580e24b385828b339a3847d0cce39311a4b5d3c0d9a373e06",
+    "Applications/logs/Clamp-start": "00677c5c1c9cedeef603e4e4c00eab054a110f56b4df122b0a765e9d7e689c1f",
+    "Applications/logs/RecordsPair-start": "159d9bed977ff81a448d0b16a86bd7e315ca0001343d6588808ca1d2c5661924",
+    "Applications/logs/Balance-start": "3aff4caf0b88030ed5b5dc75dc61a57a397038b656bd2a390bd7b715562cdf63",
+    "Applications/logs/Buckets-start": "ed9ddbb3cbb40db906067115122af84060da822aacf31580a8bc5b0664154fe3",
+    "Applications/logs/Intervals-start": "bb44ec992fbb4aaf48523bb5a0cb74e2406f36354e58c96baf746a3909f46607",
+    "Applications/logs/Quantize-start": "4f1f4126d03ea6eb32ea6da6ae8b8d47250480b2d63904fb00ca7f0551f02be9",
+    "Applications/logs/Mirror-start": "d259f09cb863a3dec43a34b7279b3a097887a1addeede8903cbfd0c1cc6e7898",
+    "Applications/logs/Replace-start": "b4adc43b30beda4328c5647966e05f4e4b71c6480058223bccb42326e7b95060",
+    "Applications/logs/Recent-start": "006e2101d90ac3deab9219a90f371376156cf87ab3312f9f8d8bd348041d0976",
+    "Applications/logs/Spread-start": "6cf580388f81b56959d466da01938ec10e45f70847bbe2ee4efb0c50f33ae203",
+    "Applications/logs/Window-start": "553ff239bcb4cbd1ad83055c0b0253fa2e5827c98b74ab2c9ee85c21f0ad10bd",
+    "Applications/logs/Ledger-start": "b6775f0f26c628de48b778b701b5cc15f1be91e2baf84d50b3dff343e93ba800",
+    "Applications/logs/DirectA-start": "94dc4b71471262517d30d3b359db270eb72af7dffaf5e5f77737cd0cba48b74d",
+    "Applications/logs/AssistedA-start": "3d396ff5e9b92c08612d7a6243d7a6d085aecdd8c1d3190a6c6fe3547932f74f",
+    "Applications/logs/AssistedB-start": "f54f5dbbd32620307dd9b280065bb0dab40de1bfb36a26705c5501194ba21003",
+    "Applications/logs/DirectB-start": "2fab547eb1258dedc45c8fe57f7a23abceb61e1f335c0899ecbfd3bf8ee4f200",
+    "Applications/paired/task.txt": "2173cfc7cfac897579745f6b9f9b45844b7ef8d4abca9ed762f50fd25c93bd2e",
+    "Applications/logs/DirectedPaths-start": "56727fb4d4fef518654fe53aca809166de771d75d182ea9f0f7cf7fb03c47dd4",
+    "Applications/logs/Derivation-start": "e331f3694e6176bc45834a6111f436f5aecfb3aed8f279cedb69ab4bed01a85d",
+    "Applications/logs/Descent-start": "d22a227dfdbe4119e716b50142b2809a56991660cb051ebb9c3cd55db5f6ebcf",
+    "Applications/logs/HistoryPaths-start": "338aa859ea8f81d18be6c904c05599512d0b5067d3bd0ef935e4f2004360f1dd",
+    "Applications/logs/Itinerary-start": "66ad4d94b3a6fbb05fb7d1a064f16af38546a16a827abda295f43088f7addcbf",
+    "Applications/logs/Pipeline-start": "9c78133144a02bedb4aefec264deb3ec3df2b80321f5a87fe200a58e531992f8",
+    "Applications/logs/Flux-start": "7165c6125552924a05a91d94e0507c669f008e4b5795b4b1d50d2ae285e27320",
+    "Applications/logs/SparseColumns-start": "e561362d969945cfb8ccc68ef7dbc51d9878d22f0429501cf8dff5eec4cb2be5",
+    "Applications/logs/Obligations-start": "609c18e54c347d3d01268e637ff8fa17c431f43d36ee071d53a57f24d9cc668d",
+    "Applications/logs/Marginals-start": "e34eb3b316ea11c517158f1359a4fff37f9b7361dc7bc50fe07446ff34901661",
+    "Applications/logs/Composite-start": "5ce3bc556aa621a2d3433659d3a2cefb96619480970816bc648d88688cfdd9c1",
+    "Applications/logs/CompositeTables-start": "b4bec8112e7b24ebd35bf2c52d403e2192327c7b79757b179393620a1f763afd",
+    "Applications/logs/PaperCounts-start": "55aaac2447816f57d84baa2de178189951bb04a54e4ae8efdd90a50dddbaff80",
+    "Applications/logs/Adaptive-start": "e0b4122f5a6ff182149c430617bff087c3778aa5760919b73f294022c90585bc",
+    "Applications/paper/Local.md": "1fdde68a1d4c6c5f73e78a1df904d532f12eacb6784641ff57160c14cb705b72",
+    "Applications/paper/Composite.md": "c6edac577c5eaefe1baaa9fff2b1f1ce0c5db65146b49255c9c8cc371099252c",
+    "Applications/paper/Adaptive.md": "a3bca0d65ef561ab16bb8636c68aa7200f55e797e59f93bf75c1554f87f9be0d",
+    "Applications/logs/Portfolio-start": "872ea971331a0e5ae6896631e167d86f5dfdb9bb64d10d3a63c6b8791d0b4948",
+    "Applications/logs/Records-start": "30f6a063ccf4a3319bd184f391e35ffdfdacd93662b77e8569ae86b51eefa006",
+    "Applications/logs/Signals-start": "30f6a063ccf4a3319bd184f391e35ffdfdacd93662b77e8569ae86b51eefa006",
+    "Applications/logs/Regional-start": "c307bb2545a48bfd60e9cc5a635781c5d42d49429ab49ba73e61737f5768a34f",
+    "Applications/logs/Bottleneck-start": "b7cf33bc6814c21e3e273daddefc03777b6b1009bd7287f3aac7ebab328ce7a2",
+    "Applications/logs/NoisySearch-start": "9978bfc6df92bb5699e5ec782c1bc7810e1def3c387c94681e6b99494288e674",
+    "Applications/logs/BufferedMap-start": "84a6b9e1355a12d3b4e269b0806397f73e840fcb87af084a95316e526af69dfa",
+    "Applications/logs/FreshBFS-start": "ffb9eabf49e0768385befada24b2aa818a67dd92c69377f97b16b024ff513888",
+    "Applications/logs/FreshDFS-start": "eb77c41402d65f6c954d7d040f216d978f09604c729f8f98b07d710197a635e5",
+    "Applications/logs/FreshDijkstra-start": "b59566e6d960c644389a35b950110844583d558de11e04c3dbf46e23d8c82781",
+    "Applications/logs/FreshTreap-start": "337a3f5e98b8407705cca9b9f190bfdd292305f3ec32aefb9eb45d64e0e1cd5e",
+    "Applications/logs/BasicStack01-start": "04c0aec0adc54950a34041f862121aa8001a4e5c500fbd1da234da957cb30a13",
+    "Applications/logs/BasicQueue01-start": "4c0700898da2f189b2ae5876e8d5aa08a769c571521cc37137db1a14297116e7",
+    "Applications/logs/BasicCodec01-start": "272454fce3320f52fd49eba64cd181c3b964271a57782bc20ffb0e71c024b89d",
+    "Applications/logs/BasicBFS01-start": "cb8ed96f5699e7ceb1fa4c37de378c7deb54e74df64900dd1371b7d225fce699",
+    "Applications/logs/BasicBFS02-start": "0c33be34625e6fcfe556460304c5af5dfe528fce1ff325d3e163fa4b6e6431d9",
+    "Applications/logs/BasicBFS03-start": "63038b680f77637bb41204f0403e7f42c25f676b050ff561520482994928517d",
+    "Applications/logs/BasicBFS04-start": "76473921089739c7b72c7bab6d7049ae3df45a52cc24f9d3b23df97b8f5f1d63",
+    "Applications/logs/BasicBFS05-start": "47e4b7d52370829123d58ffcd4bb8c5e1c9f12344fe742581624489adfac7340",
+    "Applications/logs/BasicBFS06-start": "7553d6da474391b4ea1f192bc09403d483686948e1e6d483c334711651293fb1",
+    "Applications/logs/BasicDFS01-start": "9f396c87a6b024d7189dd60596a2d64603940a6a15227d8e1fa4ab1822daaf7f",
+    "Applications/logs/BasicDFS02-start": "61969d8f81c5ddddde552dff3c21ad04c861ba2d3fd2c75f5179cd5d21ac3d97",
+    "Applications/logs/BasicDFS03-start": "bcd17b77b2f8eedc4d809a452b0a7df1fb442128f9e66110e6b1466f2de7d9fc",
+    "Applications/logs/BasicDFS04-start": "f8013fc4c3d28f687e297218c31910dd69622838fae95c1c9b1c78d5a162a31b",
+    "Applications/logs/BasicDFS05-start": "f4d38a2b19b5ee95394a3fa74a5e84c621557597474575ec5fbb088de45f0d98",
+    "Applications/logs/BasicQueue02-start": "ee461ba2ec722f042414a1cda5f1ed0657d6a665c9371719c27c1565e4b0c668",
+    "Applications/logs/BasicStack02-start": "d4b0e2a06196ee7fcbf7c38b11b80e8ed0430dbbe1ca38d5e41a230aa76ae7b1",
+    "Applications/logs/BasicStack03-start": "e15d8d6eeec93d20a5f213b8e98fb901c12e37bc4d6d4337dee05009f81f76c8",
+    "Applications/logs/BasicQueue03-start": "1f24aa4cf29b61033ccfd1ac2e4bb5c834b470298370f3713f2d271080cd6b6a",
+    "Workshop/snapshot/report.v4.py.txt": "7d4d605cdef0921d3a2690bf9dd3bd265c5704669740fa3baf79b4e3d1a69a92",
+    "Workshop/snapshot/Engine/Independent.v4.txt": "a03e4aa4432d0e0c8130fa450addcbca9c91a4c833d312eea33f836355520a01",
+    "Applications/logs/BasicQueue04-start": "d345bcc0b628b6f46577b294571b28ee7bc9b1593ca7c3572bc98573086c5947",
+    "Applications/logs/BasicStack04-start": "8518d67fb66ff6eecb243a45bd5e6f952cf5bef63b32bcc3dee653783b91dcb5",
+    "Applications/logs/BasicQueue05-start": "3d675ed6c25cac4c856d9b10aa4d34ce9c485714f37b9887ca45cbdce8a76894",
+    "Applications/logs/BasicStack05-start": "008fcf672ae40b8f202aaf6141515464db8eb9cb67db7ec92f1db46526538785",
+    "Applications/logs/BasicQueue06-start": "178b778eef6cc44c683926220128a393ddc8a6a7a5e3d1b54674ee5ba11e2534",
+    "Applications/logs/BasicIndex01-start": "69c261cf239c88b46cb170a0b92382da6c8b993df3cbe5994cd9af335f51f188",
+    "Applications/logs/BasicIndex02-start": "a131962c267b8f00e7b5846dfa1bac0d4618276c1846b629440ee092930a994c",
+    "Applications/logs/BasicIndex03-start": "5f4774b380e446101f6bef686e4c8c853c2f3b770468723513af1ee3f0df44d9",
+    "Applications/logs/BasicIndex04-start": "577be5ef2aa526e2402972f7cf2627075eb1a6499a8a3a0a3a80c8eed36fe865",
+    "Applications/logs/BasicDijkstra01-start": "acace68189e2516f93fb3bbf4da2a17685acd2210c293cc4d55e066e330ce1c5",
+    "Applications/logs/BasicDijkstra02-start": "f0c968939d40cded47cd206e630e47ac0ebbf94524c529952692929820a4f89b",
+    "Applications/logs/BasicCodec02-start": "2ddc662d9bf534c6ddec0fed7192171ffd0117badb7496f7be480534ec6778d5",
+    "Applications/logs/BasicCodec03-start": "f97f6973e800625d255bd3ed9070608de158962e8f2d43c6a211a67e6417d5ca",
+    "Applications/logs/BasicCodec04-start": "4542be0381ad9909c2a7924d354c236d9d602f9d3f6d02cc4a9b8ed5caa982ba",
+    "Applications/logs/BasicCounter01-start": "4ef0599c01574e16348ebdac84850cce1dfbd44e3aa86bf1bf8ac46695c245cd",
+    "Applications/logs/BasicCounter02-start": "91ab6b5bb707d259d1ec01f375dfcc4626bc535e95ed48c24087975a5daca0ce",
+    "Applications/logs/BasicCounter03-start": "5914812687450ada62e572a75907af88f87612491cb1a94d2aed4f00913eec41",
+    "Applications/logs/BasicCounter04-start": "980a72d54a7f0ab32f76d0cf38f56e955e0e51d2818c1c9a79055ac8bd16b018",
+    "Applications/logs/BasicCounter05-start": "2988954f4b0cb853916763be14591842ec1847553ef77186f68eed8de6faa2b8",
+    "Applications/logs/BasicCounter06-start": "1beb2fdb622e5f9f34213c6246635c73546c47689c07fb46f315781882c70c24",
+    "Applications/logs/BasicCounter07-start": "f74c4181ab31d82df0c406d443b5a30e51592fe40638c673cff36e99d66e46d9",
+    "Applications/logs/BasicCounter09-start": "2646866fd5d1386324eaf910116f2b590c298779029a80f39903bd58160b44dc",
+    "Applications/logs/BasicGCD01-start": "74b7485073f5044dabb7b62600d72b002214ce22b1674cc513fabcb98cb491ff",
+    "Applications/logs/BasicGCD02-start": "7d29c220ae3862e2f2061abf81913fe6abc75c9ab11ddbcb25031529f7d849fc",
+    "Applications/logs/BasicGCD03-start": "71afe158e7e11534e1dec6035da733eca90b72e27024064501a34170c691d3db",
+    "Applications/logs/BasicReverse01-start": "277192bdfb72bbb7ddf65e50640b67c72dbb5cf55f7b870d9db56f4e1dbe3f69",
+    "Applications/logs/BasicReverse02-start": "55d6c882873330d736bc3f267de2f81b7eef06b0b55f2c6195e802190987c6a8",
+    "Applications/logs/BasicReverse03-start": "917a370ebb3067141ec4f284bb9375c69a4d6c5c281db48927a375054a2be736",
+    "Applications/logs/BasicSubstitution01-start": "944ee6e88d382e9bd8d7a49b3017c7dadcc8984fd7e12b6616201a57bead1487",
+    "Applications/logs/BasicSubstitution02-start": "e7d49415c3cf58030bde831ceca3ced5dbce89204b1865141811f67cd0cc3366",
+    "Applications/logs/BasicRefresh01-start": "3a0f2c4dd690c63692d5a8de3976c4620409ecd09b47db41833717ff95b068bb",
+    "Applications/logs/BasicRefresh02-start": "41488b020b8674c60f989277c7336b5f4beb69ef0b1c1d8faa36334bf646a5cd",
+    "Applications/logs/BasicRefresh03-start": "d282f176f3a41e79a24f384c31a0d3b937b315297af3b633d07cce2aafa409be",
+    "Applications/logs/BasicRefresh04-start": "756f6e3d620477d0fae1757765982feb331c0a35f5d41a3fc958dff9b94a1424",
+    "Applications/logs/BasicRefresh05-start": "1b3f2c804fa9ab0eb4fa5c98cdaa57e0a86b5f1c8e2ce7eabd5315a66a56fb78",
+    "Applications/logs/BasicRefresh06-start": "5aadb3ddd90ac8bbf5b56f86b89a003ad7854e914fe659af073b6bdfd9976f45",
+    "Applications/logs/BasicStore01-start": "d5e0b5f7b50fb4befe9eddc18027de38f4d941aed060743222b59da316317e7f",
+    "Applications/logs/BasicStore02-start": "13ab9b75024e75b3806cb036be5523c84e197ef9899c422b019655d6967c5afa",
+    "Applications/logs/BasicTreap01-start": "f7285119563a2fe7e2fdb249fb992e587fb2de5d79963f2f8ea73e98485b2676",
+    "Applications/logs/BasicLabels01-start": "c2d54703718ad0f6775b80f6130a7c3ff54215babee8eeb564347a584a965ee9",
+    "Applications/logs/BasicLabels02-start": "3fae735289867002f7a1e205bf1284a08b77ea115c22b9971e9e4f16781f142a",
+    "Applications/logs/BasicCover01-start": "86d48d2d55cac76ef51d56b8db482cc8cea43c35d1c1d46d3011a64ff4957890",
+    "Applications/logs/BasicCover02-start": "25c367d0634e7d358f46bc823ad9cac71e893b60db6e667b3308dff7479d926e",
+    "Applications/logs/BasicCover03-start": "02e19a40026a26809433ee13e5c686e53275c230aed3608f15e75db168e65918",
+    "Applications/logs/BasicPadding01-start": "d6780a69d351ea81fd4279fa60683b866e765147888bdb26f181b3e20a2ae179",
+    "Applications/logs/BasicPadding03-start": "b838db21c78d18d8f0a5a23db45bd592963ede11c0492bf145337cf27ddd461a",
+    "Applications/logs/BasicPadding04-start": "7d1a272008c38ebf3cd68d704001217556949efb8a1871635aa483ee023a3824",
+    "Applications/logs/BasicStore04-start": "2b34fd2e35ef317c67456ae45ad20ff8e79ea5e53869b2843d1ac577181df0f6",
+    "Applications/logs/BasicStore05-start": "c35cadffcd200448763a8cfca33f2d80433c708919dcfbf9a3b371c6f544a4be",
+    "Applications/logs/BasicTreap02-start": "816b56ff9fbdabae4b7140b5ff2eebbcb4c2558d61bebb03385d26243c29bd2d",
+    "Applications/logs/BasicPacking01-start": "b3a2ed85f83d83dfef23b1caab668c36841e68945fae86ac7e22172519e510b5",
+    "Applications/logs/BasicPacking02-start": "e5f5994be5e50825104cfe7873c743e45217c041df1b762c1607b70eb39b7b50",
+    "Applications/logs/BasicTreap03-start": "af49bc9746a4eeefef438a829226338bcc616d7b510f73e24836150e2e9cbe55",
+    "Applications/logs/BasicGCD05-start": "036abd5547e45d717187fb69fcc40920760db1a73f8c7db7137f3b0cda350f25",
+    "Applications/logs/BasicTreap04-start": "627c2cfc19f0ccb952616bbffe9860f70d92fe03b3647b7dc15f2523d1d6ca46",
+    "Applications/logs/BasicPacking04-start": "755a92adeb6aa392b682194e9dca2078da2bd274c6f5bf466b9b9434ef92eec5",
+    "Applications/logs/BasicPacking05-start": "3cbbdfb9725544eabc653e02dff499fee833ad682dcf3ecfa4bff95c1d884202",
+    "Applications/logs/BasicCenters01-start": "d66fd7fe81e25ff5ef103082a1d9cb983ea3c035faa6043ecb25a24682a8ff3e",
+    "Applications/logs/BasicPacking06-start": "7ffb6612c535d95e4e15111d44cfbfd239739d8dd6cd02b392e0635f61bf9b86",
+    "Applications/logs/BasicCenters02-start": "e977b5e83af584f46f507e5e3fc53eeaa870ed0de4dce030287db03062f126d9",
+    "Applications/logs/BasicTreap05-start": "a8519888b9c7c1ec9c709ea1c7b1c030d49ec3c4e3e5d08205f33c2e0da50ec9",
+    "Applications/logs/BasicCenters04-start": "756dc6f1c0f40b180ef734ee087b50d409e503b49652b6229ea431c2be7eeff1",
+    "Applications/logs/BasicTreap06-start": "d1360961c915a66fdb1877006248c76c302de51498cfc35db6c773b88112a7a8",
+    "Applications/logs/BasicPeriodic01-start": "c8d55aa0459429f7b62238e1414b1299b2062fdd71ca022088bcc7cdec39ef02",
+    "Applications/logs/BasicCenters05-start": "0df6b907c8197332e317573d0152221328c01258c94a1f58ca9e964e3bec168d"
+  },
+  "attempts": [
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "BFS",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 99.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "d15bb43308b7bfb9d1ffdaa9fdcdbac8d4ffbe1adf7d8c0876500ddf40cce830",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "2301a71c02fd450ee296788752c0517ee8373d26ff8301128e95dd3df185ceec",
+        "finished": "2f6b9e96b7c47e66729b185e0d9f03910da66db6d4d92a6b8417cf3f28a16021",
+        "output": "4cda16b9024be0b03315ff6879dcd958291e9c43202edd755b0303092c85754b"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Queue",
+      "model": "Terra",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 19.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "8032de2a8f96b3d00745c0a05f44959376ed06d09abf9e04e6be553aff0d7367",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "b765bbbe3bd230b3c520bcd0e21377df3cb70cc448d0fde74c85748ac4c74d13",
+        "finished": "d9cc2be049e0a37c0d6be22271adf921cf0a525c8af68d96bbcacc89b35129fb",
+        "output": "e9d77285baa2050f4c62d52d9e96d9172b75fa382454b6d760bfcee6dde646a4"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "DFS",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 121.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "6f6c772b4a857ad1528a3febcf8c9b97d52c234456cf09a7ecfa56f0f86ca5e9",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "fe668c0a9622de60f32d4590da8cccda5e7e960a0bfcb7ef76907dcba46bce0a",
+        "finished": "b7e1f3a8cd091cf3d8c6dc19bb8508d7830fc42053d1a8396bd2a290accdbe5a",
+        "output": "0ec5e01117019369104e504dad5e1c1485a3cf30f959545a1a37097f2f9a1dfb"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Treap",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 66.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "581d2bb2c379a3bdde631f183f762565e6c6bfa0985771d7ff368057e8ef5527",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "79b4dab17723f77bbdacbd40f5f2346a7096cdf52f5726951fd94f5d39db6e38",
+        "finished": "5f52b67286ddb9f64df4fe0863e862529df07df0668b5e4cd767f18579057082",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Dijkstra",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 83.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "9a696aca0cc794dc9a2c9b097f06043a3cfa1e400d7b269eb395ba3ab884fbf5",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "a8f60248dbd608a3bc41491c6b0212543b6088ec00c9969826c1d8debdeadedf",
+        "finished": "0dda617e0a2c3205c5211487d59551f11759853f55ff7e30448b022ce0f433fd",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Packing",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 106.0,
+      "lean_seconds": 6.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "f7d74f7d9aaa722cd9af19c69995bb3d27266b9d0a8fb2bd04830ddd7abf1d7e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "bfdde6f9dd36525f3ed50aa8523bcf18671a4a82d3ae35f9268b1f535be79853",
+        "finished": "26bdf178a7d1f12953ee2a3194f494732a1007f34fe5264bcd2d4b91b46f4910",
+        "output": "97d5baf9c329ff2ddb70fcbb4b3c9910db413bd942c2b6a95bd3dd86b9c7e9ef"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Ellipsoid",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 68.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4cfb55c5a16847c96d20e495fe6494dd8483fc242c766c9ab0f8753d95c9b892",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "d609ec6e58a61f7061073d8e8ef7a81deed8cee6270a4c870330e651bf3e7957",
+        "finished": "424701caf2cc9b32fef2859a1e48125b3491d00aca0080cff0715dca821c973c",
+        "output": "bb46ce68b6526ead8576f05e18035ee1e9f000bac9129d3361fad884e0294787"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Labels",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 91.0,
+      "lean_seconds": 4.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "edb1ba898af5d7c19836c1b6c4b6572970f85d2c2be7481d78fd5742f6fd00ba",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "58f4b7bdc76738ca05f0b39bd414e363f3ef8b951e46789b90d700486ab8f909",
+        "finished": "f0973b08b75c7e879a46be0052fc58aec698365a062795c481e912bab9998015",
+        "output": "7b1941b540388aca4f8190cd9460f63d0d1de2f5c001edbc904ce92e05be6db2"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "RandomIndex",
+      "model": "Terra",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 22.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "644806938e4c83c7571a30ca7408642cf60c192912cf906e0d70707cfbf96c83",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "b12ad70f5fe8dbc51a831b02db272c76a59e99268426aeda914af78fcec43c06",
+        "finished": "c120826d03f54fe8c10240ebd96099a9502757a44fc004fede3c67d40a2c4acb",
+        "output": "4f7e0c7ada91434f46e785ab32b8f189d9bdc20c31335dc4af7d2d8587933f3b"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Store",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 34.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "be4cb36bec3255acbbaaa94afa5f81f836f405b59982063b8070e23f64ed8d6b",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "fae980bf13afe29478fdadbb8a242dbbf7e66165193873efc030265d48a181c9",
+        "finished": "d5d5d64286ce6562cf36dced64acb5ed778c428586b0c2b0094b463518ba4e6a",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Library",
+      "task": "Codec",
+      "model": "Sol",
+      "start": "Trials/starts.tsv",
+      "dispatch_seconds": 32.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "6eb5bf942ad49ea1c535f190823f4887e8e5195466fb5a9a298da9c951602886",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "c3880d2f9cf32ee84958e905e4abac2bff9d1c853f5e5fa01590cf7473059346",
+        "finished": "0dd636a5cbf8a3b78c9d756c7a39da51d9580d611e100ac48fb84ed05b2aa025",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Composition",
+      "task": "Integration",
+      "model": "Sol",
+      "start": "Trials/followup.tsv",
+      "dispatch_seconds": 39.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "b4a7f5db891e5d0fa80b7c4415284300690473599e99f875dd2f53ec4d3b8ddd",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "13dcc6edffa0b6e18702e7157566afef2a45064550560431a362b71fcac59c85",
+        "finished": "4eda45bb893f05e4871b63605b96334d36a679d508678a74ee4731fc2ec16455",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Fixed-price rules",
+      "task": "Euclid",
+      "model": "Terra",
+      "start": "Trials/followup.tsv",
+      "dispatch_seconds": 23.0,
+      "lean_seconds": 5.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "04fe54309d7d13fb05196728598bb28d5e5b9e88c95c60418cbf7289b0026b8c",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "c3b5d2e90045d9c57caf4fbbb55a2ef6207c674a7ddb3f14d34803afea2e8d5e",
+        "finished": "31783c713c0951eedbe5465414fc5518b1dd3ecaa840e9e07b7c87ed77939447",
+        "output": "ce573331bd0a63e773a68200c98b60306230e42acb922b33de4492c6816883e1"
+      }
+    },
+    {
+      "group": "Trials",
+      "round": "Fixed-price rules",
+      "task": "Counter",
+      "model": "Sol",
+      "start": "Trials/followup.tsv",
+      "dispatch_seconds": 27.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "bf6ce9b067b865206208d3a79fff918f27e0dcbcdf25800f9031cbdccd5a58d3",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "396966db2e6d7a3490ab9d489e901b47e7360b1f613a7a37bf974ee0450350d8",
+        "finished": "6f4267dcf80e8842ebf3b0dd033ce7a67061fb3dd8c1fad0e2e8876994fb5d0e",
+        "output": "32e3e2d0ddb7ade41387b846b90d43e512f8e1a2227669c0506b6ce7905d5d6f"
+      }
+    },
+    {
+      "group": "MachineTests",
+      "round": "First",
+      "task": "Quota",
+      "model": "Sol",
+      "start": "MachineTests/logs/sol-start",
+      "dispatch_seconds": 26.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "6b7fa45f2e087fe7d815a73b6ff59ff7a7eb97b9d2573dc9b68602d96b960082",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "8c3a308b6baef90579ff7de64c3bf78a155f81a0bbdd476bfddb1f3ffeb1b5a4",
+        "finished": "b04a8875ec9642004f1981d0cf482d4e07563ff06cbd77e1d9722a89c430f618",
+        "output": "d307e7ac3246cc9e439fdaecda0958f76a5d79d29f7e5efdc1aa56253349f055"
+      }
+    },
+    {
+      "group": "MachineTests",
+      "round": "First",
+      "task": "Score",
+      "model": "Terra",
+      "start": "MachineTests/logs/terra-start",
+      "dispatch_seconds": 13.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "c4fe3b719d22cca1a954954b97171dbc5a3e692a78c61653f864691868ab0849",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "fe6e4278fb7c4af919f1fef932ee8e4475fe832de334fcbac6d5cea086058ca3",
+        "finished": "e33c3b60b1558b7e9bb51a4db109f55df8cc71e642dc81f68773c46894aceb72",
+        "output": "dd5a24e93aaf4070fc4294955264030c856b00d3b97019114cd927127079a830"
+      }
+    },
+    {
+      "group": "MachineTests",
+      "round": "Second",
+      "task": "Routes",
+      "model": "Sol",
+      "start": "MachineTests/logs/paths-start",
+      "dispatch_seconds": 25.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "4cbac7e48f3bed8bf989cf0d34580ba1a081868dbc1b5ec8e0b4bfb40f7017f0",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "02862cc7ab34acf1694449d60620cab77715450a60a6ac64d0d6e6d6b59194b7",
+        "finished": "c2b22c0a8641e58593e25fe2960a7676d337d1187672d241cbf551b815fcf420",
+        "output": "9a9081bf6b1c4a7b6bdaff16228147718463895e6488c71d3b6796020ef0032a"
+      }
+    },
+    {
+      "group": "MachineTests",
+      "round": "Second",
+      "task": "Map",
+      "model": "Sol",
+      "start": "MachineTests/logs/map-start",
+      "dispatch_seconds": 29.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "c3956faa28d7ab2c91fe2cebca3093fb23be43b4ee9b12bcf46dd83737ac8e59",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "768a38e8d83e95e413fd9aeeb57f6e4de376224eadd14bc9aecd0191c1b5b43e",
+        "finished": "1ecce0cc9a13b1dfde3033f981aff1b4e4a5d5dae71435120bcd3862e9801ae5",
+        "output": "7d926b11985e4523729b08830f2bdf27fea0229b8efe19d4c8a3eb678d4c4220"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Paths",
+      "model": "Sol",
+      "start": "Bench/logs/Paths-start",
+      "dispatch_seconds": 43.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "7a17b7825eb55a92cab57a07cc6f76f3a44fd384fde994430d8d266f4949205b",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "57270a25241cdef7f66456409c01f42d3fa1c1b9a571eb73f4531ec2237d9e34",
+        "finished": "da84e4612ae160a2b22f6bafa88ee83bd3abdac4d744c3cfabdd1929760e7964",
+        "output": "c8add7bf8baac592a6e124898e8d70d658d11f32df6a6e06b3e80b6fc21be868"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Trees",
+      "model": "Sol",
+      "start": "Bench/logs/Trees-start",
+      "dispatch_seconds": 67.0,
+      "lean_seconds": 3.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "8c05bb8c93e4049c328c0e46e36078f9f8fea66994e0ef741bc7751cfa49d23b",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "35dc77c7b4a3222bc362a8cec1b3901c7406d6521c5dea2a2935a4cae9dbe85b",
+        "finished": "4ae3227e9860b1da6b638f456aaf9486ac3ced29145645bbe76618e49471945c",
+        "output": "c302d9ce380da425e6f1468028cb1e81e41a984f412c97666f277aa2960d1593"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Breadth",
+      "model": "Sol",
+      "start": "Bench/logs/Breadth-start",
+      "dispatch_seconds": 21.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "77d8c49ceec238565111ce8f7dafda1f0d0cbd3addf12c008cf6f6438923d209",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "e3699bda29ca59d17921c6304134bb548ce50283fbaeee2348f54cf612d2c6c4",
+        "finished": "98ddf52289c7ef457fc676449cff5ec12299a13ec97cd2f3c3147e94288db431",
+        "output": "8fe12523df57077569dc67b85a2936f77cbffb3a62c059b0248aadcaf53cc6bc"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Cuts",
+      "model": "Sol",
+      "start": "Bench/logs/Cuts-start",
+      "dispatch_seconds": 61.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "86e8f038b977fad07e8c1f239d7367e16b00da077e9e88f31e5dec547d748789",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "e9885453fbe113f31324d8993ac291287b8c5da689ff66e4fc56cee9e758de61",
+        "finished": "ccc88feb476a7613e7351fc841e9d1989128b9ed321184b2701b9d25322c17b1",
+        "output": "f6825842888303bbf276cebe7a3fc96a0784047b036844108489d58ea049d077"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Weights",
+      "model": "Sol",
+      "start": "Bench/logs/Weights-start",
+      "dispatch_seconds": 45.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "06afd5b71ec92ca6dc21a00a3134006e95ce80112ab3f1d9cdd97135dd53a1d0",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "2557259a74cbef45e4b10cb36e0e3286d36a5222e45c5ecbed08ffdd39a7daf3",
+        "finished": "99785e8d537b915a5ca913971c5ebc70cb43e6c2c64fcf87a9812b82a292b477",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Metric",
+      "model": "Sol",
+      "start": "Bench/logs/Metric-start",
+      "dispatch_seconds": 34.0,
+      "lean_seconds": 4.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "2922029d28c9a43648fbb92b23420afcb0576ac150de13a7164967c71ff5548c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "8bf9a363028c7598121fb547908fa521b7382082d9dda96be80bd76dcc8c1ed3",
+        "finished": "ce5f8d517d180a43655dd7ba5db1824bdb77c383f37a0d903f27f1bb8ab3ce66",
+        "output": "e98f4800dcc4085eba937493bfa5109d0caaed2783e4943b06c3d722938a70f3"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Depth",
+      "model": "Sol",
+      "start": "Bench/logs/Depth-start",
+      "dispatch_seconds": 66.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "a18389ced102066a1070962aef563ba0945dde927597eb5c7ba5d9abc8f9780e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "0a0a77fe27eecead23d7cd2f57e321c5fafde347684b433cfc47f9c452f39b83",
+        "finished": "df08974a18870eea90b69ab110d8d7ccc469722340d72b6dc4fec72822c74f56",
+        "output": "1480c94bfee3efbc8ead42eb105e3848c3c07cbfbf6869e3052d8d780d5ba808"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Rounding",
+      "model": "Sol",
+      "start": "Bench/logs/Rounding-start",
+      "dispatch_seconds": 56.0,
+      "lean_seconds": 4.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "a8007dc88e3b97615a588569505ab2736da08fc588ba14d192741b7908c1ed69",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "8fc41ad74c6a6c9c8398249695bdbfe010d9f514d4e06c2d72efad7475f42b7c",
+        "finished": "c5383b9f3f609e42dbc7d08931d91cc586139f161775733be7d5234418f2e6da",
+        "output": "05bb0f630a2e0b7131fcca07861fe38933a4d5f9cca35bda123418bf451d1461"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Volume",
+      "model": "Sol",
+      "start": "Bench/logs/Volume-start",
+      "dispatch_seconds": 46.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "5030b1045c1533635fd9b46b4fd6eb7aec99f1743a167e7f5bb3f0cb15e27716",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "33dc008b33e22325b83b91b98f15c6109b414734b48136ff8ee4b621b23e048f",
+        "finished": "bc64b2770fc64a4b50c013062b839bf5ae46ee5b09bc35a416436b0c931f8614",
+        "output": "873eeaaea62fee62a1f7209fb7d7fe7fa5b5273c04cfe37fc80945cad9141ef0"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Padding",
+      "model": "Sol",
+      "start": "Bench/logs/Padding-start",
+      "dispatch_seconds": null,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7fe690156b59d414f30c7dba480667a9d832ca8cda3a31b2ea7d0a10010586a1",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "e7e6d0520c0f53b306ac3654401aa83b2de646d7e30dd7d89160b2cd8f17811c",
+        "finished": "8be6784dfc55725a59279cc6e935e8fd8ff68a29b2d60925004f326c27d24d99",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Arithmetic",
+      "model": "Sol",
+      "start": "Bench/logs/Arithmetic-start",
+      "dispatch_seconds": 70.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "caea844b4985ac69a699636c483c41160c11ada0d3d0916dc6a7a1e7e5295a91",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "5288d90bb37331877b833fa3ec418a09af863871fc08394794b30e436dab4eb1",
+        "finished": "84f8d35600e8a8cd08cce0f7c7b3945e92547859b7353709d28db6039612d803",
+        "output": "2dffc56c1e3658517ca1d4a6112f030c6841e604b7a07b5e56ebfe6e570f961a"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Cover",
+      "model": "Sol",
+      "start": "Bench/logs/Cover-start",
+      "dispatch_seconds": null,
+      "lean_seconds": 3.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "a79b54144e6501326b65bc109ba0b6d7c585912ed959c296780512e5774e09fb",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "4c7092f04f93d74f751ce6e291f7a8259f2fcd591ba73d10429114ac664a3f0b",
+        "finished": "51072b68d9d387558638238abc818e4f6d1538cc83c117b74acf1c441abc42b5",
+        "output": "ac5996ada6720c5dbf5853a1b8dfe7cd2575ad3df0db06ebbc574e03b7b3dc25"
+      }
+    },
+    {
+      "group": "Bench",
+      "round": "Original",
+      "task": "Compare",
+      "model": "Terra",
+      "start": "Bench/logs/Compare-start",
+      "dispatch_seconds": 20.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "71a4fd9eeaf83c41aca55e63a7cb5cf92d3cd3e73ad2cc32a32b35d3a76c7743",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "8043844a0fb320d10f1442c8b121e86bbddbd8ee60b0e76be44e8355dd71e874",
+        "finished": "cdbaad0bc052b2bc63922c24c79a76d32bcb17154f6861f3426dea4e7c4e939f",
+        "output": "a5adac0a1427f966c168ab91ccc25507ba40a514040648d549c4ffd88642337f"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "First",
+      "task": "Moment",
+      "model": "Sol",
+      "start": "Workshop/logs/Moment-start",
+      "dispatch_seconds": 26.0,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "8cb221cfaad2396e8843dc9f2d32dc9050dae419b94e599541361c3bf3d81aea",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "cb36db98fd8cebee2aeb58d7c8100b1d9a894e0e40d594f3938a7975b27ef90b",
+        "finished": "f42df390dbd283a9732f56858165739d1d3cfcaf657e4f10c41a350dffb5051a",
+        "output": "5cc201cc91b42dc3729c9a152ffee7bfce5ace5b613a39cb1225b46b19c5e2b7"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "First",
+      "task": "Cursor",
+      "model": "Terra",
+      "start": "Workshop/logs/Cursor-start",
+      "dispatch_seconds": 18.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "00adc09054048c0a4ac0bd881e107b97ad53fa58da44cc27a8d330871cc8f843",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "8af674fb1664c39e789115250281e65d02119328f81459a5ed848f48c0509fa4",
+        "finished": "700e58303e49aea085508d7dc584a92aee0c086c74887b35fac9632ff9f57fb6",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "First",
+      "task": "Frontier",
+      "model": "Sol",
+      "start": "Workshop/logs/Frontier-start",
+      "dispatch_seconds": 41.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "ecd270360fc1762ad652906b83d652357f877234f6de5bae366161f9f5acdf80",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "fc24a6bef1a6a1fd1c724585c0ac137ae7f5dcee684771264d43e39d57298274",
+        "finished": "48f1ffdb73e6047c86a672bf43af1f08cc89fff19278c0bf1fe8460cd7619e3d",
+        "output": "d37a1e16e11a224dd343cc45b667db39603d53b99fcbf9ceb681aba36890c21f"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Second",
+      "task": "Geometric",
+      "model": "Sol",
+      "start": "Workshop/logs/Geometric-start",
+      "dispatch_seconds": 31.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "b7583cf9f1aa14f5c3b4cb66bdadd8aec1f7006df92c0e953aa657a6f0b97ac7",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "08bc0c8c4966c411ead1d5de5db69b6c4ed57c73dd200ec307cfebd774670aff",
+        "finished": "ef99c6b93653181af681cbb7161abe1a870567e06e93d7cf34bae1ba9cf59e98",
+        "output": "507d035b212a6ffe58fd4680653d62355ad3c3e6634a596cd08e28ba1aa03627"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Second",
+      "task": "Store",
+      "model": "Terra",
+      "start": "Workshop/logs/Store-start",
+      "dispatch_seconds": 22.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "dc72fa8f27b96dbee1f7042f0f93cb0919f7777f768b37c888a3cae51ea5f28d",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "176c30c060eb7687ac02470cd695a6e4884193e5d58324fe4e4a88ffd62f087b",
+        "finished": "fc83a58f942102196455ae93156dba515cf66bc81a195ece9866379d6da6d492",
+        "output": "f2e45f523f766d65ac363961b06ce7afa766a5485e54ffe1fdd292cf0658b6bb"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Second",
+      "task": "Order",
+      "model": "Terra",
+      "start": "Workshop/logs/Order-start",
+      "dispatch_seconds": 28.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "73d29f910f51b7eed2a218188f551aea2b9c1bbaa2e353a8701f6e8731cbb1d6",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "cec7338b8993702332ba2c17e57605601e2083cebfe4b00f9a1c6f93e09d861f",
+        "finished": "fe6f2b88a708fae7c288097d830b63e1ea126fc2da8235ecb31a9a906f34070b",
+        "output": "164bd2926904e35a2e22577cfb99701346183b9c0129b90ce67e268ea14e67ec"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Third",
+      "task": "Greedy",
+      "model": "Terra",
+      "start": "Workshop/logs/Greedy-start",
+      "dispatch_seconds": 21.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "6c2f67ef35476cf6570876fa5495f8b0b4dddcb3c9e073786479eb14d8a72b10",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "d23d3fa375d289a2b322eacf3825e09ee4bb9f4e0cf3d12702977fc976a717fe",
+        "finished": "851d726ce4fa159d255d7eddcaac6672fe41d6a08db53d0e128e3aec5ccfd06f",
+        "output": "622c2f8a7c2bc227a11bde40adb2f23b81898ef4f2fd3be925e707bca2455a56"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Third",
+      "task": "Records",
+      "model": "Terra",
+      "start": "Workshop/logs/Records-start",
+      "dispatch_seconds": 19.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "4a5190dc90cec4d4d0bb06f2f5f36c9134d57e7976f5e5d4f8502f60ec32eb9c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "b90cb2fd4f65d771e1f4a632bae095071fcc673747a342f07b8fe33bd0826119",
+        "finished": "d23d3fa375d289a2b322eacf3825e09ee4bb9f4e0cf3d12702977fc976a717fe",
+        "output": "5f89bc6756ce446fcbbda8355f9e3c06c3a3ee4275508325b5f47758ba0ae2bc"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Third",
+      "task": "Simultaneous",
+      "model": "Sol",
+      "start": "Workshop/logs/Simultaneous-start",
+      "dispatch_seconds": 34.0,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "2063dc9438a66c1670fd93b34e4402117f17677eee9889dca1eaed181c3f6fa8",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "1b1b477dbd76369147970aaa405ca87ab8a708a76ef3d1b40039eb275bb68e3c",
+        "finished": "69f390bd91b52454514c401bb204658cc2dbc427cf69da13a1c52fc8201e8bbb",
+        "output": "4294a433d345c7476db6190e605700e5001e8c767ae53005bb6e2b30f907e025"
+      }
+    },
+    {
+      "group": "Workshop",
+      "round": "Final",
+      "task": "Directed",
+      "model": "Sol",
+      "start": "Workshop/logs/Directed-start",
+      "dispatch_seconds": 19.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "8d11247dd54946620eac9fb82beef8304b0222ddd0c8e2bfe65b3f07ff134c6f",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "808c3c916e340a383dfca16656e03bde560008bda93e86adcbbf9daf126e81a9",
+        "finished": "e618a353cb35e54f56d029277baedcd383b4edd80f8ef27038543dbd2d6099ba",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Transactions",
+      "task": "Indirect",
+      "model": "Terra",
+      "start": "Applications/logs/Indirect-start",
+      "dispatch_seconds": 36.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "1091f8e61e2152efbc3c0d27408fa5a09338b783475038973fef315410806307",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "78db9aeb59b2cae02827a865f302b0d6b276a00a6aa6ead10cbecbebad79fe21",
+        "finished": "3e25857b84d2f33fef29375b1106a565afc463ea75f4b9c696c611e7d1a5a504",
+        "output": "f1c685cc7500d7941cdc5a5e20031697f132b659ce5ddd5e49bc5a13d7636eaa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Transactions",
+      "task": "Stack",
+      "model": "Sol",
+      "start": "Applications/logs/Stack-start",
+      "dispatch_seconds": 42.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "bc23b51a13519d0eff740833ee87b9d8bcdc122eda20ebc67197334a111047ec",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "64bee60d740e40d2d53629cfe71ac63b0ec15a15905912406e91a2e2dd04ef2b",
+        "finished": "0074f58ee25495fecca7a7386d500cfe66caf681506e40a6312c4a9c45cde182",
+        "output": "c5ae0f2c15be0b01c2be66664af7177ba1ea252a095eae037e233b3189b33201"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Transactions",
+      "task": "Fifo",
+      "model": "Sol",
+      "start": "Applications/logs/Fifo-start",
+      "dispatch_seconds": 82.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "6e6625c61b5cb99abcd526f338208ce062c907c0fdff303188958e0f3df2814f",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "248525a6304a1e025c63e4aadf4785122fcc054c2e5cfd7d3e843a61c589a9d4",
+        "finished": "975a196808f5013249831b315a636dd98914b1abb62b91aff568516194f435a2",
+        "output": "5df5dccdae6ae61febad374a18dd5397ac222e78bff1899e5af036e38698b443"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Map",
+      "task": "Relocate",
+      "model": "Terra",
+      "start": "Applications/logs/Relocate-start",
+      "dispatch_seconds": 18.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "002a155fa2254262fe64cb9c70950c0f7dc57bb3f85c8ebf4d897ac332a80b7e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "c120cc87d88f3dfaa78c87b22a45632286343b2ca0727fe096c30efc6618890b",
+        "finished": "f96efdbedc398f602de13d4e91bca21457aee453bbbfe6c0de01000416c50241",
+        "output": "4a03924a2110b25f387a309addf85c50de99d9bc28a49191d10f23d16b51b0ca"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Literals",
+      "task": "Exchange",
+      "model": "Sol",
+      "start": "Applications/logs/Exchange-start",
+      "dispatch_seconds": 16.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "a820b086c770ccb5fe174acc89d00d93a6bee8bb24e409f5ec2fb6c04e3cc31d",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "fa6662325e3a4bd332b510f1fba1c9a88e7649f8a833128c262c76230ddc2a7a",
+        "finished": "56a7575ee58b554425bd079bb95beccce771b56263336c966627e6f84e9b7805",
+        "output": "2167e3ebe516a80e463cf897d5860418504be165f5e0c602c52042f0443d943f"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Traversal",
+      "task": "Successor",
+      "model": "Terra",
+      "start": "Applications/logs/Successor-start",
+      "dispatch_seconds": 19.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "249baa437b99e3e6cd55f9641da3a86312e1077103e1ec97385ef2b4b40ade78",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "42b2970629c36c09e9384e35bafce8515dfecb169004aba1a805bd4b05ce04eb",
+        "finished": "5ee9fe074777adbe574fad72b44b27b180fed056e626c711c193670c957f8e4f",
+        "output": "1b78e06a89454d792d8123eceaa14ae9f902db29e4fdf8897cdf1016560378e5"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Traversal",
+      "task": "Drain",
+      "model": "Sol",
+      "start": "Applications/logs/Drain-start",
+      "dispatch_seconds": 28.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "caebce38a8eb72f66ae593c7bd1e915506fbe40fbcb0ecf04ddb1dc22cb449e0",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "91c72f4559c31963e4cc8fa75916d5988af653fe20322d2b06000de446e80c1e",
+        "finished": "5825e027d7c5a4dba6d49e79ba4b490774226bbe8759fe2d7fb615e2c8960445",
+        "output": "e81c7c1b122316630fdeb882c3ec37c453d1ec35d43ae8f36df18c943ed1cf26"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Occupancy",
+      "task": "Ripple",
+      "model": "Sol",
+      "start": "Applications/logs/Ripple-start",
+      "dispatch_seconds": 44.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "f56fbaf880cfbfb534f5e318edede92e017b356c3df92ef093c5ce7ba1b04ea9",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "4014b5712693ec28242931cad87ae4439bfb2e85490dc0dcd1330f680e2d3c85",
+        "finished": "de8261798c107d32151c320bfa92a5cc8b176ca9845c7b5d916b42cca3d463e4",
+        "output": "8fe896660c35265df7c8821fd9836043193ff8fc1c4dae49c59a5533ed6a9ff8"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Invariants",
+      "task": "Release",
+      "model": "Terra",
+      "start": "Applications/logs/Release-start",
+      "dispatch_seconds": 22.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "0d7253bf1850a37806bcb2681233c77fa896c1c3849a4c8a96c92d286ced0e8e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "742e6913a9c480ca2603cd2ccee7fba6f2e3877fb0cba974aa0c0cf7809465e3",
+        "finished": "d79380d58fab2657997245fc24f2a05acfa3cebceaf3faac02fd7fb720bd470d",
+        "output": "460f71ef53000b6ff80918e5e0f2b25f297171b87499c483b0bed3ed66e473f7"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Invariants",
+      "task": "Reverse",
+      "model": "Sol",
+      "start": "Applications/logs/Reverse-start",
+      "dispatch_seconds": 37.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "b67393e92780370f78ba6c705044eb155b3d9927744fadbdadb55056f5962a95",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "caa9586318e2ae668372ebb852459c93d7a4cf750cc63752506c477d2475c6f4",
+        "finished": "1372b8c292f77af569678173ebdb2881a16c9747d2819bd78697ef63936f19d7",
+        "output": "90719e13f0ff95844039b5f9f47432e7a67295d14df33fc598b85c940a022f70"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Substitution",
+      "task": "Ancestors",
+      "model": "Terra",
+      "start": "Applications/logs/Ancestors-start",
+      "dispatch_seconds": 22.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "5a15d40de2d73463ffcfab2bc5ee886e0895c570ff42d3d0255281dd2d9132fd",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "1b846a1a060b3e63ba2514ed79e02a6fe74b7dd79a9fdfbc7e31b21154bbf8c7",
+        "finished": "c1f2d2c15acd47174449b60058f81e63479e73c01ede30720f7898000e350799",
+        "output": "23888a71af8e76b3170fc001d1dbc745965ee2a592b742e0db05d66ccb3e55f0"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Substitution",
+      "task": "Sorted",
+      "model": "Sol",
+      "start": "Applications/logs/Sorted-start",
+      "dispatch_seconds": 37.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "2444805230caeeb576baf2f6340ab10c3f9ebd122a6a36d57a9fc4fb3da81f25",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "5785fc4efdbe31cbc19ff0d38a232aef839c981d0476e6c23c5e2aef6c769405",
+        "finished": "9b13da424d8af0ba2ec47d3e5cefdb40f79b4c6bd5017e4b9cb3b86d8458d246",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Authoring",
+      "task": "Clamp",
+      "model": "Terra",
+      "start": "Applications/logs/Clamp-start",
+      "dispatch_seconds": 17.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "695aa71df7a5d3018309d2854e648b219b2b7241264350f2e880d8bfdadd5cad",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "1d8ee4c0c8681e23546de00bb3ebec8cf097e8f7625090e0151be6ac01b5c14f",
+        "finished": "51f8224c4fc727b3463246c33cd4b57aaec939863934e074c94503e63576f50a",
+        "output": "040d46b1a728af85323a99e4bf63c4ca5da1303750c92fc43ca54e38cfbdac59"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Authoring",
+      "task": "RecordsPair",
+      "model": "Sol",
+      "start": "Applications/logs/RecordsPair-start",
+      "dispatch_seconds": 21.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4c57e6724b8c467d330d24bb6aec8e6a85ee2acf62da1cb35263bc134a125368",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "279e9eff8a17918e10ebe9025397c77761827d88d3a0c62cb12942eef7135ce6",
+        "finished": "8d2e15f3bb832c1de5228d2e6fafbaf1babf708de24c9ad230e34319bbb5ce79",
+        "output": "3bbfe24e7c1105d7fa95326afe3b114a526c19b879fd7c98ec2087b3f09c46b7"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Authoring",
+      "task": "Balance",
+      "model": "Terra",
+      "start": "Applications/logs/Balance-start",
+      "dispatch_seconds": 14.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7385e094389d6d2a7ee833dcbe0383288b6d8e567552b5e7ad0eabc77f4d7372",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "a9d2d0c7d078c5a142a2b283a00129949e6a4a4e83430dc072ff9daef0b652eb",
+        "finished": "8d2e15f3bb832c1de5228d2e6fafbaf1babf708de24c9ad230e34319bbb5ce79",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Equations",
+      "task": "Buckets",
+      "model": "Terra",
+      "start": "Applications/logs/Buckets-start",
+      "dispatch_seconds": 12.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "3383cb108b4a0bba8ee7ab8661004075fd42e74d5a4e20c53ca0eb9fe119557b",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "a913addbb0cce0506a042d6f467dedba9eab4cc2baa44cbcf0b62a9537458585",
+        "finished": "e5e2f193e27da784cecbad8bc67cc9a284d1a778701013e3da6f51583ca4e9f4",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Equations",
+      "task": "Intervals",
+      "model": "Sol",
+      "start": "Applications/logs/Intervals-start",
+      "dispatch_seconds": 28.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "4049631923d9f981590e78d8c0a2e3ca4833be8e6d0a2a8384dcb60d48ee9ff6",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "42f5f0e60254d91fff4df0ea2feaeac28e23dce115b05d2f76e6abbdbcec3a4a",
+        "finished": "a341aa5160af908caf4eb09d4553a25e26634c114b185ea16f11a6c3b47f8ef8",
+        "output": "31c75af7b556e8df64b2e1e93657f043267e371ccd128112d0fa5a5b084a2eb5"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Equations",
+      "task": "Quantize",
+      "model": "Terra",
+      "start": "Applications/logs/Quantize-start",
+      "dispatch_seconds": 19.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "8ea8770522bd30aa5766aab3335c794ee4a88190106b26b02c702e7180fa610d",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "289fbe639f1f2063efa488e4b9bb215121fdc8ad32a5cc62861218cdc83a8512",
+        "finished": "863bb7829158e698db377a1dba1abba954a13fb3d353bdee9e29d3f213929d64",
+        "output": "b6cc9a0239dc0e6297addc4b440fe4f601966e923dc062ef4d36821759e4ae77"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "ProofSearch",
+      "task": "Mirror",
+      "model": "Terra",
+      "start": "Applications/logs/Mirror-start",
+      "dispatch_seconds": 13.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7f059f432378ce4a6561a4843d0673a09319c90ffa93941546d7d9490bca9033",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "2402466c03493d7fcbd4dd8411b1a7ba2fc1310ec1216577f7387b12c4a6b07c",
+        "finished": "006e2101d90ac3deab9219a90f371376156cf87ab3312f9f8d8bd348041d0976",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "ProofSearch",
+      "task": "Replace",
+      "model": "Terra",
+      "start": "Applications/logs/Replace-start",
+      "dispatch_seconds": 12.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "27f3ee9e190409f6a22ffe34ae170ccf5bf09e6e26ef72c11dc0ecf6311c3530",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "779d5702fe98b93124497b8b25dc20062f09955372665dc6523fae0452118b64",
+        "finished": "79c9d79b94fde8db8261b106eac699b3d0e08225688b2a077347381728bc1f1a",
+        "output": "3b824b1d4e98026ed5ce989c611193a346a5d5dcd14ca1a5100c24841d174059"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "ProofSearch",
+      "task": "Recent",
+      "model": "Sol",
+      "start": "Applications/logs/Recent-start",
+      "dispatch_seconds": 19.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7ad379817105d9be2e540e934152b34ccb4d2383a1d484087082989bb138f7ea",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "345159cc0fe6193b99019b2cdb473dee5716d8b96600e0838098d14987b2441e",
+        "finished": "b35ab54202a79b4a1aac1a4971a585a387010ec0772cd99a2272b4f94dae5f21",
+        "output": "9cab6d2a498a4f13dd584f63d05d404cce675bd3603341bb96a5a9284147c68d"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Layout",
+      "task": "Spread",
+      "model": "Terra",
+      "start": "Applications/logs/Spread-start",
+      "dispatch_seconds": 14.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "d79a099c6e795031f78bbf8541c454b8d43b7174d9ac18d7fde30baca9f95375",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "256b08e84cc8f405a3b1851330b3d72d72fa0acfc45012fc4d8d72d5d2ed29cf",
+        "finished": "c92fc23ce747a18028773971cdf59b19bac959008b7bde9aa71755f9f49d8de1",
+        "output": "59461ad9a709611242b73ae222aa173995b94b41dd16c12bba8ebe88a3374a47"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Layout",
+      "task": "Window",
+      "model": "Sol",
+      "start": "Applications/logs/Window-start",
+      "dispatch_seconds": 13.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "94669eee70361831eb36a737b7e398acb216c4fc8cbb83ffefb1def61d16e72f",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "52f8924c54c0d26c5b61b1abd7ea775d3246c7feec004c83825777c915efee13",
+        "finished": "11b603c890a624c7299e0427477b0e4f05557d1d3d6cd98cdd40dedcd8a61da9",
+        "output": "a83a6469e39c2de916441a75edd0161f8ab663f6150af04dcf474102cd9f437f"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Layout",
+      "task": "Ledger",
+      "model": "Terra",
+      "start": "Applications/logs/Ledger-start",
+      "dispatch_seconds": 13.0,
+      "lean_seconds": 16.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "3c745327c2d5bce94d71c5335a2629ea33fe4401effb77bca29d329ae9c51eda",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "336ef622a4e0fcf824c19583f2c5b1e14e6ac90c95992a18e507a8fa59667aec",
+        "finished": "364f14a904f155d739f6212d93e4b69f81bf5aa29b8cba5147298e5a5a0bce21",
+        "output": "6dd127f549d0ed4585a02cd580ffa56d9d0683892f44008cbfc605dd19b9abe6"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Matched",
+      "task": "DirectA",
+      "model": "Terra",
+      "start": "Applications/logs/DirectA-start",
+      "dispatch_seconds": 16.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7b95c0840bb14fc75d829231e62a3b875fd460e6da23f542a193461d84bde5d1",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "5cc6fce7e252463e46726ef28dc151228cadf7ffdf8e89b9e9431e3257e4215b",
+        "finished": "2ea696beb0b88b06edc62bfa50854cea72230b9d5a97bcf39131272488d115d9",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Matched",
+      "task": "AssistedA",
+      "model": "Terra",
+      "start": "Applications/logs/AssistedA-start",
+      "dispatch_seconds": 11.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "b9fcbbe0b16d5eef31fc536d7505cf3c4d58ff05de129a0d8d368f2ad0b3054c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "2ea696beb0b88b06edc62bfa50854cea72230b9d5a97bcf39131272488d115d9",
+        "finished": "220cec20324ccf7c1c276092d47b12a398d1b7074dcb51959ab93f6ebb132cd4",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Matched",
+      "task": "AssistedB",
+      "model": "Sol",
+      "start": "Applications/logs/AssistedB-start",
+      "dispatch_seconds": 12.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "58fef8ff6964c2c2c1799ba0d5b7c6026c3663835536ed80681d681c559ecb1c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "2fab547eb1258dedc45c8fe57f7a23abceb61e1f335c0899ecbfd3bf8ee4f200",
+        "finished": "00f2069065e19e2380c17c3a291b8f832155e25f92e21fffbf48dc2ad9ec99b6",
+        "output": "40c3a70c7098d8fcd50264aa202f6da443cb190eabf06c42d68c14246d31c516"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Matched",
+      "task": "DirectB",
+      "model": "Sol",
+      "start": "Applications/logs/DirectB-start",
+      "dispatch_seconds": 17.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "742de94c78cba4574cd7c27ca7d513fc9dcbc06a2d660cb1fc84608e9d292d48",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "b2b8fb101c7ed18db6292a17167289153c39762718ac54e040c315a957149af1",
+        "finished": "b9f33076c04af61e73c3305167100c81f09b52b5f28f56da430e7de490f21fd9",
+        "output": "69394e10369d329409d5bff2e0f0f9ec11e575ca6a3fb6d3acd77fa73f4a2961"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Layers",
+      "task": "DirectedPaths",
+      "model": "Terra",
+      "start": "Applications/logs/DirectedPaths-start",
+      "dispatch_seconds": 25.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "e54ae99f235c87e51a8ae2f7a3b30aaf397cef5efa7981882e20f302e4c07198",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "3c33af709a8aa9a5f4ca3dc155fd30f46231aa2f0818d9bff578fdb8e8186363",
+        "finished": "74393ac566e53c0955765901ddc04c8ceecab407ef2452a436d549f7bbd7f14e",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Layers",
+      "task": "Derivation",
+      "model": "Sol",
+      "start": "Applications/logs/Derivation-start",
+      "dispatch_seconds": 34.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "98beb834bbabf42f172dcbbfd7b2fc7366da485eddee56d6d8ac4b50645ff9e5",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "613ba66040cf3a2ea736ff0c4fb3bcc5aba7e9203ca0ba75a0d5b0553f2edaa9",
+        "finished": "100a0a73fce18d4b8f339f3b79605cf5aa54ef23b0a3556574b85df38451802f",
+        "output": "f0fa96873056f31c1654446454ffe096b624640eabda203fa01147fc4e1f2b1b"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "CompositionLayers",
+      "task": "Descent",
+      "model": "Sol",
+      "start": "Applications/logs/Descent-start",
+      "dispatch_seconds": 46.0,
+      "lean_seconds": 3.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "1c7e0285431469ce444d1a88fb79d3f55c4f8e90d4fb6fb6673f00e9da58dd46",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "a69e41a03c535dcde03813cab3bd3391d8deb3c1f5949d03d8f80e4e764a2a01",
+        "finished": "338aa859ea8f81d18be6c904c05599512d0b5067d3bd0ef935e4f2004360f1dd",
+        "output": "f147bc772c5a0ea09d079eabbfd9eeb6d1a2000b410ba0f8e50e4d71407f6591"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "CompositionLayers",
+      "task": "HistoryPaths",
+      "model": "Terra",
+      "start": "Applications/logs/HistoryPaths-start",
+      "dispatch_seconds": 33.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "82fcec0620890a92ce05e2df1e08b6d330adb42b098875c1f4114b0db670fc44",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "03c647c54fa3f48318635e5bcbe72d26d61160ce38375522c354cc3ad310a8d9",
+        "finished": "74ccd7f3b8b54fad8bd0a57422732effdf2090a04a2a5c1a5b8d2b930be0d839",
+        "output": "44bac4e364b766faebe4dd63e47fc8c67726b6e673ed2da86cc5f3eecd4a41a1"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Composed",
+      "task": "Itinerary",
+      "model": "Terra",
+      "start": "Applications/logs/Itinerary-start",
+      "dispatch_seconds": 24.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "1e70550822fe8d9f098e6bc0f8ea686253938a49f037539c668562318e1c541b",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "b190722218d366997d738280cdb390376623be93e6f128ec917e24ec659ead1b",
+        "finished": "a41cc4f7bd8f979a552ffead5f63ab8c2bcb951d44bf6afa3acba8ce07f1b061",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Composed",
+      "task": "Pipeline",
+      "model": "Sol",
+      "start": "Applications/logs/Pipeline-start",
+      "dispatch_seconds": 33.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "cb7ee24afc4aee67824972e3fae077f43838da4d22b199a33420307fc93b8944",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "63c72934620a56eddb285d894fff582c88aa7914f095742f2fc553758c74b7c4",
+        "finished": "85fde89cc79d399b4a718e2a2ff9005cc5c845b8883226e8767e74d7def7f81d",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Incremental",
+      "task": "Flux",
+      "model": "Terra",
+      "start": "Applications/logs/Flux-start",
+      "dispatch_seconds": 26.0,
+      "lean_seconds": 4.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "85823c5a45654ee74228aa78d0a8c501c988663ba642f3e32e764967c3e87905",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "c5bfb52484eff6dd5c3679cb8260678e057c757fc7827c1a03e6337c87b65df2",
+        "finished": "5b1f11e944da56f03bd7d76f089136a61414c02f50651cd2ef52ffdba1d52611",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Incremental",
+      "task": "SparseColumns",
+      "model": "Sol",
+      "start": "Applications/logs/SparseColumns-start",
+      "dispatch_seconds": 39.0,
+      "lean_seconds": 3.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "e7e88a48d21f6490dc551fa083551558addc8263a49c9de8665540a739f3a637",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "751f71fa9fabc62724d6c23979b31ca9435cb5099a5b87151ef7a68e1f78a429",
+        "finished": "eda0f16c5a4f3c77c88687df659349eeefa8977bffcb8feaa9acc262aeac13b3",
+        "output": "7e01072d5dd61a28ebcb51bb51a7775ebfb2b573bbd0ba58f13fab8c853f5f01"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Translation",
+      "task": "Obligations",
+      "model": "Sol",
+      "start": "Applications/logs/Obligations-start",
+      "dispatch_seconds": 32.0,
+      "lean_seconds": 3.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "f782ebefdcf549ddce956d2a24fd6f24e4a14b437da9528aa7eebdade75a066b",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "011d34f8ffd8c4c6a154892034f265a15b05cb1bfa0e7b7fd0a2d0553ad395c0",
+        "finished": "b14b9ef435942aa4c019265c8d02c4b8c9bbc484d0a20ef4c67eea0dabde8eb0",
+        "output": "038b24fb6b80dd1f262f253b1da387a38d9b72254d11129c195577d020e16292"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Translation",
+      "task": "Marginals",
+      "model": "Terra",
+      "start": "Applications/logs/Marginals-start",
+      "dispatch_seconds": 20.0,
+      "lean_seconds": 4.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "dc6140245deaaee7c18862cf9718bdcf22ec97285aba725a01ede5f84da28556",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "4eaf20e501f83995a74bf9dbdbdc506b21ad8bce8f4b77d9673c74735cdde4e1",
+        "finished": "d46bb7abcc2a72f4dcd931ddc8d254c204cddce9d03d20928e3292f16697e3fa",
+        "output": "d2b81a067ed1d67fd55184b86eed37dbdc17fc9c9e63397b18b27e3334ec037c"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Translation",
+      "task": "Composite",
+      "model": "Sol",
+      "start": "Applications/logs/Composite-start",
+      "dispatch_seconds": 33.0,
+      "lean_seconds": 3.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "7eab866637c7de423614e94b0909993e3a4b12435f31c34826f1ead37eef8fb9",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "89d1c939d1f81e9610174d51ceb764728ab553594fc0194e3c8e7dabea463bd0",
+        "finished": "e34eb3b316ea11c517158f1359a4fff37f9b7361dc7bc50fe07446ff34901661",
+        "output": "ee4aa4b7c57ffaf8bea515f5be14bd8ae11263aab9b958fe9143c57efa82924e"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Retranslation",
+      "task": "CompositeTables",
+      "model": "Sol",
+      "start": "Applications/logs/CompositeTables-start",
+      "dispatch_seconds": 29.0,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "f395ae64d16d90df1e036c11344fe47addc4837ccbe26645d30a6ad7d09f72bd",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "54bbc6518853e3d108d0971a6a19765523a57803a3f30b902e12f986b410f95e",
+        "finished": "7f0aa3cd78a129110db843a618882b7b879d1434341351004fcc890a8c106f98",
+        "output": "896465488fc14335efba1b8c66b82b2d3e0fb1dbbadef15ddd0264f7dd5cb5af"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Retranslation",
+      "task": "PaperCounts",
+      "model": "Sol",
+      "start": "Applications/logs/PaperCounts-start",
+      "dispatch_seconds": 30.0,
+      "lean_seconds": 4.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "470a7f2abca844f1d95e010c63cf6c51d43af56ba80246031577a6f9a3782afa",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "edcacb9a307d487bdde1a4324d5a9b50e68e5e87b15b712e7d0f36155cae008d",
+        "finished": "04d0c002d2e776767bc13f8b2d85b0ed6bea21c5ab4e5a04f732066e5960daf8",
+        "output": "c14d0960e5edf3ead77b3eb5b9462b53c74c5183f98ddaed30b74bb6229f999b"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "EventBounds",
+      "task": "Adaptive",
+      "model": "Terra",
+      "start": "Applications/logs/Adaptive-start",
+      "dispatch_seconds": 22.0,
+      "lean_seconds": 4.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "2aa3b7c624fd2452efb22cf818741007cbd68e3ef10e469e26baa945f809f7d6",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "9a50eaf1d170558f4a32815fa944847f18d6c423a799f360c873fcd67956a617",
+        "finished": "fc77fda1e1f097a2d544d18c7d450a2976b866daf1659fd69b48217f35e0cf03",
+        "output": "f84da77776fe0b0ea2fe0604ed1b4248099218d3e5e0ee5c46f5d2cb0341f61a"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Composition",
+      "task": "Portfolio",
+      "model": "Terra",
+      "start": "Applications/logs/Portfolio-start",
+      "dispatch_seconds": 28.0,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "e43d38fb9514d1b5bcc704ecac9c1cc4d354ba95ef33a7c1cdbb994b6f453511",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "5c7fda7d186f07e32bbe031d9967ab9c4dfd666151e055186a054923ecd0e0c9",
+        "finished": "a41c13d09856718df6ba724323c7c042f949c00cbcb837ad759db23b8dbe0710",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Composition",
+      "task": "Records",
+      "model": "Terra",
+      "start": "Applications/logs/Records-start",
+      "dispatch_seconds": 35.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "17ce1a7e07d6b72e86fa5833b0bfa7a246c873845a4b12e0dadb4ff3c45c28d3",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "32cbffcb4d52ba44ab910ddcf00a854a9bd4e4515b7a1c0d53fd88fe0f774949",
+        "finished": "863fdf5b25fa52ef2b2d57156ada9a08c8dbc618306b1e213a4f2b18260ccc22",
+        "output": "0ddafb0b16e7d961ac6d7f6b9f4d16af96087c0bcdb5907791cd60f40d5605cb"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Composition",
+      "task": "Signals",
+      "model": "Sol",
+      "start": "Applications/logs/Signals-start",
+      "dispatch_seconds": 20.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "77f6e9d09587b8d99201e230f973ac22b3220ad79dccdcd761642b9a52d8d7d9",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "9d8ab21e6d4a0f44062ce3b212ee5f1545f80f2ba327ff09e461cd52de1641d0",
+        "finished": "1bb2cc672af7994a1641d557b7f00f87489ef3e1494641d072295c11dfce531e",
+        "output": "21eada6e11b4eeabe3333392a5accbdadc670a55ac70edb0ab538310620cefc7"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Composition",
+      "task": "Regional",
+      "model": "Sol",
+      "start": "Applications/logs/Regional-start",
+      "dispatch_seconds": 39.0,
+      "lean_seconds": 4.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4cfb4185ad25277cf45d7d03240a21f0d234177a98b9a0e1e7d6922e110b0d98",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "9b935972e70d096be376c8a72eda95610b500b445b99db4433d48eaa00b47ea7",
+        "finished": "6846217cbfc3b92f48babb3039279751e6a6a7ec5974d29f02153605795323b2",
+        "output": "63a3ab6e7086376ef6e7dde6fe61c963950d9e5eaffe9df7fe6aa832fd1da3e7"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Transfer",
+      "task": "Bottleneck",
+      "model": "Sol",
+      "start": "Applications/logs/Bottleneck-start",
+      "dispatch_seconds": 106.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "081ce47523207fa77116d744eb7886cdacc4631abb4342d01052bf3ae2f1db8e",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "c7c7ad993591c0d61ab7316d8d144238c1b4dfdf74f82212a8c57f08cd2145f8",
+        "finished": "6f3a21cd308ae410ede8698b73f78b3634af7a9b87bd74a8a97bc505f77a5a92",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Transfer",
+      "task": "NoisySearch",
+      "model": "Sol",
+      "start": "Applications/logs/NoisySearch-start",
+      "dispatch_seconds": 60.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "2aab5faf2d26b8f4d824bf33fd39217dfcf25e92d9a57917cce1fb3b8696d5ad",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "4e27ff8ff61f95a2d36078c8af91cada71c6295b2939e7b354482ea8b2e2ef4b",
+        "finished": "5b5f8cc012a1c951ed3bbdbe505eec99fb898a5b9b2889e1b57ead5759bd7174",
+        "output": "c35e2182f72d81066258828e50235856aa55cab75868cae8da4e991c13718611"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Transfer",
+      "task": "BufferedMap",
+      "model": "Sol",
+      "start": "Applications/logs/BufferedMap-start",
+      "dispatch_seconds": 97.0,
+      "lean_seconds": 1.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "c743c37880f2886e4c35f3c87a02185452805e9891f4c00de6697ac64328a907",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "bf7f0c3f15dcf17d1ff5726fe36f9523bbe675e4690fe043d368c5d58fa6cee0",
+        "finished": "303616eeffd4b1e0db893f5935578db6ca364c83011c9b759842af41a5fe9c7f",
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "FreshSuite",
+      "task": "FreshBFS",
+      "model": "Sol",
+      "start": "Applications/logs/FreshBFS-start",
+      "dispatch_seconds": 189.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "9a216a968c741015a79bc5518779c3e6bf7d0a9e930e531c5ae2643943a862fc",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "12486824131e879d50a38868b0ff24cf7dc540fcbee67610b109eaeb0d8cd5b6",
+        "finished": "f288d76642e4a3b562144ea7aec9bdacb8f44c4277caf0a6beb94fa4fc96f6c9",
+        "output": "0c6c5326086cfa1588e1606162d8b7fdcf018611cc5c3db7605bc12d52454e47"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "FreshSuite",
+      "task": "FreshDFS",
+      "model": "Sol",
+      "start": "Applications/logs/FreshDFS-start",
+      "dispatch_seconds": 276.0,
+      "lean_seconds": 4.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "f60ea3a30c74b873e974e10357fd47165f5d5b24bc8e7b9ca68208f9754f5aa9",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "041308d556494473320b0760b413b5f31996700ce4efdd5f0bff1b83f76c640a",
+        "finished": "b59566e6d960c644389a35b950110844583d558de11e04c3dbf46e23d8c82781",
+        "output": "6995154dcb40d545e98fd4da44d764d150e607fa355cc4a55333a7cf43d3d81a"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "FreshSuite",
+      "task": "FreshDijkstra",
+      "model": "Sol",
+      "start": "Applications/logs/FreshDijkstra-start",
+      "dispatch_seconds": 81.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "7d3bfe227d5384bc96cf327c13c0b52f76b3e0051b346b5b4e8cd4f70634ec69",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "8d629fc413322a3e8f32f56b61be61652f4177f7c9d63c9864fcd33449319a91",
+        "finished": "227a11adcf79f82f7546bc5ae200a6b26309106703fea4cbe48c4a2e51e3c01d",
+        "output": "1a93997c3d960fdf8e5cb6a422628bea558922607d3710cb58dedbb5f2d0c584"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "FreshSuite",
+      "task": "FreshTreap",
+      "model": "Sol",
+      "start": "Applications/logs/FreshTreap-start",
+      "dispatch_seconds": 222.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "1274db94d6885caf00a1c47b0ef949d6fffc3bd5dc130c79c25a7c8ac7ab6b21",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "48356ec3f5e4fd1f2a6c0cb2bdf8bab91d7ab17be8a4f870514edc88f252e1a0",
+        "finished": "2287b9c2b31b1b11cf6cc2c102a8519048a05b03d9f4e3c4739ae283f5c45d6b",
+        "output": "c15b674b7509a1b74d65dab37c5f897b761d3af92132e9b0268a01c43f329126"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-A",
+      "task": "BasicStack01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStack01-start",
+      "dispatch_seconds": 79.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "0a7a5814af982576ab250f420c78730a28a86d3d3e646377dc93f9ae84c0076a",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "4950b77d846b45f7997bb9a2d333eb91168fa78fe12b3ebba6879c4431434858",
+        "finished": "435200e88ca73bfac42c182606c92d52be5a988adc0900b35a01f6825a181413",
+        "output": "495dd3ecc14637f28421510c0cc0f67e885584965f1c1a2df9d73e1dc115f432",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-A",
+      "task": "BasicQueue01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicQueue01-start",
+      "dispatch_seconds": 97.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "3ef0d8ea614d471f1638577140a8a3e2909a57a3cbc48e8b92666422581f1ff6",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "09affd6763d37fa2e53ea98e2e6691efcfff35f6915889348f0ff815edd64814",
+        "finished": "1f9dfaf0ebdfeaff7ceed6733b83e239a59816657500b4627057621f212d72c4",
+        "output": "860016a01747df9aaf0d7e1ae0d32c721c5a96f86e0885366fdd98dab3657aeb",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-A",
+      "task": "BasicCodec01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCodec01-start",
+      "dispatch_seconds": 106.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "3ce0abce4bdc2832a8cf116359e8c10235f0596510db5227bbdf4793054d1a64",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "c370154e5eb28b2b2b2cc2b8eaafb5ce96e00925556cd6fd98b34aff323b72e9",
+        "finished": "e347b2945065a12a313ffa9b902ee4ad89668f6b160f972bfe83e6948f5a1fd1",
+        "output": "9d36bd9c7e9b38fb4d4e1ff717fa34339f9368d0a11703a313c05cc8b05cc8fc",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-A",
+      "task": "BasicBFS01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicBFS01-start",
+      "dispatch_seconds": 134.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "a55dff6075ed8c00d5abef82704af8b57df75f4141ed1a7d3b614eeecf8328bd",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "d193934abfc2e1a14da406e7080a63dc2a9d9be395b40b3074376d15ed201043",
+        "finished": "93ab47a5fb9fa92820a51e967b21f0638e9a8f951381de875f0010b5f95340db",
+        "output": "5a7ee3664ad8e58733ff92a0e9cc6b8b3816dee9ce16cf0fbbbc4ef1910ab91e",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-B",
+      "task": "BasicBFS02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicBFS02-start",
+      "dispatch_seconds": 80.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "7208c945fb6f2a9e749b7109a21e4c443a7dd831cacaf241290b5e2fdad39401",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "1f80cff3447ae35a498906a7398e5e7c75bbd1beebce8610c2fd303602adc5db",
+        "finished": "7a3ce2da2a50d4078ca08e63735b41128eca41d5249a1ed097c4f693a803a08b",
+        "output": "7839cab9801ae75e55a525c3a3f4ece607d644f04301d467de609372e23aeb47",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-B",
+      "task": "BasicBFS03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicBFS03-start",
+      "dispatch_seconds": 68.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "28a4fa1f5296cd1d68ceac7afb2eb39521eb83429aeae0617e20fea8cb950ea2",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "eafee0e05c2ce34124578f45dec97c6a04dbb4629ca3809f75f312f53dd7c894",
+        "finished": "26f9353c50e44737df15261ae4cb0f4164db85395f1950b9b5b60492620d064b",
+        "output": "71b0823c8e3aa5290a17053a7f85885e2462e39aef860b70c9fd1332f10515dc",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-B",
+      "task": "BasicBFS04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicBFS04-start",
+      "dispatch_seconds": 49.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4b7f910b9b8bb510ba9a987c3b5ca20cd20712b041da6c9f244e9c1b23cdb59e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "9c4e673a825b1c4fefdb343fdcc4840422d59eea3f737a4bd745ebb0a43f06f9",
+        "finished": "958b4e9dc7dfb2d3ade37d03a78f90f848afb9b30e5c3d5013920b8c97ce1655",
+        "output": "9bf5ab1dc2f2ac00b50bf25faa837a4c9e99de3ef0cb320c426f3ead407fc420",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-C",
+      "task": "BasicBFS05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicBFS05-start",
+      "dispatch_seconds": 70.0,
+      "lean_seconds": 13.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "a5ce9c85192476e5e445ea2e4d50f0954c61c93595d8a9db028f1710521d717c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "3d8d07a00aa5095d24825372718d5232c759907ca5812cf6671e75692b54962e",
+        "finished": "e2ead23f558aea0268b506db6c1b178af8b98797e3793565d074877e72691d28",
+        "output": "65e7a564967d6d7239c2af5c64fae9333b1ca25780359137dda8b5e9461b82f9",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-C",
+      "task": "BasicBFS06",
+      "model": "Sol",
+      "start": "Applications/logs/BasicBFS06-start",
+      "dispatch_seconds": 56.0,
+      "lean_seconds": 13.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "e52d45cb1360396c828b2d3a2607c4f79666acab666e771ad7f54ab6fd1295f1",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "c874d54a99463d61c3f7c31660cb25163f825b56074c57f551df3f3dbe84b791",
+        "finished": "1b9ef23d2e9fc01b519f2efbbbf52d7c066382f776a3c23f555b85bb85b59899",
+        "output": "0b8045941a31d13ee957cae2e808dd6f88beff234cdafc1d4671d925dc4c6037",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-D",
+      "task": "BasicDFS01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDFS01-start",
+      "dispatch_seconds": 61.0,
+      "lean_seconds": 0.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "e1f6bbe10b933a9586a88ae2b4796cf2bc6531ac603d42465905a34fdc2d4474",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "5f9b401a362f76a01b4704d21a71f0fa1d02189485af1d0d4bb52a9611340212",
+        "finished": "5f9b401a362f76a01b4704d21a71f0fa1d02189485af1d0d4bb52a9611340212",
+        "output": "f97a472c0967f00a9e9b39a0b3a1aaf2840ae9f98dba0354f913145275855a69",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-E",
+      "task": "BasicDFS02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDFS02-start",
+      "dispatch_seconds": 54.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "10876cf6eff82c4ee626e7338dff70815e8c5584f15b30915d3851723be8880a",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "d8027802ff0452d111c13aa299902e45a6cc4ec6f5ff33409f300c4c7b9802b2",
+        "finished": "ac3768d984a6f46e6e57b245c461ed0b9e5b1ce20a22fcb4cfb7b28ce5e9b894",
+        "output": "e480426b41611e15095c4c7337ee5a55cf69148e26401790a8f02e98ae95b963",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-F",
+      "task": "BasicDFS03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDFS03-start",
+      "dispatch_seconds": 52.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4c0f7b2d497ee2e55bd41d330bd3d515a042a6d986c517987f89b35a3d5ddfdf",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "b44625d183df2c9b4036a7b98e4567450447ade8e3297704272c5e3bafe7d76e",
+        "finished": "3e2712c3a32a674c2b4805c0f8942ea237f4e5d65a629c250de0ff2e61794ad7",
+        "output": "1c22a8dc0817c6d3e4ff7ad76971a4637ffb6b32013457c1f08f731c13b7d0ac",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-G",
+      "task": "BasicDFS04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDFS04-start",
+      "dispatch_seconds": 46.0,
+      "lean_seconds": 23.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "c0a3be4f902a55caeda35d9e8a524e09fe1f8b04077eaf5da659bedb0b7be739",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "890db84598074954121b80f39c0bd2d6d7f2f56538604df4a39a6e744bba2b36",
+        "finished": "172fcf20c5ffedf63c6a4091cdd2ee5aeab7e3a79c09d81cd2020501abb118e0",
+        "output": "ae5596ae525ddfca5ec2733fafb87dfb962fb69cf5da663e740ca53f8a8c000c",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Graphs-G",
+      "task": "BasicDFS05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDFS05-start",
+      "dispatch_seconds": 60.0,
+      "lean_seconds": 22.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "839139115673598206ff39f4b47709f88dbfbe8f58e9b2d0dc71cfe53d31a8f8",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "0bb7e7279655633c1a15ebaad3efc1c6eede1b1ee0fda5110dbcdb95aaab31e0",
+        "finished": "0359e3dbe90c9738d46806899292447744a5fb8f638255168fed6a158749d9bd",
+        "output": "ae5596ae525ddfca5ec2733fafb87dfb962fb69cf5da663e740ca53f8a8c000c",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-B",
+      "task": "BasicQueue02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicQueue02-start",
+      "dispatch_seconds": 36.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "c27f3713d1fa60a60986aab1ecb34c3bdc67dfcaa832bd3309373f687fde24a7",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "ada452db70254628477749a0db52270b57d1c6164025c1b75d4f2373bf571c17",
+        "finished": "bd1e83d99e48a08e697a3c88aaa7549647334300f9ef0d9ab5ca2471d49d4287",
+        "output": "53b1399baa8b047cd29446c7187562591c735312e0cd40c54eca4fc8d0476c8a",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-B",
+      "task": "BasicStack02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStack02-start",
+      "dispatch_seconds": 57.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "89d769f7275bd7083cfc8d41c0063bbda4e04b08441669cf2dd808b456b2ec9a",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "88b370c041db699b7c7c91a9e0fa0a0a6c24ff46ca4fa646e9af54cfdde105a3",
+        "finished": "bc8ce960efcff63703f03d82c690cfb19e154c6083fb24eee8889e71f58296ff",
+        "output": "734f8fcc5b7b4dde24bafe37cbbbb83d5e277af85ac260fd42253fb03cde0a93",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-C",
+      "task": "BasicStack03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStack03-start",
+      "dispatch_seconds": 51.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "20c706d9f2cc88fcee385d0e7230d5a4b82647b62fd17d3763d08ce42332568f",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "f179a9e97e8d4de837ea8e7ea2cb4985e7324ac2cfeea775cec51213249777e2",
+        "finished": "faec32512e0fb5732706a96d3844409b560afaf754138b1e776ca9fc8ed6ea61",
+        "output": "67aa234d5eb490a064c26a0bb0fc1e5ad2dff2b5282cdae161c356d50d27e5ef",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-C",
+      "task": "BasicQueue03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicQueue03-start",
+      "dispatch_seconds": 33.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "bd7dc37735b09674098e588984c661289681fe75889d9fb6be1273f9f935edc4",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "97d05616c52c6ef17982d40319124c5ecc5078f08c191144ca5c3dd5586c2a39",
+        "finished": "d1503464eccf1eb548cf54e140ae7fedea51c02e3937477a661501a2c1841a84",
+        "output": "363ec862890bba16cc8af2f888a0d61798716c4b1e309355b2eebfa354f31b05",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-D",
+      "task": "BasicQueue04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicQueue04-start",
+      "dispatch_seconds": 37.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "20df7eff80fda3a11a1eaaea8b0f23e54cf2d9733b8c77771a2f4d1d89b91adf",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "780ba9b4b3c0fbe061cd2ad8ed4ef475bcd1637dd73aa11f0072e94ff03b7c6c",
+        "finished": "a52085c2223eb9b9efd56f35a07bcbc967683d833b880e18840a8ae41cfa3755",
+        "output": "2b1edf020023be16b937aeac879c214c3ece0025f8d364cc061e4215a65cf1a7",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-D",
+      "task": "BasicStack04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStack04-start",
+      "dispatch_seconds": 44.0,
+      "lean_seconds": 7.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "3b4261995ad6e4d9846c215f5604ad07cea865f4ae7863d3d5a1a257677ab8a2",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "179c1edab5485547d8d175b72a3442ab029a2b8add529aa74501363c44dff055",
+        "finished": "c3bf4fd423b643607a3c8d4a39bbf3eef74c99492f4753decf863ca46bd3f2ac",
+        "output": "0b5c91dd27eb21826c4c7ac52c308c6f7287a2122154c093e70bdaece075e2ac",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-E",
+      "task": "BasicQueue05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicQueue05-start",
+      "dispatch_seconds": 37.0,
+      "lean_seconds": 8.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "1493f1b273e97e7bbc870580b3c6c3fc826aa3e2f8471e64db7590533bf570e2",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "dac10107b92515b4a9c0c558fa6aa811b538765ed80d7475cf26774b806431b4",
+        "finished": "b36137de15de4ad91aa6caa967d29e5463fa0a34f772c9e449c37ec832198137",
+        "output": "855cc3ed8d66daa1d2854ed2d6bf07e3271f5e52f2248beb9376144638ab6a17",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-E",
+      "task": "BasicStack05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStack05-start",
+      "dispatch_seconds": 53.0,
+      "lean_seconds": 16.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "f4c363703035becad51fa6ae07c5aecacbfcae7695135cf3c87c93726c5deb6d",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "93fff6c59625fa37e0deb722dcbb0ef02be1ef32d1f7ef36e9452782a7869efa",
+        "finished": "ecd82fc6c735dbde2a71c59d43db6498056042f7da52cec16784c43864b81933",
+        "output": "1852eff28cb30ffa6fdbbc584fe9df3cfae01772b968057cd57c01e00a788d02",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Basic-E",
+      "task": "BasicQueue06",
+      "model": "Sol",
+      "start": "Applications/logs/BasicQueue06-start",
+      "dispatch_seconds": 38.0,
+      "lean_seconds": 8.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "2b59da565f16c7f3544e94899905d1aa199db4cb95c77a8cc73eb06816451ad3",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "91c8a949e2e1b071a4a4735cd4239263ff1c594aba0adb30328afb8299a79943",
+        "finished": "825b16fba4c302c2999b0c4f57c6c1e9875c0f43e4af8f3ad787369f75201df9",
+        "output": "64632c88d43bfd48c188007c12f3e06417305d16393cb60db0dfa2f5e41e5283",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Probability-A",
+      "task": "BasicIndex01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicIndex01-start",
+      "dispatch_seconds": 62.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "9e84de7990628e131a644f69dddfa484c0d41c3fa0910ca15807a6a10915e14a",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "bf7d64e982f72e8a1d048b5a9746a3e9705733cc99ee8d2e3f4c0994260cccfd",
+        "finished": "fa6dcca98cb759dff00342076875a1b180c01d3b1d4263eb8ab133e1e5ff3951",
+        "output": "83656c63f22bd752063860189fafaa8f1f605f4f600b69c588b71f6378b43d6a",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Probability-A",
+      "task": "BasicIndex02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicIndex02-start",
+      "dispatch_seconds": 74.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "13c0422bb50e0a5bcf1126c579469c76388de00c1eec1a664c6384fe93af8dda",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "2d9beb06c5e4aa1be0562e56b16b4e59bc41f568789da9dfabbb853a27c1b2f9",
+        "finished": "26cf8d9f3cab096204e6b26ffb94e25d888a7ef4d46168e78d6acba2b9831a9a",
+        "output": "e231fa3851fb1d375f151f67d95b9ee6e646702dcc675a4dc3cb2d5dfd05361e",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Probability-B",
+      "task": "BasicIndex03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicIndex03-start",
+      "dispatch_seconds": 46.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7d90a2f9e597e74e576b280828a16af3b91e4cbbeeee78745aa6a17ab3761579",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "5b5fb94e6ab2accc25dacb7d87e1d74d5d4194520d999a82e04c449d93d14786",
+        "finished": "09bedc85be7e7a83338407d6189bca20b9237a74adde397754bb9fdbabdb5403",
+        "output": "88c380475d06779d6252737ef659f8d7210af8f15ede4e4f408266c310704733",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Probability-B",
+      "task": "BasicIndex04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicIndex04-start",
+      "dispatch_seconds": 47.0,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "5911d19f65da201c0d36968e487d97b83a52277f54decae444514f8142d4e6d6",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "a3097a91f46d0d2f8c2c4621a5e1e52240b64d79484819bedbfda2fccfcb86f1",
+        "finished": "9dd300b1094e71083a8b5b267085bf9bd1b03b87f5f7034f662986a499d005ce",
+        "output": "5c4804bed5b7bff567901e74f2c7b59db48907a3c8d5dd05ca0946bd2b6307c4",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Choice-A",
+      "task": "BasicDijkstra01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDijkstra01-start",
+      "dispatch_seconds": 56.0,
+      "lean_seconds": 119.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "0cf666321901ecff0f53b11e8dbc515c760de79be9e9dad750a7ae336881eb09",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "019e118a93a3d122fefa4dd3e7f8b38efa4984eeed833cd5cf7dcec27bb7a7f2",
+        "finished": "f93b220a9eee02165c994529d54966e7de292bdfc53b1e815fe98e29e632750f",
+        "output": "26b134d45bb1599aede47f665667cbda8b5f4e12e34743b063d3c6565389c2f1",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Choice-A",
+      "task": "BasicDijkstra02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicDijkstra02-start",
+      "dispatch_seconds": 45.0,
+      "lean_seconds": 119.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "f21a66f1db0114b5df2b69e5a1e9ea698481514c56582a4cad20b27901b0d676",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "67c3ca16165c98c29c93d09bd4e99b48ec71b65349f97fb555c558bb3912e422",
+        "finished": "faa43d589bc1d90f436c9109fc2f7a8c9a5b9f453d87cc953bb6b672bee85de1",
+        "output": "184cc5b213b0cf3310350606c8536a476fcfd3e769dde67763cad57fea3bac8a",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Sequences-A",
+      "task": "BasicCodec02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCodec02-start",
+      "dispatch_seconds": 55.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "c5c6bd38c28544c2757096384c862cf80e8f68962c4d080f9b5e2598db1caf94",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "a91cd4ae496aea3e6d55007a854fe320ecb1087dbee4fb3769ee5ea1fb6ee9d8",
+        "finished": "b552802163bd012cf8851d2f54e7e554e71d292967a0a4e187e0b1c3127e7f66",
+        "output": "efade25f6eb66b50221f93d852adf8616b55c88158f186bf0bb34bea58658398",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Sequences-A",
+      "task": "BasicCodec03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCodec03-start",
+      "dispatch_seconds": 56.0,
+      "lean_seconds": 5.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "546657b44b17e79efc2805612ca73bc3436311812ecc323767cdc652749d5f0c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "7dc018721fc3a75da3e3f378783606171eb56b3101a7ca07b29bdae16d98dfee",
+        "finished": "09a1dcdc06e76890eb4e3a1a8c04bac5e5697b3451f06edc56d37f2d0ff9b49a",
+        "output": "3c25c08b52a296fb6fa3841fecaf6076f7ef048278ec51c5fc475acac7d53d55",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Sequences-A",
+      "task": "BasicCodec04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCodec04-start",
+      "dispatch_seconds": 68.0,
+      "lean_seconds": 5.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "16e5f113c3360fa966080938daeca79f035a1382ac50cbbe8773232447fc97f3",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "41d8ed3fbee0137aed9650b500874cb0c19b52134e150d2b4151aca80529485e",
+        "finished": "284c4caefbb2d8f5ab0d2b2549ec6c3308a5a733f585fefb564c482e0fbe6718",
+        "output": "c24e7c2605f18e7c9dfe23df59cc97e762629b91226efec3e027b6f61adf589c",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-A",
+      "task": "BasicCounter01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter01-start",
+      "dispatch_seconds": 81.0,
+      "lean_seconds": 0.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "592d8327fdcca4c4807894eabd2b300b9b30b28cf8aa154a99775ad5fe0343b7",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "84b5481fd94ca056f313b20a1d9894973be589def83f6c44a127f6bfce43b452",
+        "finished": "84b5481fd94ca056f313b20a1d9894973be589def83f6c44a127f6bfce43b452",
+        "output": "f3d5196a42a9a6e9851b95cdd4c63c7bf78d6007e0d5ad5181331eb9fdfed646",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-A",
+      "task": "BasicCounter02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter02-start",
+      "dispatch_seconds": 68.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "e5400c5fa246f8417018939961d003d9dd67883e80f2e00131fba561d97491ca",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "71f1e675164e11f0008d0b56cb21f69c0520b61fd207aec1dbc73dd1928e07d7",
+        "finished": "0ce7e8ea5acc470ee3dfe44565ef8a00a4a0310438f778f1d012b353060ce016",
+        "output": "5fa600a72e89faba0e2782a4dde1e17a7286163bb21421c494a516332b877dd6",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-B",
+      "task": "BasicCounter03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter03-start",
+      "dispatch_seconds": 62.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "eef978fe20e70cc47d04deb4563660f26cbef6e34838a191f2a616d00aa8e34c",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "eec82b7f4588336a0e53874616dc069a617a81ce325c509e8b886b3b1131d7e1",
+        "finished": "f757cf15674771d5025f5b70d73857ff11f0ab29ee4985d2b7f67c99a3a4bfb8",
+        "output": "affbafb7d419b0a3193bf018c49f8c4bf4ffdd76d73d319426ee01e78e1d125b",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-B",
+      "task": "BasicCounter04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter04-start",
+      "dispatch_seconds": 63.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "0d917c03e8ab56d7c7a5e05b73c1e40e80193d39690bbfac6c28d792f2507514",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "098e303a586f95f86fd967459fc8b27e68654497d930b8c29a477f4de5f89b96",
+        "finished": "4768730e6da12cb97f1387c8d212ff20a78f3059347fd1bb7f1a6a40aeebdc72",
+        "output": "dd09a610ad00f94d840102a239a54047fe24a80d006af3a89029ebae0aabd87a",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-C",
+      "task": "BasicCounter05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter05-start",
+      "dispatch_seconds": 70.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "5c52aa08b9faa88cf1f2a73071ef18d1f6f242149c04bb5965dab3fd3e7303b0",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "a4e73e97c754271c941369342d43715fcf49323e54224440b68da64ac20b32e5",
+        "finished": "f2b1df21c7b8525597dcac3df82ab972a0698d6451c11a80b8750cf8cf6007c7",
+        "output": "07f7dff66ccd0dc1e7d51c93ad790a6341c5b81d0de2ea4765445bee5c6778e9",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-C",
+      "task": "BasicCounter06",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter06-start",
+      "dispatch_seconds": 73.0,
+      "lean_seconds": 3.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "6be2489feb0eaee28f0aa3b6cb80816972c219b865281329d3e40088ae351732",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "c9105accce2b8d666a972012014cbfa4a7add1e93caf7fa42525a13adfefa072",
+        "finished": "af06e962554c98f4954e42c4ec6abd68bdc82931199ff1a1a545d638ac6fc0f1",
+        "output": "73bf290e0f03c8505ac1616c308cc92fa2b41d285ff97ec828660d19fc945169",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-D",
+      "task": "BasicCounter07",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter07-start",
+      "dispatch_seconds": 49.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "baf5cbc7d1b30eafd6bfde2e1212865f0ed57071a6c6e080162bed703f33e045",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "97154ff6f3ec07e2b748afc7dfd958a83fd914f231f2a384f836b36e68406799",
+        "finished": "a2d3ee454dc7c8825bc654c5feeaf8918a8e3d931ddbda4118da17e63190dcd7",
+        "output": "742dbfa6de3cdd69267849e8226870385c5836b4b9b8703ac788f16f901957da",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Streams-D",
+      "task": "BasicCounter09",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCounter09-start",
+      "dispatch_seconds": 63.0,
+      "lean_seconds": 2.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "7cc1664172b89b39c18c22b328235520497cfb2fea057d0ba77e15a4a1637388",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "8969f7ef0fbf7ce1fda0d10bff260f9f084ba2d02b02f686b0b533a63e3e4ce3",
+        "finished": "5dda69112d1ddc98ece314d71ff72ea67c01fa757633e973138c287d5d6dcb22",
+        "output": "46f61f84d27f9c647fe1ef88140f153fe9f8039ff29bceafaee72cb51ce02662",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Arithmetic-A",
+      "task": "BasicGCD01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicGCD01-start",
+      "dispatch_seconds": 73.0,
+      "lean_seconds": 6.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "1674a66df92bf7234c28aa51f0e8dcccb5f7ce60aca6d06eaaa22213f179523c",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "5b83dd426e80dc3cb971fd57f8c502266a31868c7a3e51178c1e9686f99ac02a",
+        "finished": "30116743840d00f3b466ae4a79aabe4be4c7b39d53d74a99f08a5ece5ad011b3",
+        "output": "fa6b484215279da56a9c328444974be10fa5483158e6f3c3e2dfed8f1f5934d3",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Arithmetic-A",
+      "task": "BasicGCD02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicGCD02-start",
+      "dispatch_seconds": 52.0,
+      "lean_seconds": 7.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "593ee9fd5365bce1132047cdc722ff94a34792c50101e554faa2cf7898ee22b5",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "67a6fe87c5d86a880d21ecf7de8e222dbdcee03048a6d02dd445c57dc23dd89e",
+        "finished": "4086501337f652d0c1dd89b3bcb417a30ff214d3b84107bbc9efecf05c37b033",
+        "output": "ed9a9b98c02319333094982b4efa305865248b285b7c41c9dff53628ea544855",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Arithmetic-B",
+      "task": "BasicGCD03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicGCD03-start",
+      "dispatch_seconds": 71.0,
+      "lean_seconds": 6.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "ca1b15b4b3f02ebfb4e0168d77cc6f107adf72adbd0ff969f6d544722267bb66",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "2605ce9a09ad327caa1c3d379bedba4c0bb564ef714dbd75192b6a4af42e41be",
+        "finished": "169001c3c2e0bc8bddff88c5640a4b0c642c325203c4b6982e183361ec405ebf",
+        "output": "7feddaf9ffde65c8bd854b6362ecaa3a20fc711645bd2d809f7198cdf286e778",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Traversal-A",
+      "task": "BasicReverse01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicReverse01-start",
+      "dispatch_seconds": 58.0,
+      "lean_seconds": 61.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "ce984b0d5d12514eb32a0ddd4956948086526772207ef91418a77d7bd046cd7a",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "5a12f3e37d1e4e5209802617a11d81b3660fcc65e3f9bd885ea05474e7f9e8ac",
+        "finished": "581a98c8dfbb3e03b4d717a9579fe4b4e58058f18a8fa463010082fc33adbb05",
+        "output": "0e32a72be7f3d15e04d31e0bfe06091c9a48e261e88cec309d5375b803fcfb2e",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "07a47250f3d2985dc4c07f809e860394ffd4615c673e74a39ecd653b0011653d"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Traversal-A",
+      "task": "BasicReverse02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicReverse02-start",
+      "dispatch_seconds": 41.0,
+      "lean_seconds": 66.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "16a1d5d9b963f5baa9272fff9b3a1630ff942f13d38c740c73563a3c13c73be0",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "1b0f6c0661840c90ea50c0f35aced6d02a78dfc00809163d82ad263e724c7fcf",
+        "finished": "3fcd15e9863bcf94871238eb395cdeb76a5ad5fd00c685658f36dd9f154c9a8d",
+        "output": "ee0b1c66ca52d03fa9702fd54c60f55ee2bb778712c0a37845952e977f136499",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "received": "b7d9e6b532ae4b7fa323de89d3f8b02265e400336976f1a776c436def30d1808"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Traversal-B",
+      "task": "BasicReverse03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicReverse03-start",
+      "dispatch_seconds": 51.0,
+      "lean_seconds": 54.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "78fcf7b8b4af94ee76709214f901784fc5848006b73c00134f5c7584b113abcf",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "94bc96ef38994484c538ebbd5c18fe962193d4e861be8b544105c217aaef6e1f",
+        "finished": "f6c3699a2492528c974d65431e502eacccd3359842d02f2cee8f1e35cc047a18",
+        "output": "92d7c70e9f6990e64ed7db61999d2c1bdbbdd00b6c539a495354d2838daed280",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "2d6299bd28cdc2e9d4bb0ce09ea64e06908bd582b573c3f43b721926ea1b3fe4"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Adaptive-A",
+      "task": "BasicSubstitution01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicSubstitution01-start",
+      "dispatch_seconds": 75.0,
+      "lean_seconds": 66.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "02517ada3054279e08d3a983a33c916ef140edc566f548a75e0f81aea55360e2",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "41c5273352d5328c740fa85e9e88c68e793bc83b57d5557a3c33d4fb73135570",
+        "finished": "ef6dd1173b490378e8038616a0c0f5f26f2db7c47ecf68a71aed33cfa043236b",
+        "output": "5b16421e363fa4b00764a8b93f7e6e1e682d6144bed46960d9ce693adeaddf7f",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "fda97ad97ca2b4856548526a405f30ee855e3987ffd5c7ab1fbe0c54fd9e8dcd"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Adaptive-A",
+      "task": "BasicSubstitution02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicSubstitution02-start",
+      "dispatch_seconds": 55.0,
+      "lean_seconds": 63.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "70cf8210a79c21838d0a780d54bda08e537ca5d114c81086d25230bf233c3fa2",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "c1b4a7eab074f15d7b73e35f172b74df7fb6599fa90340524c7961d1fdfecd0a",
+        "finished": "9917d8ca5c6fffccfee6d4e5a33c3538aa0fcff6c884cfc9f2e8f8a563cd147f",
+        "output": "054d57883ab637bc7fb49c04aae892cb4286ec095301dc500fcf4997f3168759",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "f57c2cca3cf3ca7ebafb55d66364371315e674999759b00e51792224a1c2fff6"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Interleaving-A",
+      "task": "BasicRefresh01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicRefresh01-start",
+      "dispatch_seconds": 65.0,
+      "lean_seconds": 61.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "0f0a92c180bb40d553c9cd76a4752ea39eea8e21fe9373cf2e5df12e9c74d767",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "8d794191c0445fcb39ca6d9751b5dff19c83a3cf6c31e83c4dab2e050cc740c8",
+        "finished": "ad1dc4d460d1dd8c568586c21f76919e370bbad4c3bd223f92d8f8e44d2b3b8a",
+        "output": "e88778d4842dcc24d0592a21683937e1ff7150b9b7a4e86fcd3a3193235d48fc",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "740cd9ae0b600f2fe904ddaa6d9aeb2a703942a343435a5d7f7156d0eaa0f18e"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Interleaving-B",
+      "task": "BasicRefresh02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicRefresh02-start",
+      "dispatch_seconds": 53.0,
+      "lean_seconds": 56.0,
+      "exit": 2,
+      "files": {
+        "first.lean.txt": "64c324f748475ac5f92593b980effe554ef7e3dbcd18e722a306bd261faa43c7",
+        "status": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+        "submitted": "fe3341c2796e6947fb7a5767ed18adf103bff3a69575391fc664cb2828eac7b0",
+        "finished": "281a60288b6fbfabd74ab972068ba6abba3746404dcfce1c5a6247fb649fac61",
+        "output": "4c302b9533b0947956f11639aba18e44e9e48cbeec23740a572bb99489425f04",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "9a7e151a92291fb503d7074f2d07ab8a3185558e201e93fd4e6ba6c44d6f563f"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Interleaving-C",
+      "task": "BasicRefresh03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicRefresh03-start",
+      "dispatch_seconds": 72.0,
+      "lean_seconds": 211.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "6214796f03701bebc16274e5179566ae218e646203a375a896c7f021cdf6696c",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "f07ded6551ce08e030cf2898f6a666e278fe1d5e7877c6f5ed2408ca11866853",
+        "finished": "4af8cfad759e841f26bc5092fcf4ea1c3d9d412a7fe18130b26761a7c9723813",
+        "output": "d1cf56178f79543bfb0048171337f1a6fa588bfe4b79297c1cdc132868b5f56b",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "7ce7288326eb56f307ccf4a0242973f2e05e3192d029e13b194427dcb617bbc2"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Interleaving-D",
+      "task": "BasicRefresh04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicRefresh04-start",
+      "dispatch_seconds": 54.0,
+      "lean_seconds": 68.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4d9242486c03464f941284d43b89a85f6082a42c3dd4625454bcddfe935c1e5e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "ccb85cc42f06f9cfb5c3e0fb376d07d0b0c76b7f9361e840162e3f58c963d1f9",
+        "finished": "41876aee487c2ebc11d3689fcdcf09b8ef587ba9fe6f37dd737cdafacdadcab7",
+        "output": "b65dff974cd8a07f3dad9c140ce1d98ae47f366fd58f8c582caead2d00a8f959",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "received": "be520f9f21492e112f6c9a34f5f4deff289a920c7c258bb2c15bde03ed5a8f65"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Interleaving-E",
+      "task": "BasicRefresh05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicRefresh05-start",
+      "dispatch_seconds": 38.0,
+      "lean_seconds": 38.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "9e80a975a1ec984f30e0432e8c6ca374120d5911169c857896e2e66b29bd4195",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "fd25dd7e8da69297575171483814668ca0356f92efeff7958568d3a11dbf1f85",
+        "finished": "2703c6b9b270ec0b379ac275d7d41ac15c869724958a7b0de0dc89011eaa1552",
+        "output": "2d00aa74d7aea38cfcaed6ad0d5239dae4a5c4ae29558d3338263465fa9c3867",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "2bad220937443d5ba4ad42b45ffe8ba56aaacb606a9da1080abb6d149dfb3c75"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Interleaving-F",
+      "task": "BasicRefresh06",
+      "model": "Sol",
+      "start": "Applications/logs/BasicRefresh06-start",
+      "dispatch_seconds": 52.0,
+      "lean_seconds": 41.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "aab8e3c5d4f00f08781c0802dd6cf1dc84b78f21e5c3309c1a4652569938dd0a",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "a7a747f8f24a3fc39b107dd21b734deea34bef0aae4fc4308af0dfed8698b931",
+        "finished": "559942ade3606828b07a773f32106c7d320c3dd8e42988d25f0300e1326cd258",
+        "output": "0cddd0e261148568582583fe745bff5a8df14d99a76c9d53c84a33737ed2dc7d",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "7806813ed865e01234c9b380a2ab36eecce2e89d9f4cf2e155728a12d3d21bbf"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Versions-A",
+      "task": "BasicStore01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStore01-start",
+      "dispatch_seconds": 81.0,
+      "lean_seconds": 87.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "2110531ba3483cf1a9ca0dd49de33dcf8897079169082436b4f6e12ecd25e554",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "34acc178617b4084aae9c2340feec4fd9be58322490019a2aa53bf82e5d7e29a",
+        "finished": "22566af92071f400ac79f9dccff8fcf636263da0da31eced2e8b4af1df2a26b3",
+        "output": "0eab8e1449bf0eeb3101c981ef5dd45c24d2634cb16e51a019ab4ce3c4b7fcc2",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "29dfc08cf752b248fca50f3c1c5c8ea5bf889546c77cf89699d42a4b5cdc6ab5"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Versions-B",
+      "task": "BasicStore02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStore02-start",
+      "dispatch_seconds": 132.0,
+      "lean_seconds": 158.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "bb99d188f8b65dc33f7b75f3bb832859c43a53e84918b552e872ba5aa93a4191",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "d54b1471ddf18144c51e86705b6142ee7984d4e8e49c767611d739ec2fa68e6f",
+        "finished": "a032dcae1e9abfb4d5a612ca72a5a5dc56ec9b5b196fa2c2acbe8a81d8ad2cce",
+        "output": "2d6ab2aba692f0cc5f9eaca5bc4348e2fdf9c4fa26d20a56b197993a22dccddc",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "bdecae1a6e5346ea474176a9c46daaaf0b058344542e6d79eb5da48ec7d7c166"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Tree-A",
+      "task": "BasicTreap01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicTreap01-start",
+      "dispatch_seconds": 123.0,
+      "lean_seconds": 255.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "1b88941816fe93ee6b7edad67e4a8387b25e2e7cf1227866bf3df644ce4f5d41",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "c4bbb41c3fbe544d2f3a4f3c8d6f9c3617f06e8825197ad3907a0cb766c9ac3f",
+        "finished": "0bb7905ea612c09a283995d5e74ed665ea18460ef550ebe37b2e436769b5bfc0",
+        "output": "ab41c79f67232f5cc82a219b3e36f648604b017319c9feac332ccaedb7928e0f",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "received": "65053ebf07d820815d86278072429e82e1e25422f7d0795209f48c113ef3ba84"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Tables-A",
+      "task": "BasicLabels01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicLabels01-start",
+      "dispatch_seconds": 80.0,
+      "lean_seconds": 82.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "9469e5c77c80d5a69a1c88b9f1acff774bc09420f6c4034dd21df7f8476c1aed",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "807648135951dc0c9c621c3ff98e552ff92160bb4bfbada38acd99b261922ca7",
+        "finished": "d45406fe897664d0a4d2d81b0e7065ca766cd09e00b687662b531eca3d49ea82",
+        "output": "5836060092eafe34c796a6ec9c9edbf123b15387d5277eb8b8841968965bdb9e",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "7ca08a48b2ba4a352b7f0964d55ed9ff310a5e89b7275b41ae94f0063d0a23a3"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Tables-B",
+      "task": "BasicLabels02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicLabels02-start",
+      "dispatch_seconds": 83.0,
+      "lean_seconds": 72.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "6cef25e70c4413c8aa2b2a0dd2404abaf91a503bc041d00619c3d3fbf9e83ec8",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "eede3e3ee2baac16ed78b71528f3406ef34f47e73571ae6d623bdcf3452081ea",
+        "finished": "d41599a8800edd9814503315e868759e73e014176f5093609e1cf7964cfef57c",
+        "output": "5836060092eafe34c796a6ec9c9edbf123b15387d5277eb8b8841968965bdb9e",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "69445d59f034a14f58c7749b17f6c3cca2fbf370cc9737e87ffdd8ea75f5f308"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Coverage-A",
+      "task": "BasicCover01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCover01-start",
+      "dispatch_seconds": 93.0,
+      "lean_seconds": 92.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "9376f29f70f2b084cc9c72a8f75a90d722effeea21ad84fcbb8cb5c64507c04a",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "024a7cda250ba7822c12f6a306a171e92e8c394995584f989cc486b8c6bea81e",
+        "finished": "92fac0237b45d38dc2af72a0690f0f62b6084f6548ae6c53b846ff27205af9f3",
+        "output": "5e21a58b8806a6cbebbaf86c2144e81a0a11e67d4d102d64e1d75f41022edd3c",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "received": "17687c5269ae32897ed739b13f957e81e803c737ba98c00d9eeb8efc810a9ef5"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Coverage-B",
+      "task": "BasicCover02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCover02-start",
+      "dispatch_seconds": 85.0,
+      "lean_seconds": 88.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "f56610f6af23b590176ae36689b886231fe9e670b02cdf3abd4249a7d0b08241",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "f52a604ca051f1eaf768c4e71ad37e1e4e370f3b7cab9678652336ab1a631cda",
+        "finished": "60e4ce3b08be4972c741b0a1c7f2be434a9e99eb1da734f0c783be0159c25218",
+        "output": "65484ed82bf0d8021a3cdf639053cef945c210957be64fd3b8e8ae48dc3a0996",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "6e10eebcccbe4d8af5d0dbe20bb602acdd258e23e3e4baf4dea068cc3d61e199"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Coverage-C",
+      "task": "BasicCover03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCover03-start",
+      "dispatch_seconds": 79.0,
+      "lean_seconds": 79.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "c3847782fb13ab7ad68c6e212102b63675918407c228deb5ff7f39608cf096a4",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "2cfe18a3fb3aaebe972cc8172d6c0701e25c36ecc66c475c5c5587711d6e1e81",
+        "finished": "6f7d066957c362c4ce13b899cc610f8530d6fdf826952a03a3395b96075273d0",
+        "output": "65484ed82bf0d8021a3cdf639053cef945c210957be64fd3b8e8ae48dc3a0996",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "received": "d0f62c69a47230cec596896ad0b4a5b41099de0a79f601a4f8c7c444d53a5e9b"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Padding-A",
+      "task": "BasicPadding01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPadding01-start",
+      "dispatch_seconds": 120.0,
+      "lean_seconds": 117.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "744dfcb8c4e47db0ab2f0aa0654ed17185aba5f7dc869d3207d02d049a1b7f1f",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "efc6ef410438c9ca39d697c99c0f02436b3bda72f0199d7d5a768a1d8b85c091",
+        "finished": "f1ccea6638328131d6cf239548cb933f37f86c4f785d900fdca1c0dc9da1843b",
+        "output": "7310fc2f1cf6502ca459aba0aa326be7fff6356234f88e6976eb8d456a50df17",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "received": "143e10fb990ad8f562373dbd09d6d69396be2460915dc00f3e684dcd652f6083"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Padding-B",
+      "task": "BasicPadding03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPadding03-start",
+      "dispatch_seconds": 181.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "8173bdcc76d57541301975017184c7c0dacf35d3685921816af21f4bc28f3ff5",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "f99ce2e0516503754be9a53527517207a68c1af489e744ebcdaa770138e0b90a",
+        "finished": "fa1663f364b5157a02a6c8611f5577be7a6ff900d4780c24297adc94789ad824",
+        "output": "530c34ad3e2273364df1fdfc80ea13a15bd265e85a665e952a0ec3d7a6da4806",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Padding-C",
+      "task": "BasicPadding04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPadding04-start",
+      "dispatch_seconds": 205.0,
+      "lean_seconds": 21.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "d437feff75bb61cf09c0f880814f91bc3ef1b62234f30679943e6b878da3fe89",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "dc9e8cbc40beb0db05c28c3fd4d48ce50e6dfdaf5ceb903ba3526d2bb56e8c5d",
+        "finished": "e10115621be10ef78d4ac85324be78cf7098b61088aa21b02ac041a8c10e9b3a",
+        "output": "1f018709e35001caaf0dfe15effbc248155d7b07f56e5776d4797e275230334b",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Versions-C",
+      "task": "BasicStore04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStore04-start",
+      "dispatch_seconds": 136.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "6bf66866712bcaa2a834f54351e3d1c2454d2ed701db277d57638cd09d67df39",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "241d923e8ea3ccd63e9d958b24dad44b5fdfb3bf0f1837acda6d496281f22859",
+        "finished": "b8a6fbce78bab2031606208eb33fcad59b33c0ffb12dbe4ce314b26951fea5f5",
+        "output": "1bb8c7b967e8db250f9233e5499cce7bfaf42c7c9056888152bb4f40b6ad6bf3",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Versions-D",
+      "task": "BasicStore05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicStore05-start",
+      "dispatch_seconds": 132.0,
+      "lean_seconds": 30.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "4c61b1191b7536794ca10c1cbb4e8dca435cbea95b857d06c5f3eb65883a7a98",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "15ec9574d1d82c6c8754cd3e964445c3757add081842268541f8e48271196ffb",
+        "finished": "191f041e0ba4d6e052da63c2c9d28aeb99d59d9a8c96782eb800351e2e97b499",
+        "output": "b1d66c750f7f7111e2e507f2c7098c4ad3845b6d36bd7e85a2305e6fd350ec8c",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Priorities-B",
+      "task": "BasicTreap02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicTreap02-start",
+      "dispatch_seconds": 198.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "a10144edc6e31a0939c70636db0cd36e93d34ae692bea566944782987be8f315",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "a34d35591786ffca4605abb6bd51cf6a12eb843253b7f4acfa8010a2d41293b0",
+        "finished": "75e34505b71f76a729034b41f844eaa2ba3b832130a82fa422443e39fa2cf8be",
+        "output": "599b0f6be984dfce6c55da00a77da01942b1178128b37ddcf9cc2044aaa9431b",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Packing-A",
+      "task": "BasicPacking01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPacking01-start",
+      "dispatch_seconds": 203.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "db28cbd23aadd0a73d2352a9cc81c8bbe37b316170d07174969f9c1475c62ed6",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "64783ba602c3959596f8054bb1ff550158601bd7b15c1dceb610bb27b6b2bac5",
+        "finished": "74f29ac0f38493de0b04802fe909377fc414ee78c0de0a7d6a50aeaed12ce8f2",
+        "output": "856cfba3cbf40a77cc1605565c9d4f8573bf4ac0532699c4f7e39a06210acc65",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Packing-B",
+      "task": "BasicPacking02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPacking02-start",
+      "dispatch_seconds": 198.0,
+      "lean_seconds": 2.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "b48f1c20c53f030c2366b72936f04bc98fe1d8ab5353e55b7926e291467cf7da",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "d1f8d02cc52da9962ebd2368bce59666f4bb1bf3987be446ad4e6d14b0e65044",
+        "finished": "11961620b30f3e82a08e2f5f919edb6cabceac36a65f7dc845992c36c04cfa40",
+        "output": "476ce8c142ed9bde61711d811476eea04fa192c7a8e5468e8a8568ec3743805e",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Trees-C",
+      "task": "BasicTreap03",
+      "model": "Sol",
+      "start": "Applications/logs/BasicTreap03-start",
+      "dispatch_seconds": 113.0,
+      "lean_seconds": 15.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "6c57c7bbeb3cd1c372dff7c09553a67c5ef84c7b3242de24f6c542bc01e7baba",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "8adab7bd3c7d86534d23782d1aa42703b6e008014a20c1f6df51762bf74a3ed7",
+        "finished": "c287d6adc934f3d10421ea20eb597e1707b99ee18518f23fc4005bc36b15a078",
+        "output": "82861cc8fceccf21a7cff1e337f28257de0cb962ec7134f188d9fd788aad8e41",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "received": "2d2926132dacbe502d3b7ba9d66c6ec3f7f0f9a58f2f90f1444d67007d1d951e"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Arithmetic-E",
+      "task": "BasicGCD05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicGCD05-start",
+      "dispatch_seconds": 141.0,
+      "lean_seconds": 5.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "560ac0fc964ff14ce7347e0581efee7de8a22431b76cce5de5e6af81d722876c",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "63a3e4783d80a4787b90fc55c29b5a017660df9424b88cef2cb9e170dc5f5ebf",
+        "finished": "65990dbdb1343f3a2d37b49182f5af7a8380ab1baefb449639e9c586208a3654",
+        "output": "e0538bfca99612f25428654a5d9c228c06c5cd2850968f386d93f20da6d9b582",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Trees-D",
+      "task": "BasicTreap04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicTreap04-start",
+      "dispatch_seconds": 242.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "57b291c154dc4cf4e7c246d29013fa3722b442bb23f0437d5b2cc64ae47b4931",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "1612dc9f3abf9f9b772429844f79d5e3854e0b9c4a1322826c34bd298999d107",
+        "finished": "02aa00f4eb4fd0685ae479afc7ee9af0dcee028338d8665bd49ada343a595971",
+        "output": "ffe5ada2b9bf9b187e3f1ec6823ff8f222fba5886fb40d4658c22e8a46ff1447",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Packing-D",
+      "task": "BasicPacking04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPacking04-start",
+      "dispatch_seconds": 179.0,
+      "lean_seconds": 6.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "ea86dd93cb6c302cb5f3aef2b79c727a33d98828269806b3f3eb02165257cf22",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "c9ff5c561705bc6b62132c52d55efdf676f1ca8cf4e63bd42a298407b6ffb2ad",
+        "finished": "1f749b5c303160a8cd93d6a485b3a810476bcd05de8e1f1d7486c0e0cc55ef92",
+        "output": "9eac6c18eec76cc84e58e8e86015b944eec396d119c01c4b40cfc49542c98a29",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Packing-E",
+      "task": "BasicPacking05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPacking05-start",
+      "dispatch_seconds": 214.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "9471edce18c0624cab3f32a271d267b3542de974940fd3964682252533a30aa2",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "dfb9944f5155ce1924217b2afc691d0be44ef418f705371a648675da5934cced",
+        "finished": "9a1778d9d65352a03490d042ba49251032202e3848673abb1a324cdab8387b73",
+        "output": "ce70f491c47bb9205624c97db677a02499bc2e33bae68e1fc60bff07c0e73ba7",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Centers-A",
+      "task": "BasicCenters01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCenters01-start",
+      "dispatch_seconds": 124.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "7cf7be518cc3e41c075e9f1a82d996cc1d71aab679a63bf1d47b19b92e9ccc88",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "593e60154e564c16d30e61b7a669fddbfb176ec1d873abe05ac19c44bf08abe0",
+        "finished": "85252331e6e01c3a08d7793145929096f45669485eb8950219524ba4f4576f60",
+        "output": "8e1ebbb76b7f093b4aca32c8d8624bb3f08124f0851feae39598b810ed098347",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Packing-F",
+      "task": "BasicPacking06",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPacking06-start",
+      "dispatch_seconds": 150.0,
+      "lean_seconds": 40.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "ea46e9477630e2b8c0ece3177b98ecd54581f13e396204312dd36cbf1a3cd63a",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "efc5b658c8ae4f49ed2764f45629a60c15fd84567420777b0289719aff0b214c",
+        "finished": "e766ce35b06523c02a1000ccd3b23463935a16c4e867a4ce9e7d17997ddf6a14",
+        "output": "b1b80a1cb3e6086262a06abcc5a67b325c954389150f25c3aebb97c20707c4f7",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Centers-B",
+      "task": "BasicCenters02",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCenters02-start",
+      "dispatch_seconds": 107.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "27e2fd59f62cc8502fa146d87bcd32e6dfae27d8cba9945eb9cf7bad8f33597d",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "45eb706c92e739293f11a7382a6b417e858007b8e83ac36ae1471be22713c748",
+        "finished": "1d8d147b1c6af9e95182958c7b1c765f5d6bc0046c0ef76d9b95666ce4c7feeb",
+        "output": "1727b474746e8b41136ac57c692232fa5eec5ae462bdae8711bbb95814630896",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Priorities-E",
+      "task": "BasicTreap05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicTreap05-start",
+      "dispatch_seconds": 316.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "b813ae208bbd13a44b50228b53f3ba13a041e5cf93b49cf6260504e5b1d6075e",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "9efdcb395d25b34ecf666f91175477776a05e8f343c1cdf29202d8d4e2c6abf0",
+        "finished": "6f918e54621f03eb849d16e7bf2142789de0a9b99351b3176e982279a0bf2153",
+        "output": "e1f8c740668475c1213bd32c65156edd25c90a56f0b1f504c32ee62253d5988e",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Centers-D",
+      "task": "BasicCenters04",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCenters04-start",
+      "dispatch_seconds": 277.0,
+      "lean_seconds": 8.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "096678f183e96afecabc862d283049cb99e55e66040115fe07235118bc7bf550",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "f190c9aff3df4f4d3becfb3175badf063b7b74f8fec20436f83dc25de93acad8",
+        "finished": "814f6a11c50522eca1f7423b3e810d37922a06e7b36e578d71ae62dd9f9c5ca8",
+        "output": "d3ab020cc6a57e26cdd613ef0a742a232052f628c24ea7722f210effc7992a7d",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Priorities-F",
+      "task": "BasicTreap06",
+      "model": "Sol",
+      "start": "Applications/logs/BasicTreap06-start",
+      "dispatch_seconds": 216.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "4b56ab2b5cd825f303569bfbc0aa840c7b367b4fd81c77f5d5bb586c2f790427",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "5e3b9c6718a9e6303b200fb12253cf7cd6e0249b5da61e2acada3144550794cb",
+        "finished": "9922e71071400cbea8dbfc9226cc7315b89741749fba675cf7c1b3b005a70230",
+        "output": "0abd73ac42b54eb0577c2994aba7179c66b1c4a7ed8bfc590ede7e22807c383d",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Periodic-A",
+      "task": "BasicPeriodic01",
+      "model": "Sol",
+      "start": "Applications/logs/BasicPeriodic01-start",
+      "dispatch_seconds": 188.0,
+      "lean_seconds": 1.0,
+      "exit": 1,
+      "files": {
+        "first.lean.txt": "bf7eb7d7d72a9899319e6242b562bdd027aaa5b83c92479adcd2bcf3560a5461",
+        "status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "submitted": "dbcf02ae108eeb33b432ce1961fd730dca0981cf39acd9ba83fd12fbdb926b89",
+        "finished": "bff0ede8c6e878fa0151c9b0a58f4095a8177fa5f7888995e8e8cc3ba006e7f3",
+        "output": "4f7a91f43326707e4b39ee5d64e9511cd36a40cb0610342cf9133d5a7e954965",
+        "source-status": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "group": "Applications",
+      "round": "Centers-E",
+      "task": "BasicCenters05",
+      "model": "Sol",
+      "start": "Applications/logs/BasicCenters05-start",
+      "dispatch_seconds": 124.0,
+      "lean_seconds": 8.0,
+      "exit": 0,
+      "files": {
+        "first.lean.txt": "e1b673067081fe465dc882d8bff17d6b7c18a82c3915c83c56fc69e6b31bec46",
+        "status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "submitted": "757f55bf8648e551ffadfe5928b0286485f87d67bb73147f75d75961352b78f3",
+        "finished": "3cd45af4b9d70e37487a6c4e7ee6d8d52c736597a918c2c90f0784d9fd48d730",
+        "output": "a3536f72b4e43950c970c64298e77d13fcf51153179a7d080c013c531f9128d1",
+        "source-status": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    }
+  ]
+}

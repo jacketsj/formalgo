@@ -1,0 +1,111 @@
+Source.lean:197:6: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  j ≥ 0
+  i ≥ 0
+  i - j ≥ 0
+  h ≥ 0
+  h - i ≥ 1
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e - f ≥ 0
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  c - e ≥ 0
+  c - g ≤ 0
+where
+ c := ↑(BinaryTree.height s)
+ d := ↑(BinaryTree.height a.1)
+ e := ↑(BinaryTree.height a.2)
+ f := ↑(BinaryTree.height b.2)
+ g := ↑(BinaryTree.numNodes s)
+ h := ↑k
+ i := ↑x.1
+ j := ↑y.1
+Source.lean:205:4: error: 'change' tactic failed, pattern
+  Model L R z (removeKey S k) ∧
+    () = () ∧
+      BinaryTree.height s + (BinaryTree.height a.2 + (BinaryTree.height a.1 + BinaryTree.height b.2 + 0)) ≤ size s
+is not definitionally equal to target
+  Model L R (join.eval ((cut.eval (k, s)).1, (cut.eval (k + 1, (cut.eval (k, s)).2)).2)) (update (S, k, none)).1 ∧
+    True ∧
+      cut.rank (k, s) +
+          (cut.rank (k + 1, (cut.eval (k, s)).2) +
+            (join.rank ((cut.eval (k, s)).1, (cut.eval (k + 1, (cut.eval (k, s)).2)).2) + 0)) ≤
+        size s
+Source.lean:234:8: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  m ≥ 0
+  l ≥ 0
+  l - m ≥ 0
+  j ≥ 0
+  j - l ≥ 1
+  i ≥ 0
+  h ≥ 0
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e - f ≥ 0
+  d ≥ 0
+  d + h - i ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  c - e ≥ 0
+  c - g ≤ 0
+where
+ c := ↑(BinaryTree.height s)
+ d := ↑(BinaryTree.height a.1)
+ e := ↑(BinaryTree.height a.2)
+ f := ↑(BinaryTree.height b.2)
+ g := ↑(BinaryTree.numNodes s)
+ h := ↑(BinaryTree.height (one (k, v)))
+ i := ↑(BinaryTree.height u)
+ j := ↑k
+ l := ↑x.1
+ m := ↑y.1
+Source.lean:236:8: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  l ≥ 0
+  j ≥ 0
+  j - l ≥ 0
+  i ≥ 0
+  h ≥ 0
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e - f ≥ 0
+  d ≥ 0
+  d + h - i ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  c - e ≥ 0
+  c - g ≤ 0
+where
+ c := ↑(BinaryTree.height s)
+ d := ↑(BinaryTree.height a.1)
+ e := ↑(BinaryTree.height a.2)
+ f := ↑(BinaryTree.height b.2)
+ g := ↑(BinaryTree.numNodes s)
+ h := ↑(BinaryTree.height (one (k, v)))
+ i := ↑(BinaryTree.height u)
+ j := ↑k
+ l := ↑y.1
+Source.lean:244:4: error: 'change' tactic failed, pattern
+  Model L R z (insert (k, v) (removeKey S k)) ∧
+    () = () ∧
+      BinaryTree.height s +
+          (BinaryTree.height a.2 +
+            (BinaryTree.height a.1 + BinaryTree.height (one (k, v)) +
+              (BinaryTree.height u + BinaryTree.height b.2 + 0))) ≤
+        size s
+is not definitionally equal to target
+  Model L R (join.eval (join.eval ((cut.eval (k, s)).1, one (k, v)), (cut.eval (k + 1, (cut.eval (k, s)).2)).2))
+      (update (S, k, some v)).1 ∧
+    True ∧
+      cut.rank (k, s) +
+          (cut.rank (k + 1, (cut.eval (k, s)).2) +
+            (join.rank ((cut.eval (k, s)).1, one (k, v)) +
+              (join.rank (join.eval ((cut.eval (k, s)).1, one (k, v)), (cut.eval (k + 1, (cut.eval (k, s)).2)).2) +
+                0))) ≤
+        size s

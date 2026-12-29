@@ -1,0 +1,7 @@
+Engine.Library.IndexReach.Network.advance_length	theorem	3536890735	-
+Engine.Library.IndexReach.Network.explore_length	theorem	1727230972	-
+Engine.Library.IndexReach.Network.guarded	def	179233577	3416591357
+Engine.Library.IndexReach.Network.guarded.congr_simp	theorem	3003956738	-
+Engine.Library.IndexReach.Network.guardedPlan	def	1940085885	2182264935
+Engine.Library.IndexReach.Network.guardedPlan_cost	theorem	3254162217	-
+Engine.Library.IndexReach.Network.guarded_eq	theorem	223853488	-

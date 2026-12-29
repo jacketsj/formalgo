@@ -1,0 +1,107 @@
+import Engine.BasicChance
+open Engine Engine.Independent Engine.Independent.Law
+open scoped BigOperators
+
+structure CoverInput where
+  n : Nat
+  weights : List Nat
+  samples : List (Nat × Nat)
+
+def entry (a : CoverInput) (s : Nat × Nat) (w : Nat) : Nat :=
+  if s.2 < Rectangle.read a.n a.weights s.1 w then 1 else 0
+
+def result (a : CoverInput) : List Nat :=
+  Rectangle.rows a.n a.samples (entry a)
+
+def good (a : CoverInput) (out : List Nat) : Prop :=
+  Rectangle.Maps a.n a.samples (entry a) out
+
+def time (a : CoverInput) : Nat :=
+  a.samples.length * a.n + a.samples.length + 1
+
+theorem ok (a : CoverInput) : good a (result a) :=
+  Rectangle.maps_rows _ _ _
+
+def drawData {n D : Nat} (z : Fin n × Fin D) : Nat × Nat :=
+  (z.1.val, z.2.val)
+
+def covered {n D : Nat} [NeZero n] [NeZero D]
+    (x : List Nat) (dist : Fin n → Fin n → Nat) (R r K l : Nat)
+    (xs : List (Fin n × Fin D)) : Prop :=
+  let out := result ⟨n, x, xs.map drawData⟩
+  (∀ i < xs.length, ∀ w : Fin n,
+    Rectangle.read n out i w.val = 1 →
+      dist ((xs[i]?).getD (0, 0)).1 w ≤ R) ∧
+  (∀ v : Fin n, ∃ i < xs.length, ∀ w : Fin n,
+    dist v w ≤ r → Rectangle.read n out i w.val = 1) ∧
+  (∀ v : Fin n,
+    ((Finset.range xs.length).filter
+      (fun i => Rectangle.read n out i v.val = 1)).card < 2 * (K*l) + l)
+
+theorem probability_cover {n D : Nat} [NeZero n] [NeZero D]
+    (x : List Nat) (y : Fin n → Fin n → Nat)
+    (dist : Fin n → Fin n → Nat) (R r K l : Nat)
+    (hx : ∀ c v : Fin n, Rectangle.matrix n n x c v ≤ D)
+    (hxSum : ∀ v : Fin n, (∑ c, Rectangle.matrix n n x c v) ≤ K*D)
+    (hxRad : ∀ c v : Fin n, 0 < Rectangle.matrix n n x c v → dist c v ≤ R)
+    (hy : ∀ c v, y c v ≤ D)
+    (hySum : ∀ v, D ≤ ∑ c, y c v)
+    (hyx : ∀ c v w, dist v w ≤ r → y c v ≤ Rectangle.matrix n n x c w) :
+    let d := (uniform (Fin n)).product (uniform (Fin D))
+    1 - ((n : ℚ) * (1 / 2^l + 1 / 2^l)) ≤
+      d.probability (n*l) (covered (D := D) x dist R r K l) := by
+  intro d
+  have hcover : d.Likely (n*l) ((n : ℚ) * (1 / 2^l))
+      (fun xs => ∀ v : Fin n,
+        0 < hits (fun z : Fin n × Fin D => z.2.val < y z.1 v) xs) := by
+    exact Likely.allFin (fun v =>
+      d.likely_hit (fun z => z.2.val < y z.1 v) l
+        (le_uniform_interval_rate (fun c => y c v) (fun c => hy c v) (hySum v)))
+  have hfew : d.Likely (n*l) ((n : ℚ) * (1 / 2^l))
+      (fun xs => ∀ v : Fin n,
+        hits (fun z : Fin n × Fin D => z.2.val < Rectangle.matrix n n x z.1 v) xs
+          < 2*(K*l)+l) := by
+    exact Likely.allFin (fun v =>
+      d.likely_few (fun z => z.2.val < Rectangle.matrix n n x z.1 v) l
+        (uniform_interval_rate_le (fun c => Rectangle.matrix n n x c v)
+          (fun c => hx c v) (hxSum v) l))
+  have hsuccess : d.Likely (n*l)
+      ((n : ℚ) * (1 / 2^l) + (n : ℚ) * (1 / 2^l))
+      (covered (D := D) x dist R r K l) := by
+    apply (hcover.both hfew).mono
+    intro xs size h
+    let a : Fin n × Fin D := (0, 0)
+    have agree : ∀ i < xs.length, ∀ v : Fin n,
+        Rectangle.read n (result ⟨n, x, xs.map drawData⟩) i v.val = 1 ↔
+          ((xs[i]?).getD a).2.val < Rectangle.matrix n n x ((xs[i]?).getD a).1 v := by
+      intro i hi v
+      change Rectangle.read n
+        (Rectangle.rows n (xs.map drawData) (entry ⟨n, x, xs.map drawData⟩))
+        i v.val = 1 ↔ _
+      rw [Rectangle.read_rows_map drawData (entry ⟨n, x, xs.map drawData⟩) a hi v.isLt]
+      simp [entry, drawData, Rectangle.matrix]
+    dsimp only [covered]
+    refine ⟨?_, ?_, ?_⟩
+    · intro i hi w hw
+      have ht := (agree i hi w).mp hw
+      have hp : 0 < Rectangle.matrix n n x ((xs[i]?).getD a).1 w := by
+        omega
+      exact hxRad _ _ hp
+    · intro v
+      obtain ⟨i, hi, ht⟩ :=
+        (hits_pos_iff (fun z : Fin n × Fin D => z.2.val < y z.1 v) xs a).mp (h.1 v)
+      refine ⟨i, hi, ?_⟩
+      intro w hw
+      exact (agree i hi w).mpr (lt_of_lt_of_le ht (hyx _ v w hw))
+    · intro v
+      have hc := hits_eq_card_of_iff
+        (fun z : Fin n × Fin D => z.2.val < Rectangle.matrix n n x z.1 v)
+        (xs := xs)
+        (Q := fun i => Rectangle.read n (result ⟨n, x, xs.map drawData⟩) i v.val = 1)
+        a (fun i hi => agree i hi v)
+      rw [← hc]
+      exact h.2 v
+  rw [mul_add]
+  exact hsuccess.probability
+
+-- build_all verified within time for result from ok

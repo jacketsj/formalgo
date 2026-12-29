@@ -1,0 +1,121 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic
+
+namespace Weights
+
+open scoped BigOperators
+
+variable {m n : ℕ}
+
+def weight (A : Fin m → Fin n → ℝ) (η : ℝ) (pick : ℕ → Fin n) :
+    ℕ → Fin m → ℝ
+  | 0, _ => 1
+  | t+1, i => weight A η pick t i * (1 + η * A i (pick t))
+
+def load (A : Fin m → Fin n → ℝ) (pick : ℕ → Fin n) : ℕ → Fin m → ℝ
+  | 0, _ => 0
+  | t+1, i => load A pick t i + A i (pick t)
+
+def score (A : Fin m → Fin n → ℝ) (w : Fin m → ℝ) (j : Fin n) : ℝ :=
+  ∑ i, w i * A i j
+
+theorem score_le (A : Fin m → Fin n → ℝ) (w : Fin m → ℝ) (p : Fin n → ℝ)
+    (ρ : ℝ) (j : Fin n) (hw : ∀ i, 0 ≤ w i)
+    (hp : ∀ k, 0 ≤ p k) (hp₁ : ∑ k, p k = 1)
+    (hload : ∀ i, ∑ k, p k * A i k ≤ ρ)
+    (hpick : ∀ k, score A w j ≤ score A w k) :
+    score A w j ≤ ρ * ∑ i, w i := by
+  calc
+    score A w j = ∑ k, p k * score A w j := by
+      rw [← Finset.sum_mul, hp₁, one_mul]
+    _ ≤ ∑ k, p k * score A w k :=
+      Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (hpick k) (hp k)
+    _ = ∑ i, w i * (∑ k, p k * A i k) := by
+      unfold score
+      simp only [Finset.mul_sum]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => by ring
+    _ ≤ ρ * ∑ i, w i := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun i _ => by
+        rw [mul_comm ρ]
+        exact mul_le_mul_of_nonneg_left (hload i) (hw i)
+
+theorem log_growth {η a : ℝ} (he : 0 ≤ η) (ha : 0 ≤ a) (ha₁ : a ≤ 1) :
+    η / (1 + η) * a ≤ Real.log (1 + η * a) := by
+  have hx : 0 < 1 + η * a := by positivity
+  have he₁ : 0 < 1 + η := by positivity
+  have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hx)
+  rw [Real.log_inv] at h
+  calc
+    η / (1 + η) * a = (η * a) / (1 + η) := by ring
+    _ ≤ (η * a) / (1 + η * a) := by
+      apply div_le_div_of_nonneg_left (mul_nonneg he ha) hx
+      linarith [mul_le_mul_of_nonneg_left ha₁ he]
+    _ = 1 - (1 + η * a)⁻¹ := by field_simp; ring
+    _ ≤ _ := by linarith
+
+/-- A finite run of multiplicative weights with minimum-score column choices.
+The comparison column distribution may be any distribution with row loads at most ρ. -/
+theorem convergence (A : Fin m → Fin n → ℝ) (η ρ : ℝ) (pick : ℕ → Fin n)
+    (p : Fin n → ℝ) (T : ℕ) (hm : 0 < m)
+    (he : 0 ≤ η) (hρ : 0 ≤ ρ) (hA : ∀ i j, 0 ≤ A i j ∧ A i j ≤ 1)
+    (hp : ∀ j, 0 ≤ p j) (hp₁ : ∑ j, p j = 1)
+    (hload : ∀ i, ∑ j, p j * A i j ≤ ρ)
+    (hmin : ∀ t < T, ∀ j, score A (weight A η pick t) (pick t) ≤
+      score A (weight A η pick t) j) :
+    (∑ i, weight A η pick T i) ≤ (m : ℝ) * (1 + η * ρ)^T ∧
+    ∀ i, η / (1 + η) * load A pick T i ≤ Real.log m + η * ρ * T := by
+  let w := weight A η pick
+  have pos : ∀ t i, 0 < w t i := by
+    intro t i
+    induction t with
+    | zero => exact one_pos
+    | succ t ih =>
+      change 0 < w t i * (1 + η * A i (pick t))
+      exact mul_pos ih (by have := (hA i (pick t)).1; positivity)
+  have upper : ∀ t ≤ T, (∑ i, w t i) ≤ (m : ℝ) * (1 + η * ρ)^t := by
+    intro t ht
+    induction t with
+    | zero => simp [w, weight]
+    | succ t ih =>
+      have h := score_le A (w t) p ρ (pick t) (fun i => (pos t i).le)
+        hp hp₁ hload (hmin t (by omega))
+      calc
+        (∑ i, w (t+1) i) = (∑ i, w t i) + η * score A (w t) (pick t) := by
+          change (∑ i, w t i * (1 + η * A i (pick t))) = _
+          unfold score
+          rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+          exact Finset.sum_congr rfl fun i _ => by ring
+        _ ≤ (∑ i, w t i) * (1 + η * ρ) := by
+          nlinarith [mul_le_mul_of_nonneg_left h he]
+        _ ≤ _ := by
+          rw [pow_succ, ← mul_assoc]
+          exact mul_le_mul_of_nonneg_right (ih (by omega)) (by positivity)
+  have lower : ∀ t i, η / (1 + η) * load A pick t i ≤ Real.log (w t i) := by
+    intro t i
+    induction t with
+    | zero => simp [load, w, weight]
+    | succ t ih =>
+      change _ * (load A pick t i + A i (pick t)) ≤
+        Real.log (w t i * (1 + η * A i (pick t)))
+      have ha := hA i (pick t)
+      have hf : 0 < 1 + η * A i (pick t) := by have := ha.1; positivity
+      rw [Real.log_mul (pos t i).ne' hf.ne', mul_add]
+      exact add_le_add ih (log_growth he ha.1 ha.2)
+  refine ⟨upper T le_rfl, ?_⟩
+  intro i
+  have hrow : w T i ≤ ∑ k, w T k :=
+    Finset.single_le_sum (f := w T) (fun k _ => (pos T k).le) (Finset.mem_univ i)
+  have hmℝ : 0 < (m : ℝ) := by exact_mod_cast hm
+  have hf : 0 < 1 + η * ρ := by positivity
+  have hlog := (Real.log_le_log_iff (pos T i) (mul_pos hmℝ (pow_pos hf T))).2
+    (hrow.trans (upper T le_rfl))
+  rw [Real.log_mul hmℝ.ne' (pow_pos hf T).ne', Real.log_pow] at hlog
+  have hstep : Real.log (1 + η * ρ) ≤ η * ρ := by
+    linarith [Real.log_le_sub_one_of_pos hf]
+  have hT : 0 ≤ (T : ℝ) := by positivity
+  nlinarith [lower T i, mul_le_mul_of_nonneg_left hstep hT]
+
+end Weights

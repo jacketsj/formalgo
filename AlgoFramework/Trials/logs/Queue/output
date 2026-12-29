@@ -1,0 +1,38 @@
+/home/jacketsj/proj/formalgo-setup/Trials/Queue.lean:31:11: error: unsolved goals
+case push
+f r : List ℕ
+x : ℕ
+⊢ 1 + (r.length + 1) ≤ 2 + r.length
+/home/jacketsj/proj/formalgo-setup/Trials/Queue.lean:41:55: error: Function expected at
+  List.length_reverse
+but this term has type
+  (List.reverse ?m.149).length = List.length ?m.149
+
+Note: Expected a function because this term is being applied to the argument
+  r
+/home/jacketsj/proj/formalgo-setup/Trials/Queue.lean:44:66: error: Function expected at
+  List.length_reverse
+but this term has type
+  (List.reverse ?m.184).length = List.length ?m.184
+
+Note: Expected a function because this term is being applied to the argument
+  r
+/home/jacketsj/proj/formalgo-setup/Trials/Queue.lean:43:17: error: unsolved goals
+case pop.nil.cons
+r : List ℕ
+x : ℕ
+f : List ℕ
+hr : r.reverse = x :: f
+hl : r.length = f.length + 1
+⊢ r.length + 1 ≤ 2 + r.length
+/home/jacketsj/proj/formalgo-setup/Trials/Queue.lean:52:2: error: Type mismatch: After simplification, term
+  h
+ has type
+  (Job.batch impl ([], []) ops).result.fst = (Job.batch model [] ops).result.fst ∧
+    rep (Job.batch impl ([], []) ops).result.snd (Job.batch model [] ops).result.snd ∧
+      (Job.batch impl ([], []) ops).work + (Job.batch impl ([], []) ops).result.snd.snd.length ≤
+        (Job.batch model [] ops).work
+but is expected to have type
+  (Job.batch impl ([], []) ops).result.fst = (Job.batch model [] ops).result.fst ∧
+    rep (Job.batch impl ([], []) ops).result.snd (Job.batch model [] ops).result.snd ∧
+      (Job.batch impl ([], []) ops).work ≤ (Job.batch model [] ops).work

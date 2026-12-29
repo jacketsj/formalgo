@@ -1,0 +1,287 @@
+import Engine.Basic
+open Engine
+open Engine.Tree
+
+abbrev Label := Nat × Nat
+abbrev T := BinaryTree Label
+
+def L (a b : Label) : Prop := b.1 < a.1 ∧ a.2 ≤ b.2
+def R (a b : Label) : Prop := a.1 < b.1 ∧ a.2 ≤ b.2
+def Key (a b : Label) : Prop := a.1 < b.1
+
+abbrev splitQ : Recursive (Nat × T) (T × T) where
+  step x :=
+    match x.2 with
+    | .nil => .done (.nil, .nil)
+    | .node a l r =>
+      if a.1 < x.1 then
+        .recur (x.1, r) fun y => (.node a l y.1, y.2)
+      else
+        .recur (x.1, l) fun y => (y.1, .node a y.2 r)
+  rank x := x.2.height
+  decrease x := by
+    rcases x with ⟨k,t⟩
+    cases t with
+    | nil => simp
+    | node a l r =>
+      by_cases h : a.1 < k <;> simp [h, BinaryTree.height] <;> omega
+
+def SplitPost (k : Nat) (s : T) (out : T × T) : Prop :=
+  Selection L R (fun a => a.1 < k) s out.1 ∧
+  Selection L R (fun a => k ≤ a.1) s out.2
+
+theorem splitCorrect : splitQ.Correct₂ (fun _ s => Valid L R s) SplitPost := by
+  apply Recursive.verify₂
+  intro k s hs
+  cases s with
+  | nil =>
+    simp [splitQ]
+    exact ⟨Selection.nil L R _, Selection.nil L R _⟩
+  | node a l r =>
+    by_cases h : a.1 < k
+    · simp [splitQ, h]
+      refine ⟨hs.right, ?_⟩
+      intro y hy
+      obtain ⟨hp,hq⟩ := hy
+      refine ⟨hp.keep_left hs h ?_, hq.omit_left ?_ ?_⟩
+      · exact hs.all_left.mono fun b hb => by
+          have := hb.1
+          omega
+      · omega
+      · exact hs.all_left.mono fun b hb => by
+          have := hb.1
+          omega
+    · simp [splitQ, h]
+      refine ⟨hs.left, ?_⟩
+      intro y hy
+      obtain ⟨hp,hq⟩ := hy
+      refine ⟨hp.omit_right h ?_, hq.keep_right hs (by omega) ?_⟩
+      · exact hs.all_right.mono fun b hb => by
+          have := hb.1
+          omega
+      · exact hs.all_right.mono fun b hb => by
+          have := hb.1
+          omega
+
+abbrev mergeQ : Recursive (T × T) T where
+  step x :=
+    match x.1, x.2 with
+    | .nil, t => .done t
+    | s, .nil => .done s
+    | .node a l r, .node b u v =>
+      if a.2 ≤ b.2 then
+        .recur (r,x.2) fun y => .node a l y
+      else
+        .recur (x.1,u) fun y => .node b y v
+  rank x := x.1.height + x.2.height
+  decrease x := by
+    rcases x with ⟨s,t⟩
+    cases s with
+    | nil => simp
+    | node a l r =>
+      cases t with
+      | nil => simp
+      | node b u v =>
+        by_cases h : a.2 ≤ b.2 <;> simp [h, BinaryTree.height] <;> omega
+
+theorem priority_all (a : Label) (l r : T)
+    (h : Valid L R (.node a l r)) :
+    All (fun b => a.2 ≤ b.2) (.node a l r) := by
+  intro b hb
+  have hl : All (fun b => a.2 ≤ b.2) l :=
+    h.all_left.mono fun _ h => h.2
+  have hr : All (fun b => a.2 ≤ b.2) r :=
+    h.all_right.mono fun _ h => h.2
+  simp at hb
+  grind [All]
+
+def MergePre (s t : T) : Prop :=
+  Valid L R s ∧ Valid L R t ∧ Across Key s t
+
+theorem mergeCorrect : mergeQ.Correct₂ MergePre (UnionModel L R) := by
+  apply Recursive.verify₂
+  intro s t h
+  obtain ⟨hs,ht,hk⟩ := h
+  cases s with
+  | nil =>
+    simp [mergeQ]
+    exact UnionModel.nil_left ht
+  | node a l r =>
+    cases t with
+    | nil =>
+      simp [mergeQ]
+      exact UnionModel.nil_right hs
+    | node b u v =>
+      by_cases h : a.2 ≤ b.2
+      · simp [mergeQ, h]
+        refine ⟨⟨hs.right,ht,hk.left_right⟩, ?_⟩
+        intro y hy
+        apply hy.node_left hs
+        intro c hc
+        have hk' := hk.root_left c hc
+        have hp := priority_all b u v ht c hc
+        exact ⟨hk', Nat.le_trans h hp⟩
+      · simp [mergeQ, h]
+        refine ⟨⟨hs,ht.left,hk.right_left⟩, ?_⟩
+        intro y hy
+        apply hy.node_right ht
+        intro c hc
+        have hk' := hk.root_right c hc
+        have hp := priority_all a l r hs c hc
+        exact ⟨hk', by omega⟩
+
+theorem split_charge (k : Nat) (s : T) :
+    (splitQ.call (k,s)).cost = s.height := by
+  simp [splitQ]
+
+theorem merge_charge (s t : T) :
+    (mergeQ.call (s,t)).cost = s.height + t.height := by
+  simp [mergeQ]
+
+abbrev Request := Nat × Nat × Nat
+
+def leaf (a : Label) : T := .node a .nil .nil
+
+def start : T := .nil
+
+def op (i : Request) (s : T) : Charged (T × Unit) := do
+  let a ← splitQ.call (i.2.1,s)
+  let b ← splitQ.call (i.2.1+1,a.2)
+  if i.1 = 0 then
+    let z ← mergeQ.call (a.1,b.2)
+    pure (z,())
+  else
+    let y ← mergeQ.call (a.1,leaf i.2)
+    let z ← mergeQ.call (y,b.2)
+    pure (z,())
+
+def upd (x : Set Label × Request) : Set Label × Unit :=
+  if x.2.1 = 0 then
+    ({a ∈ x.1 | a.1 ≠ x.2.2.1}, ())
+  else
+    (insert x.2.2 {a ∈ x.1 | a.1 ≠ x.2.2.1}, ())
+
+def spec := Protocol.action (∅ : Set Label) upd
+
+def size (s : T) : Nat := 5 * s.numNodes + 2
+
+theorem op_charge_delete (i : Request) (s : T) (hi : i.1 = 0) :
+    let a := splitQ.eval (i.2.1,s)
+    let b := splitQ.eval (i.2.1+1,a.2)
+    (op i s).cost = s.height + a.2.height + (a.1.height + b.2.height) := by
+  simp [op, hi, Charged.bind_cost, Charged.bind_value, split_charge,
+    merge_charge, Nat.add_assoc]
+
+theorem op_charge_insert (i : Request) (s : T) (hi : i.1 ≠ 0) :
+    let a := splitQ.eval (i.2.1,s)
+    let b := splitQ.eval (i.2.1+1,a.2)
+    let y := mergeQ.eval (a.1,leaf i.2)
+    (op i s).cost =
+      s.height + a.2.height +
+      (a.1.height + (leaf i.2).height) + (y.height + b.2.height) := by
+  simp [op, hi, Charged.bind_cost, Charged.bind_value, split_charge,
+    merge_charge, Nat.add_assoc]
+
+theorem opCorrect (i : Request) (s : T) (m : Set Label)
+    (hs : Model L R s m) :
+    (op i s).Within (fun out => Model L R out.1 (upd (m,i)).1) (size s) := by
+  unfold op
+  apply (splitCorrect.within hs.valid).bind
+  intro a ha
+  apply (splitCorrect.within ha.2.model.valid).bind
+  intro b hb
+  have hleft : a.1.height ≤ s.height := ha.1.height
+  have hmid : a.2.height ≤ s.height := ha.2.height
+  have hright : b.2.height ≤ a.2.height := hb.2.height
+  have hsize := BinaryTree.height_le_numNodes s
+  have hcross : Across Key a.1 b.2 :=
+    ha.1.all.combineAcross hb.2.all fun x y hx hy => by
+      unfold Key
+      omega
+  by_cases hi : i.1 = 0
+  · simp only [hi, if_true]
+    have hm : MergePre a.1 b.2 :=
+      ⟨ha.1.model.valid, hb.2.model.valid, hcross⟩
+    apply (mergeCorrect.within hm).bind
+    intro z hz
+    rw [Charged.within_pure]
+    constructor
+    · refine ⟨hz.model.valid, ?_⟩
+      ext x
+      rw [hz.model.eq]
+      simp only [upd, hi, if_true, Set.mem_union, Set.mem_sep_iff]
+      rw [ha.1.mem, hb.2.mem, ha.2.mem, hs.eq]
+      omega
+    · simp [splitQ, mergeQ, size]
+      omega
+  · simp only [hi, if_false]
+    have hv : Valid L R (leaf i.2) := (Model.one L R i.2).valid
+    have hc : Across Key a.1 (leaf i.2) := by
+      intro x hx y hy
+      have hk := ha.1.all x hx
+      have he : y = i.2 := by simpa [leaf] using hy
+      subst y
+      exact hk
+    have hd : Across Key (leaf i.2) b.2 := by
+      intro x hx y hy
+      have he : x = i.2 := by simpa [leaf] using hx
+      subst x
+      have hk := hb.2.all y hy
+      unfold Key
+      omega
+    have hm : MergePre a.1 (leaf i.2) := ⟨ha.1.model.valid,hv,hc⟩
+    apply (mergeCorrect.within hm).bind
+    intro y hy
+    have hyh := hy.height
+    have hnext : MergePre y b.2 :=
+      ⟨hy.model.valid,hb.2.model.valid,hy.across_left hcross hd⟩
+    apply (mergeCorrect.within hnext).bind
+    intro z hz
+    rw [Charged.within_pure]
+    constructor
+    · refine ⟨hz.model.valid, ?_⟩
+      ext x
+      rw [hz.model.eq]
+      simp only [Set.mem_union]
+      rw [hy.model.eq]
+      simp only [Set.mem_union, upd, hi, if_false, Set.mem_insert_iff,
+        Set.mem_sep_iff]
+      rw [ha.1.mem, hb.2.mem, ha.2.mem, hs.eq]
+      simp [leaf]
+      by_cases hx : x = i.2
+      · simp [hx]
+      · simp [hx]
+        omega
+    · simp [leaf, BinaryTree.height] at hyh
+      simp [splitQ, mergeQ, size, leaf, BinaryTree.height]
+      omega
+
+theorem separated : Tree.Separated L R := by
+  constructor
+  · intro x h
+    exact (Nat.lt_irrefl _) h.1
+  · intro x h
+    exact (Nat.lt_irrefl _) h.1
+  · intro x y h k
+    have := h.1
+    have := k.1
+    omega
+
+theorem adds : ∀ i S, ∃ x, (upd (S,i)).1 ⊆ insert x S := by
+  intro i S
+  refine ⟨i.2, ?_⟩
+  intro y hy
+  by_cases h : i.1 = 0
+  · simp [upd, h] at hy
+    simp [hy.1]
+  · simp [upd, h] at hy
+    simp
+    grind
+
+theorem ok : PricedSimulation start op spec (Model L R) size 5 := by
+  apply PricedSimulation.withinTransition
+  · exact Model.nil L R
+  · exact (separated.growth_one adds).affine 5 2
+  · exact opCorrect
+
+-- build_all verified from ok

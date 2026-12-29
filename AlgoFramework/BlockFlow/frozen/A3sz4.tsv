@@ -1,0 +1,6 @@
+BlockFlow.Ipm.Driver.actionLimit_logSquare	theorem	3087069383	-
+BlockFlow.Ipm.Driver.work_from_start	theorem	4003810855	-
+BlockFlow.Ipm.Driver.work_from_start_logSquare	theorem	3995743677	-
+BlockFlow.Ipm.Driver.work_of_inv	theorem	3817407656	-
+BlockFlow.Ipm.Driver.coreActionBudget	def	1894833980	2596770580
+BlockFlow.Ipm.Driver.total_core_budget	theorem	2456262075	-

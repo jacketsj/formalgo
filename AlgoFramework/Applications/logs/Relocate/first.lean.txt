@@ -1,0 +1,22 @@
+import Engine.AccessMap
+
+namespace Applications.Relocate
+
+open Engine.Access
+
+def impl : View.Request := fun n i x => do
+  let j ← View.read n i
+  let old ← View.read n j
+  if j < n then
+    View.write n j x
+    View.write n i old
+    View.read n j
+  else
+    pure 0
+
+derive_machine fast for View.spec impl
+
+example : outputs (fun n i x => (impl n i x).run) 3 (fun _ => 0)
+    [(0, 1), (0, 2), (1, 7)] = [1, 0, 7] := by decide
+
+end Applications.Relocate

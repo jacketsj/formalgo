@@ -1,0 +1,72 @@
+import Engine.Basic
+open Engine
+
+abbrev Input := List Nat × Nat
+abbrev State := List Nat × Nat × Nat
+abbrev Output := List Nat × Nat
+
+def start (x : Input) : State := (x.1, x.2, 0)
+abbrev active (s : State) : Prop := s.2.1 ≠ 0
+
+def move (s : State) : State :=
+  (s.1.set s.2.1 s.2.2, (s.1[s.2.1]?).getD 0, s.2.1)
+
+def finish (s : State) : Output := (s.1, s.2.2)
+
+def valid (x : Input) : Prop := ∃ nodes, Trail x.1 id 0 x.2 nodes
+
+def goal (x : Input) (y : Output) : Prop :=
+  ∀ nodes, Trail x.1 id 0 x.2 nodes →
+    Trail y.1 id 0 y.2 nodes.reverse ∧
+    ChangedOnly x.1 y.1 (indices nodes) ∧
+    ∀ q other, Trail x.1 id 0 q other →
+      Disjoint (indices nodes) (indices other) → Trail y.1 id 0 q other
+
+def work (x : Input) : Nat := x.1.length
+
+def inv (x : Input) (done rest : List Nat) (s : State) : Prop :=
+  Trail x.1 id 0 x.2 (done ++ rest) ∧
+  Trail s.1 id 0 s.2.1 rest ∧
+  Trail s.1 id 0 s.2.2 done.reverse ∧
+  ChangedOnly x.1 s.1 (indices (done ++ rest))
+
+theorem ok : (Kernel.recurrence start active (Kernel.act move) finish).RunsFor valid goal work := by
+  refine Kernel.traceFor inv ?_ ?_ ?_
+  · intro x hx
+    obtain ⟨nodes, h⟩ := hx
+    exact ⟨nodes, h.length_le, h, h, Trail.nil, ChangedOnly.refl _ _⟩
+  · intro x done a rest s hs
+    rcases s with ⟨ys, c, p⟩
+    rcases hs with ⟨horig, hcur, hback, hedit⟩
+    change Trail ys id 0 c (a :: rest) at hcur
+    change Trail ys id 0 p done.reverse at hback
+    change ChangedOnly x.1 ys (indices (done ++ a :: rest)) at hedit
+    have hc : c = a := hcur.head
+    subst c
+    have fresh : a ∉ done.reverse := by
+      have h : a ∉ done := horig.boundary
+      simpa using h
+    have ha : a ∈ indices (done ++ a :: rest) := by simp
+    refine ⟨hcur.active, ?_⟩
+    change Trail x.1 id 0 x.2 ((done ++ [a]) ++ rest) ∧
+      Trail (ys.set a p) id 0 ((ys[a]?).getD 0) rest ∧
+      Trail (ys.set a p) id 0 a (done ++ [a]).reverse ∧
+      ChangedOnly x.1 (ys.set a p) (indices ((done ++ [a]) ++ rest))
+    refine ⟨?_, hcur.tail.set hcur.fresh p, ?_, ?_⟩
+    · simpa [List.append_assoc] using horig
+    · simpa [List.reverse_append] using
+        hback.prepend p hcur.active hcur.inside fresh (rfl : id p = p)
+    · simpa [List.append_assoc] using hedit.set ha p
+  · intro x done s hs
+    rcases hs with ⟨h, ht, hb, he⟩
+    have hpath : Trail x.1 id 0 x.2 done := by simpa using h
+    have hedit : ChangedOnly x.1 s.1 (indices done) := by simpa using he
+    refine ⟨?_, ?_⟩
+    · intro hn
+      exact hn ht.empty
+    · intro nodes hn
+      have heq := hpath.unique hn
+      subst nodes
+      exact ⟨hb, hedit, fun q other hp hd => hp.preserve hedit hd⟩
+
+-- build_all verified from ok

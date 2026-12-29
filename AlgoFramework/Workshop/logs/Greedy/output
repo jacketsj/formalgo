@@ -1,0 +1,9 @@
+/home/jacketsj/proj/formalgo-setup/Workshop/Greedy.lean:38:4: error: Type mismatch: After simplification, term
+  h.left.right v hv
+ has type
+  @Optimal n g source
+    ((Engine.Selection.greedy (Paths.candidates g) Prod.snd (fun s p => settle s p.1 p.2) rank (initial source)).1.dist
+      v)
+    v
+but is expected to have type
+  @Optimal n g source ((result g source).1.dist v) v

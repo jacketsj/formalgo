@@ -1,0 +1,80 @@
+import Engine.Basic
+open Engine
+
+abbrev DInput := List (List (Nat × Nat)) × Nat
+abbrev DState := List (Option Nat)
+abbrev DItem := Nat × Nat
+
+def routes (i : DInput) : Routing Nat Nat (Nat × Nat) :=
+  { seeds := [(i.2, 0)]
+    rules := fun k => (i.1[k]?).getD []
+    fire := fun d e => (e.1, d + e.2) }
+
+def valid (i : DInput) : Prop :=
+  (routes i).Preserves (fun k => k < i.1.length)
+
+def goal (i : DInput) (s : DState) : Prop :=
+  s.length = i.1.length ∧
+  Optimum (routes i).Derives (· ≤ ·) (PartialMap.cells s)
+
+def key (a : DItem) : Nat := a.2
+
+def start (i : DInput) : Charged (DState × List DItem) :=
+  .pay i.1.length (List.replicate i.1.length none, (routes i).seeds)
+
+def step (i : DInput) (s : DState) (a : DItem) :
+    Charged (DState × List DItem) :=
+  if PartialMap.cells s a.1 = none then
+    .pay ((routes i).rules a.1).length
+      (s.set a.1 (some a.2), ((routes i).rules a.1).map ((routes i).fire a.2))
+  else .free (s, [])
+
+def finish (s : DState) : DState := s
+
+def inv (i : DInput) (s : DState) (q : List DItem) : Prop :=
+  s.length = i.1.length ∧ (routes i).Pending id (PartialMap.cells s) q
+
+def bank (i : DInput) (s : DState) : Nat :=
+  unspent i.1 List.length s
+
+def allowance (i : DInput) : Nat := i.1.flatten.length
+
+def work : DInput → Nat := schedule.estimate Nat.log2 start allowance
+
+theorem ok : (prioritize key start step finish).RunsFor valid goal work := by
+  refine schedule.fundedFor inv bank ?_ ?_ ?_ ?_
+  · intro i hi
+    change inv i (List.replicate i.1.length none) (routes i).seeds ∧
+      bank i (List.replicate i.1.length none) ≤ allowance i
+    constructor
+    · constructor
+      · simp
+      · exact Routing.Pending.blank (routes i) id i.1.length
+    · unfold bank allowance
+      simp only [unspent_rows_blank, le_refl]
+  · intro i s xs ys h perm
+    exact ⟨h.1, h.2.perm perm⟩
+  · intro i hi s a rest h low
+    by_cases fresh : PartialMap.cells s a.1 = none
+    · simp only [step, if_pos fresh]
+      have inside : a.1 < s.length := by
+        rw [h.1]
+        exact Routing.Preserves.key hi h.2.head
+      constructor
+      · constructor
+        · simpa using h.1
+        · exact h.2.write inside fresh low (by
+            intro e he
+            change a.2 ≤ a.2 + e.2
+            omega)
+      · apply Issued.map
+        exact unspent_row i.1 s a.1 a.2 inside fresh
+    · simp only [step, if_neg fresh, Charged.free, List.append_nil]
+      exact ⟨⟨h.1, h.2.discard fresh⟩, Issued.skip⟩
+  · intro i hi s h
+    exact ⟨h.1, h.2.minimum (by
+      intro a b e hab
+      change e.1 = e.1 ∧ a + e.2 ≤ b + e.2
+      exact ⟨rfl, Nat.add_le_add_right hab e.2⟩)⟩
+-- build_all verified within work from ok
+-- build_count usage for keyComparisons from ok

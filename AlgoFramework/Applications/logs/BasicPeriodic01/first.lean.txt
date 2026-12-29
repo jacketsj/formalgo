@@ -1,0 +1,228 @@
+import Engine.Basic
+open Engine
+
+-- I read the supplied excerpt of Young's paper on periodic sampling.
+
+abbrev PeriodicGroup := Nat × Nat
+abbrev PeriodicParam := Nat × List PeriodicGroup
+abbrev PeriodicBatch := List Nat × PeriodicParam
+
+def periodicSpan (a : PeriodicGroup) : Nat := a.1 + 1
+
+def periodicStamp (a : PeriodicGroup) : Nat := a.2
+
+def periodicAdjacent (a b : PeriodicGroup) : Prop :=
+  periodicSpan a + periodicSpan a ≤ periodicSpan b ∧
+    periodicStamp a < periodicStamp b + periodicSpan b
+
+def periodicDue (u : Nat) (a : PeriodicGroup) : Prop :=
+  periodicStamp a + periodicSpan a ≤ u
+
+def periodicReplace (u : Nat) (a : PeriodicGroup) : PeriodicGroup :=
+  (a.1, u)
+
+def periodicVisit (u r : Nat) (a : PeriodicGroup) :
+    PeriodicGroup × Nat × Bool :=
+  if a.2 + (a.1 + 1) ≤ u then
+    (periodicReplace u a, r + (u - periodicStamp a), true)
+  else
+    (a, r, false)
+
+def periodicStart (p : PeriodicParam) : Charged (List PeriodicGroup) :=
+  Charged.pay p.2.length p.2
+
+def periodicStep (xs : List PeriodicGroup) (u : Nat) :
+    Charged (List PeriodicGroup × Nat) :=
+  editPrefix (periodicVisit u) 0 xs
+
+def periodicInvariant (x : PeriodicBatch) (xs : List PeriodicGroup) : Prop :=
+  xs.IsChain periodicAdjacent ∧
+    (∀ a ∈ xs, periodicStamp a ≤ x.2.1)
+
+def periodicGood (x : PeriodicBatch) : Prop :=
+  (∀ u ∈ x.1, u ≤ x.2.1) ∧ periodicInvariant x x.2.2
+
+instance : Nonempty (Subtype periodicGood) :=
+  ⟨⟨([], (0, [])), by simp [periodicGood, periodicInvariant]⟩⟩
+
+def periodicSpec (p : PeriodicParam) :
+    Protocol Nat Nat (List PeriodicGroup) where
+  initial := p.2
+  step u xs o ys :=
+    (∃ front rest, xs = front ++ rest ∧
+      (∀ a ∈ front, periodicDue u a) ∧
+      (∀ a ∈ rest.head?, ¬ periodicDue u a) ∧
+      ys = front.map (periodicReplace u) ++ rest) ∧
+    ys.map periodicSpan = xs.map periodicSpan ∧
+    (ys.map periodicStamp).sum = (xs.map periodicStamp).sum + o ∧
+    ys.IsChain periodicAdjacent ∧
+    (∀ a ∈ ys, u < periodicStamp a + (periodicSpan a + periodicSpan a)) ∧
+    (∀ a ∈ ys, periodicStamp a ≤ p.1)
+
+theorem periodicPositive (a : PeriodicGroup) : 0 < periodicSpan a := by
+  unfold periodicSpan
+  omega
+
+theorem periodicBoundary (xs : List PeriodicGroup) (u : Nat) :
+    ∃ front rest, xs = front ++ rest ∧
+      (∀ a ∈ front, periodicDue u a) ∧
+      (∀ a ∈ rest.head?, ¬ periodicDue u a) ∧
+      (periodicStep xs u).value.1 = front.map (periodicReplace u) ++ rest ∧
+      (periodicStep xs u).cost =
+        front.length + (if rest.isEmpty then 0 else 1) := by
+  unfold periodicStep
+  refine editPrefix.boundary (periodicVisit u) (periodicDue u)
+    (periodicReplace u) ?_ ?_ 0 xs
+  · intro r a h
+    simp [periodicDue, periodicStamp, periodicSpan] at h
+    simp [periodicVisit, h]
+  · intro r a h
+    simp [periodicDue, periodicStamp, periodicSpan] at h
+    simp [periodicVisit, h]
+
+theorem periodicSpans (xs : List PeriodicGroup) (u : Nat) :
+    (periodicStep xs u).value.1.map periodicSpan = xs.map periodicSpan := by
+  unfold periodicStep
+  refine editPrefix.map_eq (periodicVisit u) periodicSpan ?_ 0 xs
+  intro r a
+  by_cases h : a.2 + (a.1 + 1) ≤ u <;>
+    simp [periodicVisit, h, periodicReplace, periodicSpan]
+
+theorem periodicBalance (xs : List PeriodicGroup) (u : Nat) :
+    ((periodicStep xs u).value.1.map periodicStamp).sum =
+      (xs.map periodicStamp).sum + (periodicStep xs u).value.2 := by
+  have payment : ∀ r a,
+      periodicStamp (periodicVisit u r a).1 + id r =
+        periodicStamp a + id (periodicVisit u r a).2.1 := by
+    intro r a
+    by_cases h : a.2 + (a.1 + 1) ≤ u
+    · simp [periodicVisit, h, periodicReplace, periodicStamp]
+      omega
+    · simp [periodicVisit, h]
+  simpa [periodicStep] using
+    editPrefix.balance (periodicVisit u) periodicStamp id payment 0 xs
+
+theorem periodicChain (xs : List PeriodicGroup) (u : Nat)
+    (before : xs.IsChain periodicAdjacent) :
+    (periodicStep xs u).value.1.IsChain periodicAdjacent := by
+  unfold periodicStep
+  refine editPrefix.isChain (periodicVisit u) ?_ 0 before
+  intro r a b hab
+  by_cases ha : a.2 + (a.1 + 1) ≤ u
+  · by_cases hb : b.2 + (b.1 + 1) ≤ u
+    · simp [periodicVisit, ha, hb, periodicReplace,
+        periodicAdjacent, periodicStamp, periodicSpan] at *
+      omega
+    · simp [periodicVisit, ha, hb, periodicReplace,
+        periodicAdjacent, periodicStamp, periodicSpan] at *
+      omega
+  · simpa [periodicVisit, ha] using hab
+
+theorem periodicHead (xs : List PeriodicGroup) (u : Nat) :
+    ∀ a ∈ (periodicStep xs u).value.1.head?,
+      u < periodicStamp a + periodicSpan a := by
+  intro a ha
+  unfold periodicStep at ha
+  rw [editPrefix.head] at ha
+  cases xs with
+  | nil => simp at ha
+  | cons b bs =>
+    simp at ha
+    subst a
+    by_cases h : b.2 + (b.1 + 1) ≤ u
+    · simp [periodicVisit, h, periodicReplace, periodicStamp, periodicSpan]
+    · simp [periodicVisit, h, periodicStamp, periodicSpan]
+      omega
+
+theorem periodicEvery (xs : List PeriodicGroup) (u : Nat)
+    (before : xs.IsChain periodicAdjacent) :
+    ∀ a ∈ (periodicStep xs u).value.1,
+      u < periodicStamp a + (periodicSpan a + periodicSpan a) := by
+  exact ChainBounds.overlap periodicStamp periodicSpan
+    (periodicChain xs u before) (periodicHead xs u)
+    (fun a _ => periodicPositive a)
+
+theorem periodicCap (xs : List PeriodicGroup) (u H : Nat)
+    (hu : u ≤ H) (before : ∀ a ∈ xs, periodicStamp a ≤ H) :
+    ∀ a ∈ (periodicStep xs u).value.1, periodicStamp a ≤ H := by
+  unfold periodicStep
+  refine editPrefix.maintain (periodicVisit u)
+    (fun a => periodicStamp a ≤ H) ?_ 0 before
+  intro r a ha
+  by_cases h : a.2 + (a.1 + 1) ≤ u
+  · simpa [periodicVisit, h, periodicReplace, periodicStamp] using hu
+  · simpa [periodicVisit, h] using ha
+
+def periodicMark (a : PeriodicGroup) : Nat :=
+  periodicStamp a / periodicSpan a
+
+def periodicPotential (xs : List PeriodicGroup) : Nat :=
+  (xs.map periodicMark).sum
+
+theorem periodicProgress (xs : List PeriodicGroup) (u : Nat) :
+    periodicPotential xs + (periodicStep xs u).cost ≤
+      periodicPotential (periodicStep xs u).value.1 + 1 := by
+  unfold periodicPotential periodicStep
+  refine editPrefix.cost_le_progress (periodicVisit u) periodicMark ?_ 0 xs
+  intro r a
+  by_cases h : a.2 + (a.1 + 1) ≤ u
+  · have move : periodicStamp a + periodicSpan a ≤ u := h
+    have gain := ChainBounds.div_progress (periodicPositive a) move
+    simpa [periodicVisit, h, periodicMark, periodicReplace,
+      periodicStamp, periodicSpan] using gain
+  · simp [periodicVisit, h]
+
+theorem periodicPotentialBound (xs : List PeriodicGroup) (H : Nat)
+    (chain : xs.IsChain periodicAdjacent)
+    (bound : ∀ a ∈ xs, periodicStamp a ≤ H) :
+    periodicPotential xs ≤ H + H := by
+  have doubling :
+      xs.IsChain (fun a b => periodicSpan a + periodicSpan a ≤ periodicSpan b) :=
+    chain.imp_of_mem_imp (fun a b ha hb hab => hab.1)
+  exact ChainBounds.sum_div_le periodicSpan periodicStamp H doubling
+    (fun a _ => periodicPositive a) bound
+
+def periodicAllowance (x : PeriodicBatch) : Nat :=
+  x.2.2.length + (x.2.1 + x.2.1)
+
+theorem periodicAllowanceLinear (x : PeriodicBatch) :
+    periodicAllowance x + x.1.length ≤
+      2 * (x.2.2.length + x.1.length + x.2.1 + 1) := by
+  unfold periodicAllowance
+  omega
+
+theorem ok : (service periodicStart periodicStep).batch.RunsFor periodicGood
+    (fun x ys => (periodicSpec x.2).accepts x.1 ys)
+    (fun x => periodicAllowance x + x.1.length) := by
+  refine service.progressFor (setup := periodicAllowance) 1 id
+    periodicInvariant periodicPotential ?_ ?_ ?_
+  · intro x s hx hs
+    change x.2.2.length + periodicPotential s ≤
+      x.2.2.length + (x.2.1 + x.2.1)
+    exact Nat.add_le_add_left
+      (periodicPotentialBound s x.2.1 hs.1 hs.2) _
+  · intro x hx
+    change periodicInvariant x x.2.2 ∧ x.2.2 = x.2.2
+    exact ⟨hx.2, rfl⟩
+  · intro x hx s i hs hi
+    have cap := periodicCap s i x.2.1 (hx.1 i hi) hs.2
+    have chain := periodicChain s i hs.1
+    obtain ⟨front, rest, split, due, stopped, result, cost⟩ :=
+      periodicBoundary s i
+    refine ⟨⟨chain, cap⟩, ?_, periodicProgress s i⟩
+    change
+      (∃ front rest, s = front ++ rest ∧
+        (∀ a ∈ front, periodicDue i a) ∧
+        (∀ a ∈ rest.head?, ¬ periodicDue i a) ∧
+        (periodicStep s i).value.1 = front.map (periodicReplace i) ++ rest) ∧
+      (periodicStep s i).value.1.map periodicSpan = s.map periodicSpan ∧
+      ((periodicStep s i).value.1.map periodicStamp).sum =
+        (s.map periodicStamp).sum + (periodicStep s i).value.2 ∧
+      (periodicStep s i).value.1.IsChain periodicAdjacent ∧
+      (∀ a ∈ (periodicStep s i).value.1,
+        i < periodicStamp a + (periodicSpan a + periodicSpan a)) ∧
+      (∀ a ∈ (periodicStep s i).value.1, periodicStamp a ≤ x.2.1)
+    exact ⟨⟨front, rest, split, due, stopped, result⟩,
+      periodicSpans s i, periodicBalance s i, chain,
+      periodicEvery s i hs.1, cap⟩
+-- build_all verified from ok

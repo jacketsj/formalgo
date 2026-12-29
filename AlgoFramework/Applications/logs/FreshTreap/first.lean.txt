@@ -1,0 +1,359 @@
+import Mathlib.Data.Nat.Basic
+import Mathlib.Tactic
+
+namespace FreshTreap
+
+/-- A binary treap with caller-supplied keys and priorities. Smaller priorities
+are nearer the root; equal priorities are allowed. -/
+inductive Treap where
+  | empty
+  | node (key priority : Nat) (left right : Treap)
+  deriving Repr
+
+def height : Treap → Nat
+  | .empty => 0
+  | .node _ _ l r => max (height l) (height r) + 1
+
+/-- Membership records both the key and its supplied priority. -/
+def Has : Treap → Nat → Nat → Prop
+  | .empty, _, _ => False
+  | .node k p l r, i q => (i = k ∧ q = p) ∨ Has l i q ∨ Has r i q
+
+def All (t : Treap) (P : Nat → Nat → Prop) : Prop :=
+  ∀ ⦃k p : Nat⦄, Has t k p → P k p
+
+/-- Strict binary search ordering and non-strict min-heap ordering. -/
+def Valid : Treap → Prop
+  | .empty => True
+  | .node k p l r =>
+      Valid l ∧ Valid r ∧
+      All l (fun i _ => i < k) ∧ All r (fun i _ => k < i) ∧
+      All l (fun _ q => p ≤ q) ∧ All r (fun _ q => p ≤ q)
+
+/-- Every key in the first tree is strictly smaller than every key in the second. -/
+def Ordered (a b : Treap) : Prop :=
+  ∀ ⦃i p j q : Nat⦄, Has a i p → Has b j q → i < j
+
+def Fresh (k : Nat) (t : Treap) : Prop :=
+  ∀ p, ¬ Has t k p
+
+def Selected (source result : Treap) (P : Nat → Prop) : Prop :=
+  ∀ k p, Has result k p ↔ Has source k p ∧ P k
+
+def Union (result a b : Treap) : Prop :=
+  ∀ k p, Has result k p ↔ Has a k p ∨ Has b k p
+
+private theorem all_selected {source result : Treap} {P : Nat → Prop}
+    {Q : Nat → Nat → Prop} (hs : Selected source result P)
+    (ha : All source Q) : All result Q := by
+  intro k p hm
+  exact ha ((hs k p).mp hm).1
+
+private theorem all_union {result a b : Treap} {P : Nat → Nat → Prop}
+    (hu : Union result a b) (ha : All a P) (hb : All b P) : All result P := by
+  intro k p hm
+  rcases (hu k p).mp hm with h | h
+  · exact ha h
+  · exact hb h
+
+private theorem all_node {k p : Nat} {l r : Treap} {P : Nat → Nat → Prop}
+    (h : P k p) (hl : All l P) (hr : All r P) : All (.node k p l r) P := by
+  intro i q hm
+  rcases hm with ⟨rfl, rfl⟩ | hm | hm
+  · exact h
+  · exact hl hm
+  · exact hr hm
+
+structure SplitResult where
+  below : Treap
+  above : Treap
+  comparisons : Nat
+
+/-- Split at a pivot, keeping keys equal to the pivot in the second tree.
+The counter records one key comparison at each visited node. -/
+def split (pivot : Nat) : Treap → SplitResult
+  | .empty => ⟨.empty, .empty, 0⟩
+  | .node k p l r =>
+      if k < pivot then
+        let s := split pivot r
+        ⟨.node k p l s.below, s.above, s.comparisons + 1⟩
+      else
+        let s := split pivot l
+        ⟨s.below, .node k p s.above r, s.comparisons + 1⟩
+
+theorem split_comparisons_le_height (pivot : Nat) (t : Treap) :
+    (split pivot t).comparisons ≤ height t := by
+  induction t with
+  | empty => simp [split, height]
+  | node k p l r ihl ihr =>
+    by_cases h : k < pivot
+    · simp only [split, if_pos h, height]
+      have hr := le_max_right (height l) (height r)
+      omega
+    · simp only [split, if_neg h, height]
+      have hl := le_max_left (height l) (height r)
+      omega
+
+structure IsSplit (t : Treap) (pivot : Nat) (s : SplitResult) : Prop where
+  belowValid : Valid s.below
+  aboveValid : Valid s.above
+  belowMembership : Selected t s.below (fun k => k < pivot)
+  aboveMembership : Selected t s.above (fun k => pivot ≤ k)
+  comparisonBound : s.comparisons ≤ height t
+
+theorem split_spec (pivot : Nat) (t : Treap) (hv : Valid t) :
+    IsSplit t pivot (split pivot t) := by
+  induction t with
+  | empty =>
+    refine ⟨trivial, trivial, ?_, ?_, split_comparisons_le_height pivot _⟩
+    all_goals
+      intro k p
+      simp [split, Has]
+  | node k p l r ihl ihr =>
+    obtain ⟨vl, vr, kl, kr, pl, pr⟩ := hv
+    have cost := split_comparisons_le_height pivot (.node k p l r)
+    by_cases h : k < pivot
+    · have sr := ihr vr
+      rw [split, if_pos h] at cost ⊢
+      refine ⟨⟨vl, sr.belowValid, kl, all_selected sr.belowMembership kr,
+        pl, all_selected sr.belowMembership pr⟩, sr.aboveValid, ?_, ?_, cost⟩
+      · intro i q
+        change ((i = k ∧ q = p) ∨ Has l i q ∨ Has (split pivot r).below i q) ↔
+          ((i = k ∧ q = p) ∨ Has l i q ∨ Has r i q) ∧ i < pivot
+        rw [sr.belowMembership i q]
+        have hk : i = k → i < pivot := by omega
+        have hl : Has l i q → i < pivot := fun hm => lt_trans (kl hm) h
+        tauto
+      · intro i q
+        change Has (split pivot r).above i q ↔
+          ((i = k ∧ q = p) ∨ Has l i q ∨ Has r i q) ∧ pivot ≤ i
+        rw [sr.aboveMembership i q]
+        have hk : i = k → ¬ pivot ≤ i := by omega
+        have hl : Has l i q → ¬ pivot ≤ i := by
+          intro hm
+          have hi := kl hm
+          omega
+        tauto
+    · have sl := ihl vl
+      rw [split, if_neg h] at cost ⊢
+      refine ⟨sl.belowValid, ⟨sl.aboveValid, vr, all_selected sl.aboveMembership kl,
+        kr, all_selected sl.aboveMembership pl, pr⟩, ?_, ?_, cost⟩
+      · intro i q
+        change Has (split pivot l).below i q ↔
+          ((i = k ∧ q = p) ∨ Has l i q ∨ Has r i q) ∧ i < pivot
+        rw [sl.belowMembership i q]
+        have hk : i = k → ¬ i < pivot := by omega
+        have hr : Has r i q → ¬ i < pivot := by
+          intro hm
+          have hi := kr hm
+          omega
+        tauto
+      · intro i q
+        change ((i = k ∧ q = p) ∨ Has (split pivot l).above i q ∨ Has r i q) ↔
+          ((i = k ∧ q = p) ∨ Has l i q ∨ Has r i q) ∧ pivot ≤ i
+        rw [sl.aboveMembership i q]
+        have hk : i = k → pivot ≤ i := by omega
+        have hr : Has r i q → pivot ≤ i := by
+          intro hm
+          have hi := kr hm
+          omega
+        tauto
+
+structure MergeResult where
+  tree : Treap
+  comparisons : Nat
+
+/-- Join ordered trees, taking the smaller of their root priorities.
+The counter records the priority comparison when both trees are nonempty. -/
+def merge : Treap → Treap → MergeResult
+  | .empty, b => ⟨b, 0⟩
+  | a, .empty => ⟨a, 0⟩
+  | .node ak ap al ar, .node bk bp bl br =>
+      if ap ≤ bp then
+        let m := merge ar (.node bk bp bl br)
+        ⟨.node ak ap al m.tree, m.comparisons + 1⟩
+      else
+        let m := merge (.node ak ap al ar) bl
+        ⟨.node bk bp m.tree br, m.comparisons + 1⟩
+termination_by a b => sizeOf a + sizeOf b
+decreasing_by all_goals (simp_wf; omega)
+
+structure IsMerge (a b : Treap) (m : MergeResult) : Prop where
+  membership : Union m.tree a b
+  comparisonBound : m.comparisons ≤ height a + height b
+  valid : Valid a → Valid b → Ordered a b → Valid m.tree
+
+theorem merge_spec (a b : Treap) : IsMerge a b (merge a b) := by
+  cases a with
+  | empty =>
+    rw [merge]
+    refine ⟨?_, Nat.zero_le _, fun _ hb _ => hb⟩
+    intro k p
+    simp [Has]
+  | node ak ap al ar =>
+    cases b with
+    | empty =>
+      rw [merge]
+      refine ⟨?_, Nat.zero_le _, fun ha _ _ => ha⟩
+      intro k p
+      simp [Has]
+    | node bk bp bl br =>
+      rw [merge]
+      by_cases h : ap ≤ bp
+      · rw [if_pos h]
+        have ih := merge_spec ar (.node bk bp bl br)
+        refine ⟨?_, ?_, ?_⟩
+        · intro k p
+          change ((k = ak ∧ p = ap) ∨ Has al k p ∨
+            Has (merge ar (.node bk bp bl br)).tree k p) ↔
+            Has (.node ak ap al ar) k p ∨ Has (.node bk bp bl br) k p
+          rw [ih.membership k p]
+          simp only [Has]
+          tauto
+        · change (merge ar (.node bk bp bl br)).comparisons + 1 ≤
+            height (.node ak ap al ar) + height (.node bk bp bl br)
+          have hc := ih.comparisonBound
+          have hr := le_max_right (height al) (height ar)
+          simp only [height] at hc ⊢
+          omega
+        · intro va vb ord
+          obtain ⟨val, var, akl, akr, apl, apr⟩ := va
+          have subord : Ordered ar (.node bk bp bl br) := by
+            intro i p j q hi hj
+            exact ord (Or.inr (Or.inr hi)) hj
+          have vmerge := ih.valid var vb subord
+          obtain ⟨vbl, vbr, bkl, bkr, bpl, bpr⟩ := vb
+          refine ⟨val, vmerge, akl, ?_, apl, ?_⟩
+          · apply all_union ih.membership akr
+            intro k p hm
+            exact ord (Or.inl ⟨rfl, rfl⟩) hm
+          · apply all_union ih.membership apr
+            apply all_node h
+            · intro k p hm
+              exact le_trans h (bpl hm)
+            · intro k p hm
+              exact le_trans h (bpr hm)
+      · rw [if_neg h]
+        have ih := merge_spec (.node ak ap al ar) bl
+        refine ⟨?_, ?_, ?_⟩
+        · intro k p
+          change ((k = bk ∧ p = bp) ∨ Has (merge (.node ak ap al ar) bl).tree k p ∨
+            Has br k p) ↔ Has (.node ak ap al ar) k p ∨ Has (.node bk bp bl br) k p
+          rw [ih.membership k p]
+          simp only [Has]
+          tauto
+        · change (merge (.node ak ap al ar) bl).comparisons + 1 ≤
+            height (.node ak ap al ar) + height (.node bk bp bl br)
+          have hc := ih.comparisonBound
+          have hl := le_max_left (height bl) (height br)
+          simp only [height] at hc ⊢
+          omega
+        · intro va vb ord
+          obtain ⟨vbl, vbr, bkl, bkr, bpl, bpr⟩ := vb
+          have subord : Ordered (.node ak ap al ar) bl := by
+            intro i p j q hi hj
+            exact ord hi (Or.inr (Or.inl hj))
+          have vmerge := ih.valid va vbl subord
+          obtain ⟨val, var, akl, akr, apl, apr⟩ := va
+          refine ⟨vmerge, vbr, ?_, bkr, ?_, bpr⟩
+          · refine all_union ih.membership ?_ bkl
+            intro k p hm
+            exact ord hm (Or.inl ⟨rfl, rfl⟩)
+          · refine all_union ih.membership ?_ bpl
+            have hp : bp ≤ ap := by omega
+            apply all_node hp
+            · intro k p hm
+              exact le_trans hp (apl hm)
+            · intro k p hm
+              exact le_trans hp (apr hm)
+termination_by sizeOf a + sizeOf b
+decreasing_by all_goals (simp_wf; omega)
+
+theorem merge_comparisons_le_sum_heights (a b : Treap) :
+    (merge a b).comparisons ≤ height a + height b :=
+  (merge_spec a b).comparisonBound
+
+def singleton (k p : Nat) : Treap := .node k p .empty .empty
+
+theorem singleton_valid (k p : Nat) : Valid (singleton k p) := by
+  simp [singleton, Valid, All, Has]
+
+theorem singleton_mem (k p i q : Nat) :
+    Has (singleton k p) i q ↔ i = k ∧ q = p := by
+  simp [singleton, Has]
+
+/-- Insert a fresh key and its supplied priority by splitting and joining. -/
+def insertFresh (k p : Nat) (t : Treap) : Treap :=
+  let s := split k t
+  (merge (merge s.below (singleton k p)).tree s.above).tree
+
+theorem insertFresh_spec (k p : Nat) (t : Treap) (hv : Valid t) (hf : Fresh k t) :
+    Valid (insertFresh k p t) ∧
+      ∀ i q, Has (insertFresh k p t) i q ↔ (i = k ∧ q = p) ∨ Has t i q := by
+  let s := split k t
+  have hs : IsSplit t k s := split_spec k t hv
+  let m := merge s.below (singleton k p)
+  have hm : IsMerge s.below (singleton k p) m := merge_spec _ _
+  have ord₁ : Ordered s.below (singleton k p) := by
+    intro i q j r hi hj
+    have hlo := ((hs.belowMembership i q).mp hi).2
+    have hroot := ((singleton_mem k p j r).mp hj).1
+    omega
+  have vm := hm.valid hs.belowValid (singleton_valid k p) ord₁
+  have ord₂ : Ordered m.tree s.above := by
+    intro i q j r hi hj
+    obtain ⟨ht, hge⟩ := (hs.aboveMembership j r).mp hj
+    have hne : j ≠ k := by
+      intro he
+      exact hf r (by simpa only [he] using ht)
+    rcases (hm.membership i q).mp hi with hleft | hroot
+    · have hlo := ((hs.belowMembership i q).mp hleft).2
+      omega
+    · have he := ((singleton_mem k p i q).mp hroot).1
+      omega
+  let n := merge m.tree s.above
+  have hn : IsMerge m.tree s.above n := merge_spec _ _
+  change Valid n.tree ∧ ∀ i q, Has n.tree i q ↔ (i = k ∧ q = p) ∨ Has t i q
+  refine ⟨hn.valid vm hs.aboveValid ord₂, ?_⟩
+  intro i q
+  rw [hn.membership i q, hm.membership i q, hs.belowMembership i q,
+    hs.aboveMembership i q, singleton_mem]
+  have cover : i < k ∨ k ≤ i := by omega
+  tauto
+
+/-- Remove the binding with key k by isolating it between two split pivots.
+If k is absent the same bindings are retained. -/
+def erase (k : Nat) (t : Treap) : Treap :=
+  let s := split k t
+  let u := split (k + 1) s.above
+  (merge s.below u.above).tree
+
+theorem erase_spec (k : Nat) (t : Treap) (hv : Valid t) :
+    Valid (erase k t) ∧
+      ∀ i q, Has (erase k t) i q ↔ Has t i q ∧ i ≠ k := by
+  let s := split k t
+  have hs : IsSplit t k s := split_spec k t hv
+  let u := split (k + 1) s.above
+  have hu : IsSplit s.above (k + 1) u := split_spec _ _ hs.aboveValid
+  have ord : Ordered s.below u.above := by
+    intro i q j r hi hj
+    have hlo := ((hs.belowMembership i q).mp hi).2
+    have hhi := ((hu.aboveMembership j r).mp hj).2
+    omega
+  let m := merge s.below u.above
+  have hm : IsMerge s.below u.above m := merge_spec _ _
+  change Valid m.tree ∧ ∀ i q, Has m.tree i q ↔ Has t i q ∧ i ≠ k
+  refine ⟨hm.valid hs.belowValid hu.aboveValid ord, ?_⟩
+  intro i q
+  rw [hm.membership i q, hs.belowMembership i q, hu.aboveMembership i q,
+    hs.aboveMembership i q]
+  constructor
+  · rintro (⟨ht, hlo⟩ | ⟨⟨ht, hge⟩, hhi⟩)
+    · exact ⟨ht, by omega⟩
+    · exact ⟨ht, by omega⟩
+  · rintro ⟨ht, hne⟩
+    by_cases hlo : i < k
+    · exact Or.inl ⟨ht, hlo⟩
+    · exact Or.inr ⟨⟨ht, by omega⟩, by omega⟩
+
+end FreshTreap

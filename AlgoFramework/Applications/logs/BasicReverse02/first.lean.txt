@@ -1,0 +1,88 @@
+import Engine.Basic
+open Engine
+
+abbrev ReverseInput := List Nat × Nat
+abbrev ReverseOutput := List Nat × Nat
+
+structure ReverseState where
+  table : List Nat
+  prev : Nat
+  curr : Nat
+
+def reverseStart (x : ReverseInput) : ReverseState :=
+  ⟨x.1, 0, x.2⟩
+
+def reverseActive (s : ReverseState) : Prop := s.curr ≠ 0
+
+def reverseMove (s : ReverseState) : ReverseState :=
+  ⟨s.table.set s.curr s.prev, s.curr, (s.table[s.curr]?).getD 0⟩
+
+def reverseFinish (s : ReverseState) : ReverseOutput :=
+  (s.table, s.prev)
+
+def reverseValid (x : ReverseInput) : Prop :=
+  ∃ nodes, Trail x.1 id 0 x.2 nodes
+
+def reverseGoal (x : ReverseInput) (y : ReverseOutput) : Prop :=
+  ∀ nodes, Trail x.1 id 0 x.2 nodes →
+    Trail y.1 id 0 y.2 nodes.reverse ∧
+    ChangedOnly x.1 y.1 (indices nodes) ∧
+    ∀ p other, Trail x.1 id 0 p other →
+      Disjoint (indices nodes) (indices other) →
+      Trail y.1 id 0 p other
+
+def reverseWork (x : ReverseInput) : Nat := x.1.length
+
+def reverseInv (x : ReverseInput) (done rest : List Nat)
+    (s : ReverseState) : Prop :=
+  Trail x.1 id 0 x.2 (done ++ rest) ∧
+  Trail s.table id 0 s.prev done.reverse ∧
+  Trail s.table id 0 s.curr rest ∧
+  ChangedOnly x.1 s.table (indices (done ++ rest))
+
+theorem reverseOk :
+    (Kernel.recurrence reverseStart reverseActive (Kernel.act reverseMove)
+      reverseFinish).RunsFor reverseValid reverseGoal reverseWork := by
+  refine Kernel.traceFor reverseInv ?_ ?_ ?_
+  · intro x hx
+    obtain ⟨nodes, hp⟩ := hx
+    refine ⟨nodes, hp.length_le, ?_⟩
+    simpa [reverseInv, reverseStart] using
+      (show Trail x.1 id 0 x.2 nodes ∧ Trail x.1 id 0 0 [] ∧
+        Trail x.1 id 0 x.2 nodes ∧ ChangedOnly x.1 x.1 (indices nodes) from
+        ⟨hp, Trail.nil, hp, ChangedOnly.refl x.1 (indices nodes)⟩)
+  · intro x done a rest s hs
+    rcases s with ⟨table, prev, curr⟩
+    rcases hs with ⟨orig, back, front, edit⟩
+    have hc : curr = a := front.head
+    subst curr
+    have fresh : a ∉ done.reverse := by
+      simpa using (orig.boundary : a ∉ done)
+    have belongs : a ∈ indices (done ++ a :: rest) := by simp
+    have newBack := back.prepend prev front.active front.inside fresh
+      (show id prev = prev from rfl)
+    have newFront := front.tail.set front.fresh prev
+    have newEdit := edit.set belongs prev
+    refine ⟨front.active, ?_⟩
+    unfold reverseInv reverseMove
+    dsimp
+    simpa [List.append_assoc, List.reverse_append] using
+      (show Trail x.1 id 0 x.2 (done ++ a :: rest) ∧
+        Trail (table.set a prev) id 0 a (a :: done.reverse) ∧
+        Trail (table.set a prev) id 0 ((table[a]?).getD 0) rest ∧
+        ChangedOnly x.1 (table.set a prev) (indices (done ++ a :: rest)) from
+        ⟨orig, newBack, newFront, newEdit⟩)
+  · intro x done s hs
+    rcases hs with ⟨orig, back, front, edit⟩
+    refine ⟨?_, ?_⟩
+    · simp [reverseActive, front.empty]
+    · intro nodes hp
+      have eq : done ++ [] = nodes := orig.unique hp
+      have hd : done = nodes := by simpa using eq
+      subst nodes
+      have change : ChangedOnly x.1 s.table (indices done) := by simpa using edit
+      refine ⟨back, change, ?_⟩
+      intro p other hother apart
+      exact hother.preserve change apart
+
+-- build_all verified from reverseOk

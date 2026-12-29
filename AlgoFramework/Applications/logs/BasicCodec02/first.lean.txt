@@ -1,0 +1,88 @@
+import Engine.Basic
+open Engine
+
+def rleDecodeSpec : List (Nat × Nat) → List Nat
+  | [] => []
+  | p :: ps => List.replicate p.2 p.1 ++ rleDecodeSpec ps
+
+def rleDecode (xs : List (Nat × Nat)) : List Nat :=
+  xs.flatMap (fun p => List.replicate p.2 p.1)
+
+theorem rleDecode_ok (xs : List (Nat × Nat)) :
+    rleDecode xs = rleDecodeSpec xs := by
+  induction xs with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [rleDecode, List.flatMap_cons] at ih ⊢
+    rw [rleDecodeSpec, ih]
+
+def rleDecodeWork (xs : List (Nat × Nat)) : Nat :=
+  xs.length + (xs.map (fun p => p.2)).sum
+
+-- build_all decoded within rleDecodeWork for rleDecode from rleDecode_ok
+
+def rleStep (a : Nat) (s : List (Nat × Nat)) : List (Nat × Nat) :=
+  match s with
+  | [] => [(a, 1)]
+  | p :: rest =>
+    if a = p.1 then (p.1, p.2 + 1) :: rest
+    else (a, 1) :: p :: rest
+
+def rleEncode (xs : List Nat) : List (Nat × Nat) :=
+  xs.foldr rleStep []
+
+def rleGood (s : List (Nat × Nat)) : Prop :=
+  Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) s
+
+theorem rleStep_decode (a : Nat) (s : List (Nat × Nat)) :
+    rleDecodeSpec (rleStep a s) = a :: rleDecodeSpec s := by
+  cases s with
+  | nil => simp [rleStep, rleDecodeSpec, List.replicate_succ]
+  | cons p ps =>
+    by_cases h : a = p.1
+    · simp [rleStep, h, rleDecodeSpec, List.replicate_succ]
+    · simp [rleStep, h, rleDecodeSpec, List.replicate_succ]
+
+theorem rleStep_good (a : Nat) (s : List (Nat × Nat)) (hs : rleGood s) :
+    rleGood (rleStep a s) := by
+  cases s with
+  | nil =>
+    simp only [rleStep, rleGood]
+    constructor
+    · simp
+    · simp
+  | cons p ps =>
+    unfold rleGood at hs ⊢
+    by_cases h : a = p.1
+    · simp only [rleStep, if_pos h]
+      apply hs.replace
+      · exact Nat.zero_lt_succ p.2
+      · intro c hc
+        exact hc
+    · simp only [rleStep, if_neg h]
+      apply hs.prepend
+      · decide
+      · exact h
+
+theorem rleEncode_spec (xs : List Nat) :
+    rleGood (rleEncode xs) ∧ rleDecodeSpec (rleEncode xs) = xs := by
+  induction xs with
+  | nil =>
+    constructor
+    · unfold rleEncode rleGood
+      constructor
+      · simp
+      · simp
+    · rfl
+  | cons a xs ih =>
+    change rleGood (rleStep a (rleEncode xs)) ∧
+        rleDecodeSpec (rleStep a (rleEncode xs)) = a :: xs
+    exact ⟨rleStep_good a _ ih.1, by rw [rleStep_decode, ih.2]⟩
+
+theorem rleEncode_ok (xs : List Nat) :
+    rleGood (rleEncode xs) ∧ rleDecode (rleEncode xs) = xs :=
+  ⟨(rleEncode_spec xs).1, (rleDecode_ok _).trans (rleEncode_spec xs).2⟩
+
+def rleEncodeWork (xs : List Nat) : Nat := xs.length
+
+-- build_all encoded within rleEncodeWork for rleEncode from rleEncode_ok

@@ -1,0 +1,11 @@
+reused Formalgo.Algorithms.ShortestPaths.singleSourceShortestPathsInEPlusVLogV
+Routes.fast
+  ∃ c,
+    (tdWordRAM [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub]).SolvableWithin contract fun x =>
+      match x with
+      | ⟨V, ⟨G, snd⟩⟩ => c * (G.edgeSet.ncard + V * Nat.log 2 V) + c
+Routes.fast (standard axioms only)
+  ∃ c,
+    (tdWordRAM [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub]).SolvableWithin contract fun x =>
+      match x with
+      | ⟨V, ⟨G, snd⟩⟩ => c * (G.edgeSet.ncard + V * Nat.log 2 V) + c

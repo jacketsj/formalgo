@@ -1,0 +1,42 @@
+runDecodeResult provides .word, .integer and .real
+runDecodeResult.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := fun input result => result = runDecodeSpec input } fun i =>
+      C * MachineKit.Control.total (fun x => x.length + (List.map (fun item => item.2) x).sum) i
+runDecodeResult.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin
+      { valid := fun input result => result = runDecodeSpec input } fun i =>
+      C * MachineKit.Control.total (fun x => x.length + (List.map (fun item => item.2) x).sum) i
+runDecodeResult.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin
+      { valid := fun input result => result = runDecodeSpec input } fun i =>
+      C * MachineKit.Control.total (fun x => x.length + (List.map (fun item => item.2) x).sum) i
+runEncodeResult provides .word, .integer and .real
+runEncodeResult.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      {
+        valid := fun input result =>
+          runDecodeSpec result = input ∧ Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) result }
+      fun i => C * MachineKit.Control.total (fun x => x.length) i
+runEncodeResult.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin
+      {
+        valid := fun input result =>
+          runDecodeSpec result = input ∧ Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) result }
+      fun i => C * MachineKit.Control.total (fun x => x.length) i
+runEncodeResult.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin
+      {
+        valid := fun input result =>
+          runDecodeSpec result = input ∧ Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) result }
+      fun i => C * MachineKit.Control.total (fun x => x.length) i

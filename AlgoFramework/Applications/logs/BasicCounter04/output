@@ -1,0 +1,15 @@
+Source.lean:34:12: error: unsolved goals
+case cons.false
+bs : List Bool
+ih :
+  (editPrefix visit 1 bs).value.2 ≤ 1 ∧
+    number bs + 1 =
+      number (editPrefix visit 1 bs).value.1 + if (editPrefix visit 1 bs).value.2 = 0 then 0 else 2 ^ bs.length
+⊢ 2 * number bs + 1 = 1 + 2 * number bs
+Source.lean:88:65: warning: This simp argument is unused:
+  List.sum_replicate_nat
+
+Hint: Omit it from the simp argument list.
+  simp [start, spec, credit, digit, zeros, List.map_replicate,̵ ̵L̵i̵s̵t̵.̵s̵u̵m̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵_̵n̵a̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

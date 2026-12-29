@@ -1,0 +1,130 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Signals.lean:31:0: error: unsolved goals
+case isFalse.isTrue.isTrue.isFalse.isTrue
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁴ : ¬x✝.size < 4
+h✝³ : x✝.get 0 < x✝¹
+h✝² : x✝.get 2 < x✝¹ % x✝.get 1
+h✝¹ : ¬x✝¹ ≤ x✝.get 0
+h✝ : x✝¹.mod (x✝.get 1) ≤ x✝.get 2
+⊢ (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝¹ % x✝.get 1)).set 3 (x✝¹ % x✝.get 1)) =
+    (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝.get 2)).set 3 (x✝.get 2))
+
+case isFalse.isTrue.isFalse.isFalse.isFalse
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁴ : ¬x✝.size < 4
+h✝³ : x✝.get 0 < x✝¹
+h✝² : ¬x✝.get 2 < x✝¹ % x✝.get 1
+h✝¹ : ¬x✝¹ ≤ x✝.get 0
+h✝ : ¬x✝¹.mod (x✝.get 1) ≤ x✝.get 2
+⊢ (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝.get 2)).set 3 (x✝.get 2)) =
+    (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝¹.mod (x✝.get 1))).set 3 (x✝¹.mod (x✝.get 1)))
+
+case isFalse.isFalse.isTrue.isTrue.isTrue
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁴ : ¬x✝.size < 4
+h✝³ : ¬x✝.get 0 < x✝¹
+h✝² : x✝.get 2 < x✝.get 0 % x✝.get 1
+h✝¹ : x✝¹ ≤ x✝.get 0
+h✝ : (x✝.get 0).mod (x✝.get 1) ≤ x✝.get 2
+⊢ (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝.get 0 % x✝.get 1)).set 3 (x✝.get 0 % x✝.get 1)) =
+    (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝.get 2)).set 3 (x✝.get 2))
+
+case isFalse.isFalse.isFalse.isTrue.isFalse
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁴ : ¬x✝.size < 4
+h✝³ : ¬x✝.get 0 < x✝¹
+h✝² : ¬x✝.get 2 < x✝.get 0 % x✝.get 1
+h✝¹ : x✝¹ ≤ x✝.get 0
+h✝ : ¬(x✝.get 0).mod (x✝.get 1) ≤ x✝.get 2
+⊢ (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 (x✝.get 2)).set 3 (x✝.get 2)) =
+    (x✝.get 3, (((x✝.set 0 x✝¹).set 1 x✝¹).set 2 ((x✝.get 0).mod (x✝.get 1))).set 3 ((x✝.get 0).mod (x✝.get 1)))
+/home/jacketsj/proj/formalgo-setup/Applications/Signals.lean:31:0: error: incomplete snapshot proof
+/home/jacketsj/proj/formalgo-setup/Applications/Signals.lean:34:0: error: unsolved goals
+case isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isFalse.isTrue
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁷ : ¬x✝² < 3
+h✝⁶ : x✝² < x✝.size
+h✝⁵ : x✝² % 4 = 3
+h✝⁴ : x✝.get (x✝² - 3) < x✝¹
+h✝³ : x✝.get (x✝² - 1) < x✝¹ % x✝.get (x✝² - 2)
+h✝² : 3 ≤ x✝²
+h✝¹ : ¬x✝¹ ≤ x✝.get (x✝² - 3)
+h✝ : x✝¹.mod (x✝.get (x✝² - 2)) ≤ x✝.get (x✝² - 1)
+⊢ (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝¹ % x✝.get (x✝² - 2))).set x✝²
+        (x✝¹ % x✝.get (x✝² - 2))) =
+    (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝.get (x✝² - 1))).set x✝² (x✝.get (x✝² - 1)))
+
+case isFalse.isTrue.isTrue.isTrue.isFalse.isTrue.isFalse.isFalse
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁷ : ¬x✝² < 3
+h✝⁶ : x✝² < x✝.size
+h✝⁵ : x✝² % 4 = 3
+h✝⁴ : x✝.get (x✝² - 3) < x✝¹
+h✝³ : ¬x✝.get (x✝² - 1) < x✝¹ % x✝.get (x✝² - 2)
+h✝² : 3 ≤ x✝²
+h✝¹ : ¬x✝¹ ≤ x✝.get (x✝² - 3)
+h✝ : ¬x✝¹.mod (x✝.get (x✝² - 2)) ≤ x✝.get (x✝² - 1)
+⊢ (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝.get (x✝² - 1))).set x✝² (x✝.get (x✝² - 1))) =
+    (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝¹.mod (x✝.get (x✝² - 2)))).set x✝²
+        (x✝¹.mod (x✝.get (x✝² - 2))))
+
+case isFalse.isTrue.isTrue.isFalse.isTrue.isTrue.isTrue.isTrue
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁷ : ¬x✝² < 3
+h✝⁶ : x✝² < x✝.size
+h✝⁵ : x✝² % 4 = 3
+h✝⁴ : ¬x✝.get (x✝² - 3) < x✝¹
+h✝³ : x✝.get (x✝² - 1) < x✝.get (x✝² - 3) % x✝.get (x✝² - 2)
+h✝² : 3 ≤ x✝²
+h✝¹ : x✝¹ ≤ x✝.get (x✝² - 3)
+h✝ : (x✝.get (x✝² - 3)).mod (x✝.get (x✝² - 2)) ≤ x✝.get (x✝² - 1)
+⊢ (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝.get (x✝² - 3) % x✝.get (x✝² - 2))).set x✝²
+        (x✝.get (x✝² - 3) % x✝.get (x✝² - 2))) =
+    (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝.get (x✝² - 1))).set x✝² (x✝.get (x✝² - 1)))
+
+case isFalse.isTrue.isTrue.isFalse.isFalse.isTrue.isTrue.isFalse
+i x : ℕ
+s : Cells
+x✝² x✝¹ : ℕ
+x✝ : Cells
+h✝⁷ : ¬x✝² < 3
+h✝⁶ : x✝² < x✝.size
+h✝⁵ : x✝² % 4 = 3
+h✝⁴ : ¬x✝.get (x✝² - 3) < x✝¹
+h✝³ : ¬x✝.get (x✝² - 1) < x✝.get (x✝² - 3) % x✝.get (x✝² - 2)
+h✝² : 3 ≤ x✝²
+h✝¹ : x✝¹ ≤ x✝.get (x✝² - 3)
+h✝ : ¬(x✝.get (x✝² - 3)).mod (x✝.get (x✝² - 2)) ≤ x✝.get (x✝² - 1)
+⊢ (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) (x✝.get (x✝² - 1))).set x✝² (x✝.get (x✝² - 1))) =
+    (x✝.get x✝²,
+      (((x✝.set (x✝² - 3) x✝¹).set (x✝² - 2) x✝¹).set (x✝² - 1) ((x✝.get (x✝² - 3)).mod (x✝.get (x✝² - 2)))).set x✝²
+        ((x✝.get (x✝² - 3)).mod (x✝.get (x✝² - 2))))
+/home/jacketsj/proj/formalgo-setup/Applications/Signals.lean:34:0: error: incomplete snapshot proof

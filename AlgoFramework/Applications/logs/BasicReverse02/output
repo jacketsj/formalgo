@@ -1,0 +1,24 @@
+Source.lean:84:14: error: Application type mismatch: The argument
+  back
+has type
+  Trail s.table id 0 s.prev done.reverse
+but is expected to have type
+  Trail (reverseFinish s).1 id 0 (reverseFinish s).2 (done ++ []).reverse
+in the application
+  And.intro back
+Source.lean:84:20: error: Application type mismatch: The argument
+  change
+has type
+  ChangedOnly x.1 s.table (indices done)
+but is expected to have type
+  ChangedOnly x.1 (reverseFinish s).1 (indices (done ++ []))
+in the application
+  And.intro change
+Source.lean:86:35: error: Application type mismatch: The argument
+  apart
+has type
+  Disjoint (indices (done ++ [])) (indices other)
+but is expected to have type
+  Disjoint (indices done) (indices other)
+in the application
+  Trail.preserve hother change apart

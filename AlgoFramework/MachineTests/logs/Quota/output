@@ -1,0 +1,22 @@
+compiled with MachineKit.Rule.linear
+Quota.firstResponseMachine
+  ∃ C,
+    (tdWordRAM
+          [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul]).SolvableWithin
+      firstResponse fun p => C * length p
+Quota.firstResponseMachine (standard axioms only)
+  ∃ C,
+    (tdWordRAM
+          [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul]).SolvableWithin
+      firstResponse fun p => C * length p
+compiled with MachineKit.Rule.linear
+Quota.runMachine
+  ∃ C,
+    (tdWordRAM
+          [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul]).SolvableWithin
+      (spec update) fun p => C * length p
+Quota.runMachine (standard axioms only)
+  ∃ C,
+    (tdWordRAM
+          [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul]).SolvableWithin
+      (spec update) fun p => C * length p

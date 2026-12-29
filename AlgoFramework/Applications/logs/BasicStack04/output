@@ -1,0 +1,22 @@
+Source.lean:53:77: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:56:64: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := fun x => (spec x.2).accepts x.1 } fun i =>
+      C * MachineKit.Control.total (fun x => x.2 + 1 + (1 + (0 + 1)) * x.1.length + 2) i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin { valid := fun x => (spec x.2).accepts x.1 } fun i =>
+      C * MachineKit.Control.total (fun x => x.2 + 1 + (1 + (0 + 1)) * x.1.length + 2) i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := fun x => (spec x.2).accepts x.1 } fun i =>
+      C * MachineKit.Control.total (fun x => x.2 + 1 + (1 + (0 + 1)) * x.1.length + 2) i

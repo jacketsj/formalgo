@@ -1,0 +1,7 @@
+BlockFlow.Approx.avgSign	def	3619833893	910325073
+BlockFlow.Approx.avg_drop	theorem	4083292611	-
+BlockFlow.Approx.avg_proj_sq	theorem	4222803833	-
+BlockFlow.Approx.proj	def	4246180904	3158981510
+BlockFlow.Approx.proj_sq_le	theorem	1820473043	-
+BlockFlow.Approx.sgn	def	1240398678	2668363123
+BlockFlow.Approx.sign_tail	theorem	4209421073	-

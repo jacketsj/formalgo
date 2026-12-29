@@ -1,0 +1,112 @@
+import Engine.BasicChance
+open Engine Engine.Independent Engine.Independent.Law
+open scoped BigOperators
+
+structure CoverInput where
+  n : Nat
+  x : List Nat
+  samples : List (Nat × Nat)
+
+def coverEntry (a : CoverInput) (z : Nat × Nat) (v : Nat) : Nat :=
+  if z.2 < Rectangle.read a.n a.x z.1 v then 1 else 0
+
+def result (a : CoverInput) : List Nat :=
+  Rectangle.rows a.n a.samples (coverEntry a)
+
+def good (a : CoverInput) (out : List Nat) : Prop :=
+  Rectangle.Maps a.n a.samples (coverEntry a) out
+
+def time (a : CoverInput) : Nat :=
+  a.samples.length * a.n + a.samples.length + 1
+
+theorem ok (a : CoverInput) : good a (result a) :=
+  Rectangle.maps_rows _ _ _
+
+def coverPair {n D : Nat} (z : Fin n × Fin D) : Nat × Nat :=
+  (z.1.val, z.2.val)
+
+def coverDefault (n D : Nat) [NeZero n] [NeZero D] : Fin n × Fin D :=
+  (⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩,
+   ⟨0, Nat.pos_of_ne_zero (NeZero.ne D)⟩)
+
+def coverData {n D : Nat} (x : List Nat) (xs : List (Fin n × Fin D)) : CoverInput :=
+  ⟨n, x, xs.map coverPair⟩
+
+def coverSuccess {n D : Nat} [NeZero n] [NeZero D]
+    (dist : Fin n → Fin n → Nat) (r R K l : Nat)
+    (xs : List (Fin n × Fin D)) (out : List Nat) : Prop :=
+  (∀ i < xs.length, ∀ v : Fin n,
+    Rectangle.read n out i v.val = 1 →
+      dist ((xs[i]?).getD (coverDefault n D)).1 v ≤ R) ∧
+  (∀ v : Fin n, ∃ i < xs.length, ∀ w : Fin n,
+    dist v w ≤ r → Rectangle.read n out i w.val = 1) ∧
+  (∀ v : Fin n,
+    ((Finset.range xs.length).filter
+      (fun i => Rectangle.read n out i v.val = 1)).card < 2*(K*l)+l)
+
+theorem cover_probability {n D : Nat} [NeZero n] [NeZero D]
+    (x : List Nat) (y : Fin n → Fin n → Nat)
+    (dist : Fin n → Fin n → Nat) (r R K l : Nat)
+    (hx : ∀ c v, Rectangle.matrix n n x c v ≤ D)
+    (hload : ∀ v : Fin n, (∑ c, Rectangle.matrix n n x c v) ≤ K*D)
+    (hsupport : ∀ c v, 0 < Rectangle.matrix n n x c v → dist c v ≤ R)
+    (hy : ∀ c v, y c v ≤ D)
+    (hmass : ∀ v : Fin n, D ≤ ∑ c, y c v)
+    (hdom : ∀ c v w, dist v w ≤ r → y c v ≤ Rectangle.matrix n n x c w) :
+    1 - (n : ℚ) * (1 / 2^l + 1 / 2^l) ≤
+      ((uniform (Fin n)).product (uniform (Fin D))).probability (n*l)
+        (fun xs => coverSuccess dist r R K l xs (result (coverData x xs))) := by
+  let d := (uniform (Fin n)).product (uniform (Fin D))
+  have hh : d.Likely (n*l) ((n : ℚ) * (1/2^l))
+      (fun xs => ∀ v : Fin n, 0 < hits (fun z : Fin n × Fin D => z.2.val < y z.1 v) xs) :=
+    Likely.allFin (fun v => d.likely_hit _ l
+      (le_uniform_interval_rate (fun c => y c v) (fun c => hy c v) (hmass v)))
+  have hf : d.Likely (n*l) ((n : ℚ) * (1/2^l))
+      (fun xs => ∀ v : Fin n,
+        hits (fun z : Fin n × Fin D => z.2.val < Rectangle.matrix n n x z.1 v) xs <
+        2*(K*l)+l) :=
+    Likely.allFin (fun v => d.likely_few _ l
+      (uniform_interval_rate_le (fun c => Rectangle.matrix n n x c v)
+        (fun c => hx c v) (hload v) l))
+  have hsuccess : d.Likely (n*l) ((n : ℚ) * (1/2^l) + (n : ℚ) * (1/2^l))
+      (fun xs => coverSuccess dist r R K l xs (result (coverData x xs))) := by
+    apply (hh.both hf).mono
+    intro xs hlen h
+    have read_eq (i : Nat) (hi : i < xs.length) (v : Fin n) :
+        Rectangle.read n (result (coverData x xs)) i v.val =
+          (if ((xs[i]?).getD (coverDefault n D)).2.val <
+            Rectangle.matrix n n x ((xs[i]?).getD (coverDefault n D)).1 v
+            then 1 else 0) := by
+      exact Rectangle.read_rows_map coverPair (coverEntry (coverData x xs))
+        (coverDefault n D) hi v.isLt
+    have member_iff (i : Nat) (hi : i < xs.length) (v : Fin n) :
+        Rectangle.read n (result (coverData x xs)) i v.val = 1 ↔
+          ((xs[i]?).getD (coverDefault n D)).2.val <
+            Rectangle.matrix n n x ((xs[i]?).getD (coverDefault n D)).1 v := by
+      rw [read_eq i hi v]
+      by_cases hp : ((xs[i]?).getD (coverDefault n D)).2.val <
+          Rectangle.matrix n n x ((xs[i]?).getD (coverDefault n D)).1 v
+      · simp [hp]
+      · simp [hp]
+    refine ⟨?_, ?_, ?_⟩
+    · intro i hi v hrow
+      have hp := (member_iff i hi v).mp hrow
+      exact hsupport _ _ (Nat.lt_of_le_of_lt (Nat.zero_le _) hp)
+    · intro v
+      obtain ⟨i, hi, hp⟩ :=
+        (hits_pos_iff (fun z : Fin n × Fin D => z.2.val < y z.1 v)
+          xs (coverDefault n D)).mp (h.1 v)
+      refine ⟨i, hi, ?_⟩
+      intro w hw
+      exact (member_iff i hi w).mpr (lt_of_lt_of_le hp (hdom _ v w hw))
+    · intro v
+      have hc := hits_eq_card_of_iff
+        (fun z : Fin n × Fin D => z.2.val < Rectangle.matrix n n x z.1 v)
+        (xs := xs)
+        (Q := fun i => Rectangle.read n (result (coverData x xs)) i v.val = 1)
+        (coverDefault n D) (fun i hi => member_iff i hi v)
+      rw [← hc]
+      exact h.2 v
+  simpa only [mul_add] using hsuccess.probability
+
+-- build_all verified within time for result from ok

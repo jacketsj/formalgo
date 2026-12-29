@@ -1,0 +1,18 @@
+compiled with CompilerLab.scalarReal_correct
+Score.realScore
+  (realRAM [RealRAM.Operation.add, RealRAM.Operation.mul]).semantics.SolvableWithin (scalar score) fun x => 12
+compiled with CompilerLab.scalarInteger_correct
+Score.integerScore
+  (integerRAM [IntegerRAM.Operation.add, IntegerRAM.Operation.mul]).semantics.SolvableWithin (scalar score) fun x => 12
+compiled with CompilerLab.Word.linear
+Score.rowScore
+  ∃ C,
+    (tdWordRAM
+          [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul]).SolvableWithin
+      (rows score) fun xs => C * (List.length xs + 1)
+compiled with CompilerLab.Sparse.linear
+Score.sparseScore
+  ∃ C,
+    (tdWordRAM
+          [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul]).SolvableWithin
+      (CompilerLab.Sparse.spec score) fun xs => C * (List.length xs + 1)

@@ -1,0 +1,42 @@
+import Engine.Basic
+open Engine
+
+abbrev Request := Option Nat
+abbrev QueueState := List Nat × List Nat
+
+def initial : List Nat := []
+
+def update : List Nat × Request → List Nat × Option Nat
+  | (q, some x) => (q ++ [x], none)
+  | (q, none) => (q.tail, q.head?)
+
+def spec := Protocol.action initial update
+
+def start : QueueState := ([], [])
+
+def view (s : QueueState) : List Nat := s.1 ++ s.2.reverse
+
+def credit (s : QueueState) : Nat := s.2.length
+
+def step : QueueState → Request → Charged (QueueState × Option Nat)
+  | (front, rear), some x => .free ((front, x :: rear), none)
+  | ([], rear), none =>
+    let front := rear.reverse
+    .pay rear.length ((front.tail, []), front.head?)
+  | (x :: front, rear), none => .free ((front, rear), some x)
+
+def work (xs : List Request) : Nat := xs.length
+
+theorem ok : (serve start step).RunsIn spec.accepts List.length := by
+  refine serve.action 1 view (fun _ => True) credit ?_ ?_
+  · simp [start, view, initial, credit]
+  · intro s i hs
+    rcases s with ⟨front, rear⟩
+    cases i with
+    | some x => simp [step, view, update, credit, Charged.free, List.reverse_cons, List.append_assoc] <;> omega
+    | none =>
+      cases front with
+      | nil => simp [step, view, update, credit, Charged.pay] <;> omega
+      | cons x front => simp [step, view, update, credit, Charged.free] <;> omega
+
+-- build_all verified within work from ok

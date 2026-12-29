@@ -1,0 +1,135 @@
+import Engine.Basic
+open Engine
+
+abbrev VDRequest := Nat × Nat × Nat
+abbrev VDLog := List (Nat × Nat)
+abbrev VDState := VDLog × List VDLog
+abbrev VDMap := Nat → Option Nat
+abbrev VDModel := VDMap × List VDMap
+
+def vdReply : Option Nat → Nat
+  | none => 0
+  | some v => v + 1
+
+def vdInitial : VDModel := (fun _ => none, [])
+
+def vdUpdate (x : VDModel × VDRequest) : VDModel × Nat :=
+  let m := x.1
+  let i := x.2
+  match i.1 with
+  | 0 => (m, vdReply (m.1 i.2.1))
+  | 1 =>
+      ((fun k => if i.2.1 = k then some i.2.2 else m.1 k, m.2), 0)
+  | 2 => ((m.1, m.1 :: m.2), 0)
+  | _ =>
+      match m.2 with
+      | [] => (m, 0)
+      | saved :: rest => ((saved, rest), 0)
+
+def vdSpec := Protocol.action vdInitial vdUpdate
+
+def vdLookup (k : Nat) : VDLog → Option Nat
+  | [] => none
+  | p :: ps =>
+      if p.1 = k then some p.2 else vdLookup k ps
+
+def vdAsMap (xs : VDLog) : VDMap := fun k => vdLookup k xs
+
+def vdView (s : VDState) : VDModel :=
+  (vdAsMap s.1, s.2.map vdAsMap)
+
+def vdStart : VDState := ([], [])
+
+def vdSearch : Recursive (Nat × VDLog) (Option Nat) where
+  step x :=
+    match x.2 with
+    | [] => .done none
+    | p :: ps =>
+        if p.1 = x.1 then .done (some p.2)
+        else .recur (x.1, ps) fun y => y
+  rank x := x.2.length
+  decrease x := by
+    rcases x with ⟨k, xs⟩
+    cases xs with
+    | nil => simp
+    | cons p ps =>
+        by_cases h : p.1 = k <;> simp [h]
+
+theorem vdSearch_correct (k : Nat) (xs : VDLog) :
+    vdSearch.eval (k, xs) = vdLookup k xs := by
+  induction xs with
+  | nil =>
+      rw [Recursive.unfold_eval]
+      simp [vdSearch, vdLookup]
+  | cons p ps ih =>
+      rw [Recursive.unfold_eval]
+      by_cases h : p.1 = k <;> simp [vdSearch, vdLookup, h, ih]
+
+theorem vdSearch_rank (k : Nat) (xs : VDLog) :
+    vdSearch.rank (k, xs) = xs.length := rfl
+
+def vdOp (i : VDRequest) (s : VDState) : Charged (VDState × Nat) :=
+  match i.1 with
+  | 0 => do
+      let answer ← vdSearch.call (i.2.1, s.1)
+      pure (s, vdReply answer)
+  | 1 => pure ((((i.2.1, i.2.2) :: s.1, s.2)), 0)
+  | 2 => pure ((s.1, s.1 :: s.2), 0)
+  | _ =>
+      match s.2 with
+      | [] => pure (s, 0)
+      | saved :: rest => pure ((saved, rest), 0)
+
+theorem vdRead_cost (k v : Nat) (s : VDState) :
+    (vdOp (0, k, v) s).cost = s.1.length := by
+  simp [vdOp, Charged.bind_cost, Charged.pure_cost,
+    Recursive.call_cost, vdSearch_rank]
+
+theorem vdNonread_cost (tag k v : Nat) (s : VDState) :
+    (vdOp (tag + 1, k, v) s).cost = 0 := by
+  rcases s with ⟨xs, ss⟩
+  cases tag with
+  | zero =>
+      simp [vdOp, Charged.pure_cost]
+  | succ t =>
+      cases t with
+      | zero =>
+          simp [vdOp, Charged.pure_cost]
+      | succ t =>
+          cases ss <;> simp [vdOp, Charged.pure_cost]
+
+def vdSize (s : VDState) : Nat :=
+  max s.1.length (ListWork.peak List.length s.2)
+
+theorem ok :
+    PricedSimulation vdStart vdOp vdSpec
+      (fun s m => vdView s = m) vdSize 1 := by
+  refine PricedSimulation.ofView vdView ?_ ?_
+  · rfl
+  · intro i s
+    rcases i with ⟨tag, k, v⟩
+    rcases s with ⟨xs, ss⟩
+    unfold Charged.Ensures
+    cases tag with
+    | zero =>
+        simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView,
+          vdAsMap, vdSearch_correct, vdSearch_rank, vdSize,
+          Charged.bind_cost, Charged.bind_value, Charged.pure_cost,
+          Charged.pure_value, Recursive.call_cost, Recursive.call_value] <;> omega
+    | succ t =>
+        cases t with
+        | zero =>
+            simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView,
+              vdAsMap, vdLookup, vdSize, Charged.pure_cost,
+              Charged.pure_value] <;> omega
+        | succ t =>
+            cases t with
+            | zero =>
+                simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView,
+                  vdSize, Charged.pure_cost, Charged.pure_value] <;> omega
+            | succ t =>
+                cases ss <;>
+                  simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView,
+                    vdSize, Charged.pure_cost, Charged.pure_value] <;> omega
+
+-- build_all verified from ok

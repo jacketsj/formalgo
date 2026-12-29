@@ -1,0 +1,418 @@
+import Mathlib
+
+namespace FreshDFS
+
+variable {V : Type*} [DecidableEq V]
+
+/-- Reachability by a finite path of graph edges. -/
+inductive Reached (adj : V → V → Prop) (root : V) : V → Prop
+  | start : Reached adj root root
+  | edge {v w : V} : Reached adj root v → adj v w → Reached adj root w
+
+/-- A parent path is written from a vertex back to the root.
+Every vertex on it is discovered, and a vertex occurs at most once. -/
+inductive ParentPath (adj : V → V → Prop) (root : V)
+    (seen : Finset V) (parent : V → Option V) : V → List V → Prop
+  | root (hr : root ∈ seen) (hp : parent root = none) :
+      ParentPath adj root seen parent root [root]
+  | child {v w : V} {p : List V}
+      (path : ParentPath adj root seen parent v p)
+      (hw : w ∈ seen) (fresh : w ∉ p)
+      (hp : parent w = some v) (he : adj v w) :
+      ParentPath adj root seen parent w (w :: p)
+
+namespace ParentPath
+
+variable {adj : V → V → Prop} {root : V}
+  {seen seen' : Finset V} {parent parent' : V → Option V}
+  {v : V} {p : List V}
+
+theorem mem_seen (h : ParentPath adj root seen parent v p) :
+    ∀ x ∈ p, x ∈ seen := by
+  induction h with
+  | root hr hp =>
+      intro x hx
+      have e : x = root := by simpa using hx
+      exact e ▸ hr
+  | child path hw fresh hp he ih =>
+      intro x hx
+      rcases List.mem_cons.mp hx with e | hx
+      · exact e ▸ hw
+      · exact ih x hx
+
+theorem head_seen (h : ParentPath adj root seen parent v p) : v ∈ seen := by
+  cases h with
+  | root hr _ => exact hr
+  | child _ hw _ _ _ => exact hw
+
+theorem reachable (h : ParentPath adj root seen parent v p) : Reached adj root v := by
+  induction h with
+  | root => exact .start
+  | child _ _ _ _ he ih => exact .edge ih he
+
+theorem nodup (h : ParentPath adj root seen parent v p) : p.Nodup := by
+  induction h with
+  | root => simp
+  | child _ _ fresh _ _ ih => simp [fresh, ih]
+
+theorem weaken (h : ParentPath adj root seen parent v p)
+    (hs : ∀ {x : V}, x ∈ seen → x ∈ seen')
+    (hp : ∀ {x : V}, x ∈ seen → parent' x = parent x) :
+    ParentPath adj root seen' parent' v p := by
+  induction h with
+  | root hr hn => exact .root (hs hr) ((hp hr).trans hn)
+  | child path hw fresh hpar he ih =>
+      exact .child ih (hs hw) fresh ((hp hw).trans hpar) he
+
+theorem unique (h : ParentPath adj root seen parent v p)
+    {q : List V} (hq : ParentPath adj root seen parent v q) : p = q := by
+  induction h generalizing q with
+  | root hr hn =>
+      cases hq with
+      | root => rfl
+      | child _ _ _ hpar _ => simp [hn] at hpar
+  | @child v w p path hw fresh hpar he ih =>
+      cases hq with
+      | root _ hn => simp [hn] at hpar
+      | child path' _ _ hpar' _ =>
+          have e := Option.some.inj (hpar.symm.trans hpar')
+          subst_vars
+          exact congrArg (List.cons _) (ih path')
+
+end ParentPath
+
+/-- Suffix is ancestry for lists oriented toward the root. -/
+def Ancestor (p q : List V) : Prop := ∃ front : List V, q = front ++ p
+
+theorem ancestor_refl (p : List V) : Ancestor p p := ⟨[], rfl⟩
+
+theorem ancestor_extend {p q : List V} (h : Ancestor p q) (v : V) :
+    Ancestor p (v :: q) := by
+  obtain ⟨front, rfl⟩ := h
+  exact ⟨v :: front, rfl⟩
+
+def Comparable (p q : List V) : Prop := Ancestor p q ∨ Ancestor q p
+
+structure State (V : Type*) where
+  seen : Finset V
+  stack : List V
+  parent : V → Option V
+  path : V → List V
+
+def initial (s : V) : State V :=
+  ⟨{s}, [s], fun _ => none, fun _ => [s]⟩
+
+/-- Discovery pushes a new vertex and chooses the top as its parent.
+The path field records the stack at discovery. -/
+def State.push (st : State V) (v w : V) : State V :=
+  ⟨insert w st.seen, w :: st.stack,
+    fun x => if x = w then some v else st.parent x,
+    fun x => if x = w then w :: st.stack else st.path x⟩
+
+def State.pop (st : State V) (tail : List V) : State V :=
+  { st with stack := tail }
+
+/-- A DFS push can be made only to an undiscovered neighbor of the top.
+A pop can be made only once all neighbors of the top are discovered.
+The choice among eligible neighbors is arbitrary. -/
+inductive Step (adj : V → V → Prop) : State V → State V → Prop
+  | push {st : State V} {v w : V} {tail : List V}
+      (top : st.stack = v :: tail) (he : adj v w) (fresh : w ∉ st.seen) :
+      Step adj st (st.push v w)
+  | pop {st : State V} {v : V} {tail : List V}
+      (top : st.stack = v :: tail) (done : ∀ w, adj v w → w ∈ st.seen) :
+      Step adj st (st.pop tail)
+
+inductive Runs (adj : V → V → Prop) : State V → ℕ → State V → Prop
+  | stop (st : State V) : Runs adj st 0 st
+  | more {a b c : State V} {k : ℕ} :
+      Step adj a b → Runs adj b k c → Runs adj a (k+1) c
+
+/-- Each active frame's recorded path is exactly the stack from that frame down. -/
+def Active (seen : Finset V) (path : V → List V) : List V → Prop
+  | [] => True
+  | v :: tail => v ∈ seen ∧ path v = v :: tail ∧ Active seen path tail
+
+theorem active_ancestor {seen : Finset V} {path : V → List V}
+    {l : List V} (h : Active seen path l) {v : V} (hv : v ∈ l) :
+    Ancestor (path v) l := by
+  induction l with
+  | nil => simp at hv
+  | cons x xs ih =>
+      rcases List.mem_cons.mp hv with rfl | hv
+      · exact ⟨[], h.2.1.symm⟩
+      · exact ancestor_extend (ih h.2.2 hv) x
+
+theorem active_transfer {seen seen' : Finset V} {path path' : V → List V}
+    (hs : ∀ {x : V}, x ∈ seen → x ∈ seen')
+    (hp : ∀ {x : V}, x ∈ seen → path' x = path x)
+    {l : List V} (h : Active seen path l) : Active seen' path' l := by
+  induction l with
+  | nil => trivial
+  | cons x xs ih =>
+      exact ⟨hs h.1, (hp h.1).trans h.2.1, ih h.2.2⟩
+
+/-- The finished vertices have no undiscovered neighbors.
+Among discovered vertices, every edge joins comparable tree paths. -/
+structure Valid (adj : V → V → Prop) (s : V) (st : State V) : Prop where
+  root_seen : s ∈ st.seen
+  root_parent : st.parent s = none
+  paths : ∀ {v}, v ∈ st.seen → ParentPath adj s st.seen st.parent v (st.path v)
+  active : Active st.seen st.path st.stack
+  finished : ∀ {v w}, v ∈ st.seen → v ∉ st.stack → adj v w → w ∈ st.seen
+  comparable : ∀ {v w}, v ∈ st.seen → w ∈ st.seen → adj v w →
+    Comparable (st.path v) (st.path w)
+
+theorem initial_valid (adj : V → V → Prop) (s : V) :
+    Valid adj s (initial s) := by
+  constructor
+  · simp [initial]
+  · rfl
+  · intro v hv
+    have e : v = s := by simpa [initial] using hv
+    subst v
+    exact .root (by simp [initial]) rfl
+  · simp [initial, Active]
+  · intro v w hv hn _
+    exact (hn (by simpa [initial] using hv)).elim
+  · intro v w hv hw he
+    exact Or.inl (ancestor_refl _)
+
+theorem valid_push {adj : V → V → Prop} (symm : Symmetric adj)
+    {s : V} {st : State V} (h : Valid adj s st)
+    {v w : V} {tail : List V} (htop : st.stack = v :: tail)
+    (he : adj v w) (hw : w ∉ st.seen) : Valid adj s (st.push v w) := by
+  have oldSeen {x : V} (hx : x ∈ st.seen) : x ∈ (st.push v w).seen :=
+    Finset.mem_insert_of_mem hx
+  have oldParent {x : V} (hx : x ∈ st.seen) :
+      (st.push v w).parent x = st.parent x := by
+    have hn : x ≠ w := fun e => hw (e ▸ hx)
+    simp [State.push, hn]
+  have oldPath {x : V} (hx : x ∈ st.seen) :
+      (st.push v w).path x = st.path x := by
+    have hn : x ≠ w := fun e => hw (e ▸ hx)
+    simp [State.push, hn]
+  have newSeen : w ∈ (st.push v w).seen := Finset.mem_insert_self _ _
+  have newPath : (st.push v w).path w = w :: st.stack := by simp [State.push]
+  have newParent : (st.push v w).parent w = some v := by simp [State.push]
+  have ht : Active st.seen st.path (v :: tail) := htop ▸ h.active
+  have hpv : ParentPath adj s st.seen st.parent v st.stack := by
+    rw [htop, ← ht.2.1]
+    exact h.paths ht.1
+  have newFresh : w ∉ st.stack := fun hm => hw (hpv.mem_seen w hm)
+  have onStack {x : V} (hx : x ∈ st.seen) (hxw : adj x w) :
+      Ancestor (st.path x) (w :: st.stack) := by
+    have hm : x ∈ st.stack := by
+      by_contra hn
+      exact hw (h.finished hx hn hxw)
+    exact ancestor_extend (active_ancestor h.active hm) w
+  constructor
+  · exact oldSeen h.root_seen
+  · exact (oldParent h.root_seen).trans h.root_parent
+  · intro x hx
+    rcases Finset.mem_insert.mp hx with rfl | hx
+    · rw [newPath]
+      exact .child (hpv.weaken oldSeen oldParent) newSeen newFresh newParent he
+    · rw [oldPath hx]
+      exact (h.paths hx).weaken oldSeen oldParent
+  · exact ⟨newSeen, newPath, active_transfer oldSeen oldPath h.active⟩
+  · intro x y hx hn hedge
+    rcases Finset.mem_insert.mp hx with rfl | hx
+    · exact (hn (by simp [State.push])).elim
+    · have hnot : x ∉ st.stack := by
+        intro hm
+        exact hn (by simp [State.push, hm])
+      exact oldSeen (h.finished hx hnot hedge)
+  · intro x y hx hy hedge
+    rcases Finset.mem_insert.mp hx with rfl | hx
+    · rcases Finset.mem_insert.mp hy with rfl | hy
+      · exact Or.inl (ancestor_refl _)
+      · rw [newPath, oldPath hy]
+        exact Or.inr (onStack hy (symm hedge))
+    · rcases Finset.mem_insert.mp hy with rfl | hy
+      · rw [oldPath hx, newPath]
+        exact Or.inl (onStack hx hedge)
+      · rw [oldPath hx, oldPath hy]
+        exact h.comparable hx hy hedge
+
+theorem valid_pop {adj : V → V → Prop} {s : V} {st : State V}
+    (h : Valid adj s st) {v : V} {tail : List V} (htop : st.stack = v :: tail)
+    (hdone : ∀ w, adj v w → w ∈ st.seen) : Valid adj s (st.pop tail) := by
+  have ht : Active st.seen st.path (v :: tail) := htop ▸ h.active
+  refine ⟨h.root_seen, h.root_parent, h.paths, ht.2.2, ?_, h.comparable⟩
+  intro x y hx hn he
+  by_cases e : x = v
+  · subst x
+    exact hdone y he
+  · apply h.finished hx _ he
+    intro hm
+    rw [htop] at hm
+    rcases List.mem_cons.mp hm with hm | hm
+    · exact e hm
+    · exact hn hm
+
+theorem valid_step {adj : V → V → Prop} (symm : Symmetric adj)
+    {s : V} {a b : State V} (h : Valid adj s a) (hs : Step adj a b) :
+    Valid adj s b := by
+  cases hs with
+  | push top he fresh => exact valid_push symm h top he fresh
+  | pop top done => exact valid_pop h top done
+
+theorem valid_runs {adj : V → V → Prop} (symm : Symmetric adj)
+    {s : V} {a b : State V} {k : ℕ} (h : Valid adj s a) (hr : Runs adj a k b) :
+    Valid adj s b := by
+  induction hr with
+  | stop => exact h
+  | more hs hr ih => exact ih (valid_step symm h hs)
+
+section Finite
+
+variable [Fintype V]
+
+/-- One credit to pop each active frame and two credits to discover
+and later pop each undiscovered vertex. -/
+def potential (st : State V) : ℕ :=
+  2 * (Fintype.card V - st.seen.card) + st.stack.length
+
+theorem step_potential {adj : V → V → Prop} {a b : State V}
+    (h : Step adj a b) : potential b + 1 = potential a := by
+  cases h with
+  | @push st v w tail top he fresh =>
+      have hc := Finset.card_lt_univ_of_notMem fresh
+      simp only [potential, State.push, Finset.card_insert_of_notMem fresh, List.length_cons]
+      omega
+  | @pop st v tail top done =>
+      simp [potential, State.pop, top, Nat.add_assoc]
+
+/-- The charge of any finite execution prefix is exactly the spent potential. -/
+theorem runs_potential {adj : V → V → Prop} {a b : State V} {k : ℕ}
+    (h : Runs adj a k b) : potential b + k = potential a := by
+  induction h with
+  | stop => simp
+  | more hs hr ih =>
+      have hstep := step_potential hs
+      omega
+
+/-- If the stack is nonempty there is always a legal next operation. -/
+theorem progress (adj : V → V → Prop) (st : State V) (h : st.stack ≠ []) :
+    ∃ out, Step adj st out := by
+  classical
+  cases hs : st.stack with
+  | nil => exact (h hs).elim
+  | cons v tail =>
+      by_cases hf : ∃ w, adj v w ∧ w ∉ st.seen
+      · obtain ⟨w, he, hw⟩ := hf
+        exact ⟨st.push v w, .push hs he hw⟩
+      · have hd : ∀ w, adj v w → w ∈ st.seen := by
+          intro w he
+          by_contra hn
+          exact hf ⟨w, he, hn⟩
+        exact ⟨st.pop tail, .pop hs hd⟩
+
+/-- Every branch of the nondeterministic traversal can be completed
+with no more operations than its remaining potential. -/
+theorem exists_complete (adj : V → V → Prop) (st : State V) (fuel : ℕ)
+    (hb : potential st ≤ fuel) : ∃ out k, Runs adj st k out ∧ out.stack = [] := by
+  induction fuel generalizing st with
+  | zero =>
+      have hl : st.stack.length = 0 := by
+        unfold potential at hb
+        omega
+      have hs : st.stack = [] := by simpa using hl
+      exact ⟨st, 0, .stop st, hs⟩
+  | succ fuel ih =>
+      by_cases hs : st.stack = []
+      · exact ⟨st, 0, .stop st, hs⟩
+      · obtain ⟨next, hn⟩ := progress adj st hs
+        have hstep := step_potential hn
+        have hb' : potential next ≤ fuel := by omega
+        obtain ⟨out, k, hr, hd⟩ := ih next hb'
+        exact ⟨out, k+1, .more hn hr, hd⟩
+
+end Finite
+
+structure Traversal (adj : V → V → Prop) (s : V) where
+  final : State V
+  steps : ℕ
+  trace : Runs adj (initial s) steps final
+  stopped : final.stack = []
+
+/-- Execute the stack traversal to exhaustion, choosing any legal
+unvisited neighbor when there is one. The trace is part of the result. -/
+noncomputable def dfs [Fintype V] (adj : V → V → Prop) (s : V) : Traversal adj s :=
+  let h := exists_complete adj (initial s) (potential (initial s)) le_rfl
+  ⟨h.choose, h.choose_spec.choose, h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2⟩
+
+namespace Traversal
+
+variable {adj : V → V → Prop} {s : V} (t : Traversal adj s)
+
+theorem valid (symm : Symmetric adj) : Valid adj s t.final :=
+  valid_runs symm (initial_valid adj s) t.trace
+
+theorem closed (symm : Symmetric adj) {v w : V}
+    (hv : v ∈ t.final.seen) (he : adj v w) : w ∈ t.final.seen := by
+  exact (t.valid symm).finished hv (by simp [t.stopped]) he
+
+/-- The discovered set is precisely the reachable component. -/
+theorem component (symm : Symmetric adj) (v : V) :
+    v ∈ t.final.seen ↔ Reached adj s v := by
+  constructor
+  · intro hv
+    exact ((t.valid symm).paths hv).reachable
+  · intro hr
+    induction hr with
+    | start => exact (t.valid symm).root_seen
+    | edge hr he ih => exact t.closed symm ih he
+
+/-- Parent paths rooted at the source are simple and unique. -/
+theorem tree_paths (symm : Symmetric adj) (v : V) (hv : v ∈ t.final.seen) :
+    ∃! p, ParentPath adj s t.final.seen t.final.parent v p := by
+  have hp := (t.valid symm).paths hv
+  exact ⟨t.final.path v, hp, fun p h => h.unique hp⟩
+
+theorem root_parent (symm : Symmetric adj) : t.final.parent s = none :=
+  (t.valid symm).root_parent
+
+/-- The Trémaux property: every graph edge of the reached component
+has an ancestor and descendant as endpoints. -/
+theorem tremaux (symm : Symmetric adj) {v w : V} (hv : v ∈ t.final.seen)
+    (he : adj v w) : Comparable (t.final.path v) (t.final.path w) :=
+  (t.valid symm).comparable hv (t.closed symm hv he) he
+
+/-- Counting the initial root push, the number of pushes and pops is
+exactly twice the number of vertices in the reached component. -/
+theorem charge_exact [Fintype V] : t.steps + 1 = 2 * t.final.seen.card := by
+  have h := runs_potential t.trace
+  have hcap := t.final.seen.card_le_univ
+  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨s⟩
+  simp [potential, initial, t.stopped] at h
+  omega
+
+theorem charge_bound [Fintype V] : t.steps + 1 ≤ 2 * Fintype.card V := by
+  rw [t.charge_exact]
+  have hcap := t.final.seen.card_le_univ
+  omega
+
+end Traversal
+
+/-- The complete, finite DFS from a source in an undirected graph
+discovers its component and supplies a rooted Trémaux tree of
+chosen parent paths. The bound counts pushes and pops. -/
+theorem dfs_tremaux [Fintype V] (adj : V → V → Prop) (symm : Symmetric adj) (s : V) :
+    let t := dfs adj s
+    (∀ v, v ∈ t.final.seen ↔ Reached adj s v) ∧
+    (∀ v w, v ∈ t.final.seen → adj v w → w ∈ t.final.seen) ∧
+    t.final.parent s = none ∧
+    (∀ v, v ∈ t.final.seen →
+      ∃! p, ParentPath adj s t.final.seen t.final.parent v p) ∧
+    (∀ v w, v ∈ t.final.seen → adj v w →
+      Comparable (t.final.path v) (t.final.path w)) ∧
+    t.steps + 1 ≤ 2 * Fintype.card V := by
+  dsimp only
+  let t := dfs adj s
+  exact ⟨t.component symm, fun _ _ hv he => t.closed symm hv he,
+    t.root_parent symm, t.tree_paths symm, fun _ _ hv he => t.tremaux symm hv he,
+    t.charge_bound⟩
+
+end FreshDFS

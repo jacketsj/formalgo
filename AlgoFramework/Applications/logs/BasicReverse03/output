@@ -1,0 +1,30 @@
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := fun x y => ∀ (nodes : List ℕ), reverseEvents (↑x) nodes → reversePost (↑x) nodes y } fun i =>
+      C *
+        MachineKit.Control.total
+          (fun x =>
+            (fun x => x.1.length) ((Domain.subtype (fun x => ∃ nodes, reverseEvents x nodes) ⟨([], 0), ⋯⟩).encode x))
+          i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin
+      { valid := fun x y => ∀ (nodes : List ℕ), reverseEvents (↑x) nodes → reversePost (↑x) nodes y } fun i =>
+      C *
+        MachineKit.Control.total
+          (fun x =>
+            (fun x => x.1.length) ((Domain.subtype (fun x => ∃ nodes, reverseEvents x nodes) ⟨([], 0), ⋯⟩).encode x))
+          i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin
+      { valid := fun x y => ∀ (nodes : List ℕ), reverseEvents (↑x) nodes → reversePost (↑x) nodes y } fun i =>
+      C *
+        MachineKit.Control.total
+          (fun x =>
+            (fun x => x.1.length) ((Domain.subtype (fun x => ∃ nodes, reverseEvents x nodes) ⟨([], 0), ⋯⟩).encode x))
+          i

@@ -1,0 +1,5 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Derivation.lean:47:5: error: unexpected token 'axiom'; expected '_' or identifier
+/home/jacketsj/proj/formalgo-setup/Applications/Derivation.lean:47:4: error: Missing alternative name: Expected `axiom` or `applyRule`
+/home/jacketsj/proj/formalgo-setup/Applications/Derivation.lean:46:4: error: Alternative `axiom` has not been provided
+/home/jacketsj/proj/formalgo-setup/Applications/Derivation.lean:46:4: error: Alternative `applyRule` has not been provided
+/home/jacketsj/proj/formalgo-setup/Applications/Derivation.lean:47:22: error: unexpected token '=>'; expected ':'

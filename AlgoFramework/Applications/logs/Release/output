@@ -1,0 +1,50 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Release.lean:27:6: error: unsolved goals
+case isTrue
+n x fuel j k : ℕ
+a : Array ℕ
+h : j < k
+i : ℕ
+b : Array ℕ
+hi : i ≠ 0
+hik : i < k
+heq : cell b k = cell a k
+h✝ : cell b i = 0
+⊢ (pure (0, b)).1 < k ∧ cell (pure (0, b)).2 k = cell a k
+/home/jacketsj/proj/formalgo-setup/Applications/Release.lean:27:14: warning: This simp argument is unused:
+  pure_end
+
+Hint: Omit it from the simp argument list.
+  simp [p̵u̵r̵e̵_̵e̵n̵d̵,̵ ̵heq, Nat.zero_lt_of_lt hik]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Release.lean:27:24: warning: This simp argument is unused:
+  heq
+
+Hint: Omit it from the simp argument list.
+  simp [pure_end, h̵e̵q̵,̵ ̵Nat.zero_lt_of_lt hik]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Release.lean:27:29: warning: This simp argument is unused:
+  Nat.zero_lt_of_lt hik
+
+Hint: Omit it from the simp argument list.
+  simp [pure_end, heq,̵ ̵N̵a̵t̵.̵z̵e̵r̵o̵_̵l̵t̵_̵o̵f̵_̵l̵t̵ ̵h̵i̵k̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Release.lean:28:53: warning: This simp argument is unused:
+  Prod.fst
+
+Hint: Omit it from the simp argument list.
+  simp only [write_bind, pure_end, cell_write, Prod.f̵st̵,̵ ̵P̵r̵o̵d̵.̵s̵nd]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Release.lean:28:63: warning: This simp argument is unused:
+  Prod.snd
+
+Hint: Omit it from the simp argument list.
+  simp only [write_bind, pure_end, cell_write, Prod.fst,̵ ̵P̵r̵o̵d̵.̵s̵n̵d̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+inferred linear time by counting occupied cells
+compiled with Engine.Access.Traversal.requireLinear
+verified Engine.Access.fast (use #machine_check Engine.Access.fast for the full statement)

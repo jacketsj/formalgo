@@ -1,0 +1,31 @@
+Source.lean:79:2: error: unsolved goals
+case refine_2
+xs : List PeriodicGroup
+u r : ℕ
+a : PeriodicGroup
+h : u < a.2 + (a.1 + 1)
+⊢ (if a.2 + (a.1 + 1) ≤ u then (periodicReplace u a, r + (u - periodicStamp a), true) else (a, r, false)).2.2 = false ∧
+    (if a.2 + (a.1 + 1) ≤ u then (periodicReplace u a, r + (u - periodicStamp a), true) else (a, r, false)).1 = a
+Source.lean:81:25: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [periodicVisit,̵ ̵h̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:118:6: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  d ≥ 0
+  c ≥ 0
+  c - 2*d ≥ 1
+  c + e - f ≥ 0
+  c + e - g ≤ -1
+where
+ c := ↑b.1
+ d := ↑a.1
+ e := ↑b.2
+ f := ↑a.2
+ g := ↑u

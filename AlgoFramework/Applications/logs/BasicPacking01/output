@@ -1,0 +1,8 @@
+Source.lean:204:9: error(lean.unknownIdentifier): Unknown identifier `mul_le_mul_left₀`
+Source.lean:205:2: error: No goals to be solved
+Source.lean:255:10: warning: 'ring' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:255:10: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`

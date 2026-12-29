@@ -1,0 +1,52 @@
+import Engine.Basic
+open Engine
+
+-- A request is some x for enqueue x, or none for dequeue.
+-- An enqueue replies none. A dequeue replies with the removed item, if any.
+def initial : List Nat := []
+
+def update : List Nat × Option Nat → List Nat × Option Nat
+  | (q, some x) => (q ++ [x], none)
+  | (q, none) => (q.tail, q.head?)
+
+def spec := Protocol.action initial update
+
+def start : List Nat × List Nat := ([], [])
+
+def view (s : List Nat × List Nat) : List Nat :=
+  s.1 ++ s.2.reverse
+
+def inv (_ : List Nat × List Nat) : Prop := True
+
+def credit (s : List Nat × List Nat) : Nat := s.2.length
+
+def step : (List Nat × List Nat) → Option Nat →
+    Charged ((List Nat × List Nat) × Option Nat)
+  | (f, r), some x => .free ((f, x :: r), none)
+  | (x :: f, r), none => .free ((f, r), some x)
+  | ([], r), none =>
+    let f := r.reverse
+    .pay r.length ((f.tail, []), f.head?)
+
+-- The amortized allowance is one additional unit per request.
+-- Each enqueue contributes one credit, which pays for its later reversal.
+def work (xs : List (Option Nat)) : Nat := xs.length
+
+theorem ok : (serve start step).RunsIn spec.accepts List.length := by
+  refine serve.action 1 view inv credit ?_ ?_
+  · simp [inv, start, view, initial, credit]
+  · intro s i hs
+    cases s with
+    | mk f r =>
+      cases i with
+      | some x =>
+        simp [step, view, update, inv, credit, Charged.free,
+          List.reverse_cons, List.append_assoc] <;> omega
+      | none =>
+        cases f with
+        | nil =>
+          simp [step, view, update, inv, credit, Charged.pay] <;> omega
+        | cons x f =>
+          simp [step, view, update, inv, credit, Charged.free] <;> omega
+
+-- build_all verified within work from ok

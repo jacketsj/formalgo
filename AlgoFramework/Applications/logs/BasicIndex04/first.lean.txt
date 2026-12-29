@@ -1,0 +1,82 @@
+import Engine.BasicChance
+
+open Engine.Independent Engine.Stochastic
+
+def fair : Law Bool := Law.uniform Bool
+
+def pairs : Law (Bool × Bool) := fair.product fair
+
+def attempt : Bool × Bool → Option Nat
+  | (false, false) => some 0
+  | (false, true) => some 1
+  | (true, false) => some 2
+  | (true, true) => none
+
+def solve (xs : List (Bool × Bool)) : Option Nat :=
+  (Process.retry attempt).run xs none
+
+def accepted (x : Bool × Bool) : Bool :=
+  !(x.1 && x.2)
+
+def index (x : Bool × Bool) : Nat :=
+  (if x.1 then 2 else 0) + (if x.2 then 1 else 0)
+
+def spec (xs : List (Bool × Bool)) : Option Nat :=
+  ((xs.filter accepted).map index).head?
+
+def work (xs : List (Bool × Bool)) : Nat := xs.length
+
+theorem ok (xs : List (Bool × Bool)) : solve xs = spec xs := by
+  unfold solve spec
+  apply Process.retry_filter_map attempt accepted index
+  intro x
+  rcases x with ⟨a, b⟩
+  cases a <;> cases b <;> rfl
+-- build_all verified within work for solve from ok
+
+theorem attempt_range (x : Bool × Bool) (b : Nat)
+    (h : attempt x = some b) : b < 3 := by
+  rcases x with ⟨a, c⟩
+  cases a <;> cases c <;> simp [attempt] at h <;> omega
+
+theorem output_range (xs : List (Bool × Bool)) (b : Nat)
+    (h : solve xs = some b) : b < 3 :=
+  Process.retry_support attempt (fun b => b < 3) attempt_range xs h
+
+theorem one_failure : pairs.event (fun x => attempt x = none) = (1/4 : ℚ) := by
+  rw [Law.event_eq_sum, Fintype.sum_prod_type]
+  simp [pairs, fair, attempt] <;> norm_num
+
+theorem one_success (b : Nat) (h : b < 3) :
+    pairs.event (fun x => attempt x = some b) = (1/4 : ℚ) := by
+  have hb : b = 0 ∨ b = 1 ∨ b = 2 := by omega
+  rcases hb with rfl | rfl | rfl <;>
+    rw [Law.event_eq_sum, Fintype.sum_prod_type] <;>
+    simp [pairs, fair, attempt] <;> norm_num
+
+theorem failure (n : Nat) :
+    pairs.probability n (fun xs => solve xs = none) = (1/4 : ℚ)^n := by
+  unfold solve
+  rw [Process.retry_none, one_failure]
+
+theorem probability (n b : Nat) (h : b < 3) :
+    pairs.probability n (fun xs => solve xs = some b) =
+      (1/4 : ℚ) * opportunities (1/4 : ℚ) n := by
+  unfold solve
+  rw [Process.retry_some, one_failure, one_success b h]
+
+theorem uniform_outputs (n : Nat) :
+    pairs.probability n (fun xs => solve xs = some 0) =
+      pairs.probability n (fun xs => solve xs = some 1) ∧
+    pairs.probability n (fun xs => solve xs = some 1) =
+      pairs.probability n (fun xs => solve xs = some 2) := by
+  rw [probability n 0 (by omega), probability n 1 (by omega),
+    probability n 2 (by omega)]
+  exact ⟨rfl, rfl⟩
+
+def bitCount (xs : List (Bool × Bool)) : Nat := 2 * work xs
+
+theorem bit_bound (xs : List (Bool × Bool)) (n : Nat) (h : xs.length ≤ n) :
+    bitCount xs ≤ 2*n := by
+  unfold bitCount work
+  omega

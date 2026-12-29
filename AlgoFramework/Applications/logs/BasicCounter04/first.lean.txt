@@ -1,0 +1,102 @@
+import Engine.Basic
+open Engine
+
+def digit (b : Bool) : Nat := if b then 1 else 0
+
+def number : List Bool → Nat
+  | [] => 0
+  | b :: bs => digit b + 2 * number bs
+
+theorem number_range (bs : List Bool) : number bs < 2 ^ bs.length := by
+  induction bs with
+  | nil => simp [number]
+  | cons b bs ih =>
+    cases b <;> simp [number, digit, pow_succ] <;> omega
+
+def visit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  if b then (false, 1, true) else (true, 0, false)
+
+def start (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def step (bs : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  editPrefix visit 1 bs
+
+theorem increment (bs : List Bool) :
+    (editPrefix visit 1 bs).value.2 ≤ 1 ∧
+    number bs + 1 =
+      number (editPrefix visit 1 bs).value.1 +
+        (if (editPrefix visit 1 bs).value.2 = 0 then 0 else 2 ^ bs.length) := by
+  induction bs with
+  | nil => simp [editPrefix, number]
+  | cons b bs ih =>
+    cases b with
+    | false => simp [editPrefix.cons, visit, number, digit]
+    | true =>
+      by_cases h : (editPrefix visit 1 bs).value.2 = 0
+      <;> simp [editPrefix.cons, visit, number, digit, pow_succ, h] at *
+      <;> omega
+
+def addCarry (bs : List Bool) (c : Bool) : Charged (List Bool × Nat) :=
+  if c then editPrefix visit 1 bs else Charged.free (bs, 0)
+
+theorem carry_correct (bs : List Bool) (c : Bool) :
+    (addCarry bs c).value.2 ≤ 1 ∧
+    number bs + digit c = number (addCarry bs c).value.1 +
+      (if (addCarry bs c).value.2 = 0 then 0 else 2 ^ bs.length) := by
+  cases c
+  · simp [addCarry, digit]
+  · simpa [addCarry, digit] using increment bs
+
+def spec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n := o ≤ 1 ∧ m + 1 = n + (if o = 0 then 0 else 2 ^ p) ∧ n < 2 ^ p
+
+def changes : List Bool → List Bool → Nat
+  | b :: bs, d :: ds => (if b = d then 0 else 1) + changes bs ds
+  | _, _ => 0
+
+theorem cost_changes (bs : List Bool) :
+    (editPrefix visit 1 bs).cost =
+      changes bs (editPrefix visit 1 bs).value.1 := by
+  have same : ∀ xs : List Bool, changes xs xs = 0 := by
+    intro xs
+    induction xs with
+    | nil => rfl
+    | cons a xs ih => simp [changes, ih]
+  induction bs with
+  | nil => simp [editPrefix, changes]
+  | cons b bs ih =>
+    cases b <;> simp [editPrefix.cons, visit, changes, same, ih]
+
+def credit (bs : List Bool) : Nat := (bs.map digit).sum
+
+theorem pay : ∀ s b, let t := visit s b
+    1 + digit t.1 + (if t.2.2 then (2 : Nat) else 0) ≤ 2 + digit b := by
+  intro s b
+  cases b <;> simp [visit, digit]
+
+theorem zeros (p : Nat) : number (List.replicate p false) = 0 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => simp [List.replicate_succ, number, digit, ih]
+
+theorem localProof : (service start step).Provides spec
+    (fun p => p + 1) (fun _ _ => 2 + 1) := by
+  refine service.indexed (size := id) 2 List.length number credit ?_ ?_ ?_ ?_
+  · intro p
+    simp [start, spec, credit, digit, zeros, List.map_replicate, List.sum_replicate_nat]
+  · intro s i
+    simp [step]
+  · intro s i
+    exact editPrefix.amortized visit digit (fun _ => 2) pay 1 s
+  · intro s i
+    obtain ⟨h₁,h₂⟩ := increment s
+    refine ⟨h₁,h₂,?_⟩
+    simpa [step] using number_range (editPrefix visit 1 s).value.1
+
+def work (x : List Nat × Nat) := x.2 + x.1.length
+theorem ok : (service start step).batch.RunsIn
+    (fun x ys => (spec x.2).accepts x.1 ys) work :=
+  localProof.linear
+-- build_all verified within work from ok

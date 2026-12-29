@@ -1,0 +1,497 @@
+Source.lean:93:20: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, h, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.pure_cost, Recursive.call_cost, storeLookup_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:93:39: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeOp, h, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵
+  ̵ ̵ ̵ ̵ ̵Recursive.call_cost, storeLookup_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:107:23: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView, storeSize, h0,
+  ̲  ̲ ̲ ̲ ̲ ̲C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.bind_value, Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+        Recursive.call_value, storeLookup_eval, storeLookup_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:107:42: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView,
+  ̵  ̵ ̵ ̵ ̵ ̵ ̵ ̵storeSize, h0,
+  ̲  ̲ ̲ ̲ ̲ ̲Charged.bind_cost, Charged.b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵
+  ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵C̵h̵a̵r̵g̵e̵d̵.̵pure_cost, Charged.pure_value, Recursive.call_cost,
+         ̵ ̵Recursive.call_value, storeLookup_eval, storeLookup_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:108:8: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView, storeSize, h0,
+  ̲  ̲ ̲ ̲ ̲ ̲Charged.bind_cost, Charged.bind_value, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵ ̵Charged.pure_value, Recursive.call_cost,
+        Recursive.call_value, storeLookup_eval, storeLookup_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:108:27: warning: This simp argument is unused:
+  Charged.pure_value
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView, storeSize, h0,
+  ̲  ̲ ̲ ̲ ̲ ̲Charged.bind_cost, Charged.bind_value, Charged.pure_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵v̵a̵l̵u̵e̵,̵ ̵Recursive.call_cost,
+        Recursive.call_value, storeLookup_eval, storeLookup_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:112:36: warning: This simp argument is unused:
+  h0
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView, storeContents,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲storeSize, h̵0̵,̵ ̵h1, Charged.pure_cost, Charged.pure_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:116:23: warning: This simp argument is unused:
+  h0
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView, storeSize, h̵0̵,̵ ̵h1, h2,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:116:27: warning: This simp argument is unused:
+  h1
+
+Hint: Omit it from the simp argument list.
+  simp [storeSpec, Protocol.action, storeOp, storeUpdate, storeView, storeSize, h0, h̵1̵,̵ ̵h2,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:109:70: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:117:36: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:109:70: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:117:36: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:113:30: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:126:34: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Deploy.lean:6:0: error: a value in (physical,
+  max 0 (max (max 0 0) 0) +
+    max
+        (max
+          (max (max (max (max 0 (max 0 0)) 0) 0)
+            (max
+              (max
+                (max (max (max 0 0) 0)
+                  (max
+                    (max
+                      (max (max (max 0 0) 0)
+                        (max
+                          (max (max (max 0 (max 0 0)) 0)
+                            (max (max (max (max (max 0 0) 0) (max (max (max 0 (max 0 0)) 0) 0)) (max 0 (max 0 0)))
+                              (max
+                                (max (max (max 0 (max 0 0)) 0)
+                                  (max (max (max (max 0 (max 0 (max 0 (max 0 (max (max 0 0) 0))))) 0) 0)
+                                    (max
+                                      (max
+                                        (max (max (max 0 0) (max (max 0 (max (max 0 0) 0)) (max 0 0)))
+                                          (max (max 0 0) (max (max 0 0) (max (max 0 (max (max 0 0) 0)) (max 0 0)))))
+                                        0)
+                                      0)))
+                                (max (max 0 0) (max 0 0)))))
+                          (max (max (max 0 (max 0 0)) 0) 0)))
+                      (max 0 (max 0 0)))
+                    (max (max (max (max 0 (max 0 0)) 0) (max (max (max 0 (max (max 0 0) (max 0 0))) 0) 0))
+                      (max (max 0 0) (max 0 0)))))
+                (max 0 (max 0 0)))
+              (max
+                (max (max (max 0 (max 0 0)) 0)
+                  (max
+                    (max
+                      (max (max (max 0 0) 0)
+                        (max (max (max (max (0 + 1) (max (max 0 0) (max 0 0))) (max (max 0 0) 0)) 0) 0))
+                      (max 0 (max 0 0)))
+                    (max
+                      (max (max (max 0 (max 0 0)) 0)
+                        (max
+                          (max
+                            (max (max (max 0 0) 0)
+                              (max (max (max (max (0 + 1) (max 0 (max 0 0))) (max (max 0 0) 0)) 0) 0))
+                            (max 0 (max 0 0)))
+                          (max
+                            (max (max (max 0 (max 0 0)) 0)
+                              (max (max (max (max (max 0 0) 0) (max (max (max 0 (max 0 0)) 0) 0)) (max 0 (max 0 0)))
+                                (max
+                                  (max (max (max 0 (max 0 0)) 0)
+                                    (max
+                                      (max
+                                        (max (max (max 0 0) 0)
+                                          (max (max (max 0 (max 0 (max (max (max 0 0) 0) (max (max 0 0) 0)))) 0) 0))
+                                        (max 0 (max 0 0)))
+                                      (max (max (max (max 0 (max 0 0)) 0) (max (max (max 0 (max (max 0 0) 0)) 0) 0))
+                                        (max (max 0 0) (max 0 0)))))
+                                  (max (max 0 0) (max 0 0)))))
+                            (max (max 0 0) (max 0 0)))))
+                      (max (max 0 0) (max 0 0)))))
+                (max (max 0 0) (max 0 0)))))
+          (max (max (max 0 0) 0) 0))
+        0 *
+      ((Classical.indefiniteDescription
+            (fun C =>
+              ((perform storeInitial storeOp).link
+                    ((MachineKit.Control.Quote.Stored.conditional✝
+                          ((((Stored.Read.id
+                                        ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                          ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                    (Stored.Read.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                      ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                (Stored.Read.pure (ℕ × ℕ) fun p => p.1)).comp
+                            (Stored.Read.pure (ℕ × ℕ) fun ordinary => decide (ordinary = 0)))
+                          (((Stored.Program.tail storeLookup.ranked
+                                    (MachineKit.Control.Quote.Stored.checkedDecision✝ storeLookup.ranked.step
+                                      (Stored.DecisionCode.listCase
+                                        ((Stored.Read.id
+                                              ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                (Stored.spine (Stored.Head.value (ℕ × ℕ))))).comp
+                                          (Stored.Read.snd (Stored.plain (ℕ × ℕ) ℕ)
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)))))
+                                        (MachineKit.Control.Quote.Stored.doneCode✝
+                                          ((Stored.plain (ℕ × ℕ) ℕ).prod (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                          ((Stored.plain (ℕ × ℕ) ℕ).prod (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                          (Stored.Write.constant
+                                            ((Stored.plain (ℕ × ℕ) ℕ).prod (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                            none))
+                                        (MachineKit.Control.Quote.Stored.decisionMapIf✝
+                                          (fun context choice =>
+                                            match choice with
+                                            | Equation.done y => Decision.done y
+                                            | Equation.recur c «use» => Decision.next c context.1)
+                                          (fun context => Equation.done (some context.2.1.2))
+                                          (fun context => Equation.recur (context.1.1, context.2.2) fun v => v)
+                                          ((MachineKit.Control.Quote.Stored.pairPlain
+                                                (((Stored.Read.id
+                                                          (((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)))).prod
+                                                            ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                      (Stored.Read.fst
+                                                        ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                                        ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                  (Stored.Read.fst (Stored.plain (ℕ × ℕ) ℕ)
+                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)))))
+                                                ((((Stored.Read.id
+                                                              (((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)))).prod
+                                                                ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                          (Stored.Read.snd
+                                                            ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                                            ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                      (Stored.Read.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ))
+                                                        (Stored.spine (Stored.Head.value (ℕ × ℕ))))).comp
+                                                  (Stored.Read.pure (ℕ × ℕ) fun p => p.1))).comp
+                                            (Stored.Read.pure (ℕ × ℕ) fun ordinary => decide (ordinary.1 = ordinary.2)))
+                                          (MachineKit.Control.Quote.Stored.doneCode✝
+                                            ((Stored.plain (ℕ × ℕ) ℕ).prod (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                            ((Stored.plain (ℕ × ℕ) ℕ).prod (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                            (((((Stored.Read.id
+                                                                (((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)))).prod
+                                                                  ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                            (Stored.Read.snd
+                                                              ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                                (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                                              ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                        (Stored.Read.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ))
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ))))).comp
+                                                    (Stored.Read.pure (ℕ × ℕ) fun p => p.2)).comp
+                                                (Stored.Read.pure (ℕ × ℕ) fun ordinary => some ordinary)).toWrite)
+                                          (MachineKit.Control.Quote.Stored.nextCode✝ (Stored.plain (ℕ × ℕ) (Option ℕ))
+                                            ((((Stored.Read.id
+                                                          (((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)))).prod
+                                                            ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                      (Stored.Read.fst
+                                                        ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                                        ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                  (Stored.Read.fst (Stored.plain (ℕ × ℕ) ℕ)
+                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ))))).pair
+                                              (((Stored.Read.id
+                                                        (((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)))).prod
+                                                          ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                    (Stored.Read.snd
+                                                      ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                        (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                                      ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                                (Stored.Read.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ))
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ))))))
+                                            ((Stored.Read.id
+                                                  (((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)))).prod
+                                                    ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)))))).comp
+                                              (Stored.Read.fst
+                                                ((Stored.plain (ℕ × ℕ) ℕ).prod
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ))))
+                                                ((Stored.plain (ℕ × ℕ) (ℕ × ℕ)).prod
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ))))))))
+                                        (fun input scrutinee =>
+                                          match
+                                            match scrutinee with
+                                            | [] => Equation.done none
+                                            | a :: rest =>
+                                              if input.1 = a.1 then Equation.done (some a.2)
+                                              else Equation.recur (input.1, rest) fun v => v with
+                                          | Equation.done y => Decision.done y
+                                          | Equation.recur c «use» => Decision.next c input)
+                                        ⋯ ⋯))
+                                    ⋯).prepare
+                                (((((Stored.Write.id
+                                                  ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                              (Stored.Write.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                          (Stored.Write.pure (ℕ × ℕ) fun p => p.2)).comp
+                                      (Stored.Write.pure (ℕ × ℕ) fun p => p.1)).pair
+                                  (((Stored.Write.id
+                                            ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                              ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                        (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                          ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                    (Stored.Write.fst (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))))).bind
+                            (Stored.Program.action
+                              ((((Stored.Write.id
+                                            (((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                  ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).prod
+                                              (Stored.plain (ℕ × ℕ) (Option ℕ)))).comp
+                                        (Stored.Write.fst
+                                          ((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                          (Stored.plain (ℕ × ℕ) (Option ℕ)))).comp
+                                    (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                      ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).pair
+                                (((Stored.Read.id
+                                            (((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                  ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).prod
+                                              (Stored.plain (ℕ × ℕ) (Option ℕ)))).comp
+                                        (Stored.Read.snd
+                                          ((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                          (Stored.plain (ℕ × ℕ) (Option ℕ)))).comp
+                                    (Stored.Read.pure (ℕ × ℕ) fun ordinary => storeAnswer ordinary)).toWrite)))
+                          (MachineKit.Control.Quote.Stored.conditional✝
+                            ((((Stored.Read.id
+                                          ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                      (Stored.Read.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                  (Stored.Read.pure (ℕ × ℕ) fun p => p.1)).comp
+                              (Stored.Read.pure (ℕ × ℕ) fun ordinary => decide (ordinary = 1)))
+                            (Stored.Program.action
+                              (((((MachineKit.Control.Quote.Stored.writePairPlain✝
+                                                ((((Stored.Write.id
+                                                              ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                                ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                                  (Stored.spine
+                                                                    (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                          (Stored.Write.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                      (Stored.Write.pure (ℕ × ℕ) fun p => p.2)).comp
+                                                  (Stored.Write.pure (ℕ × ℕ) fun p => p.1))
+                                                ((((Stored.Write.id
+                                                              ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                                ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                                  (Stored.spine
+                                                                    (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                          (Stored.Write.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                      (Stored.Write.pure (ℕ × ℕ) fun p => p.2)).comp
+                                                  (Stored.Write.pure (ℕ × ℕ) fun p => p.2))).pair
+                                            (((Stored.Write.id
+                                                      ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                  (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                              (Stored.Write.fst (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                        (Stored.Write.cons (Stored.Head.value (ℕ × ℕ)))).pair
+                                    (((Stored.Write.id
+                                              ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                          (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                      (Stored.Write.snd (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).pair
+                                (Stored.Write.constant
+                                  ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                  0)))
+                            (MachineKit.Control.Quote.Stored.conditional✝
+                              ((((Stored.Read.id
+                                            ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                              ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                        (Stored.Read.fst (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                          ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                    (Stored.Read.pure (ℕ × ℕ) fun p => p.1)).comp
+                                (Stored.Read.pure (ℕ × ℕ) fun ordinary => decide (ordinary = 2)))
+                              (Stored.Program.action
+                                (((((Stored.Write.id
+                                                  ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                              (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                          (Stored.Write.fst (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).pair
+                                      (((((Stored.Write.id
+                                                        ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                          ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                    (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                      ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                (Stored.Write.fst (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).pair
+                                            (((Stored.Write.id
+                                                      ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                  (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                              (Stored.Write.snd (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                        (Stored.Write.cons (Stored.Head.value (ℕ × ℕ)).nested))).pair
+                                  (Stored.Write.constant
+                                    ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                      ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                    0)))
+                              (Stored.Program.listCase
+                                (((Stored.Read.id
+                                          ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                      (Stored.Read.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                  (Stored.Read.snd (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                (Stored.Program.action
+                                  (((Stored.Write.id
+                                            ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                              ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                        (Stored.Write.snd (Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ))
+                                          ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).pair
+                                    (Stored.Write.constant
+                                      ((Stored.plain (ℕ × ℕ) StoreRequest).prod
+                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                      0)))
+                                (Stored.Program.action
+                                  (((((Stored.Write.id
+                                                    (((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                                          ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).prod
+                                                      ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                        (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                                (Stored.Write.snd
+                                                  ((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                                  ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                            (Stored.Write.fst (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).pair
+                                        (((Stored.Write.id
+                                                  (((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).prod
+                                                    ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                      (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                              (Stored.Write.snd
+                                                ((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                                  ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                    (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                                ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                                  (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).comp
+                                          (Stored.Write.snd (Stored.spine (Stored.Head.value (ℕ × ℕ)))
+                                            (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))).pair
+                                    (Stored.Write.constant
+                                      (((Stored.plain (ℕ × ℕ) (ℕ × ℕ × ℕ)).prod
+                                            ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                              (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested))).prod
+                                        ((Stored.spine (Stored.Head.value (ℕ × ℕ))).prod
+                                          (Stored.spine (Stored.Head.value (ℕ × ℕ)).nested)))
+                                      0)))
+                                (fun input scrutinee =>
+                                  match scrutinee with
+                                  | [] => pure (input.2, 0)
+                                  | saved :: rest => pure ((saved, rest), 0))
+                                ⋯ ⋯)))).device
+                      ([],
+                        ((Stored.Seed.nil (Stored.Head.value (ℕ × ℕ))).prod
+                            (Stored.Seed.nil (Stored.Head.value (ℕ × ℕ)).nested)).value))).Solves
+                storeSpec.accepts fun x => C * (ok.work x + 1))
+            ⋯).1 *
+        (respond.work storeInitial (fun i s => (storeOp i s).value) (fun i s => (storeOp i s).cost) (id original) +
+          1))) still needs a representation law
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

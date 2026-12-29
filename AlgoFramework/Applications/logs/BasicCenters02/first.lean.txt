@@ -1,0 +1,96 @@
+import Engine.BasicAnalysis
+open Engine
+
+abbrev CenterInput := Nat × Nat × List Nat
+
+abbrev n (a : CenterInput) := a.1 + 1
+abbrev k (a : CenterInput) := a.2.1 + 1
+
+abbrev CenterState (a : CenterInput) :=
+  (Fin (n a) → Nat) × (Fin (n a) → Nat)
+
+def d (a : CenterInput) : Fin (n a) → Fin (n a) → Nat :=
+  Rectangle.matrix (n a) (n a) a.2.2
+
+def valid (a : CenterInput) : Prop :=
+  a.2.2.length = n a * n a ∧
+  (∀ x y, d a x y = d a y x) ∧
+  (∀ x y z, d a x z ≤ d a x y + d a y z) ∧
+  (∀ x, d a x x = 0)
+
+def initial (a : CenterInput) : CenterState a :=
+  (fun _ => 0,
+   fun x => d a x (IndexFold.argmax (Nat.succ_pos _) (d a x)))
+
+def pick (a : CenterInput) (s : CenterState a) : Fin (n a) :=
+  IndexFold.argmax (Nat.succ_pos _) s.2
+
+def advance (a : CenterInput) (s : CenterState a) : CenterState a :=
+  let p := pick a s
+  (fun x => s.1 x + if p = x then 1 else 0,
+   fun x => min (s.2 x) (d a x p))
+
+def trajectory (a : CenterInput) :=
+  History.atStep (advance a) (initial a)
+
+def result (a : CenterInput) : CenterState a :=
+  trajectory a (k a)
+
+def time (a : CenterInput) : Nat :=
+  (n a + 1) * (n a + k a + 1)
+
+def goal (a : CenterInput) (s : CenterState a) : Prop :=
+  (∑ x : Fin (n a), s.1 x) = k a ∧
+  (∀ x, (∃ y, 0 < s.1 y ∧ s.2 x = d a x y) ∧
+    (∀ y, 0 < s.1 y → s.2 x ≤ d a x y)) ∧
+  (∀ r : Nat, ∀ centers : Fin (k a) → Fin (n a),
+    (∀ x, ∃ j, d a x (centers j) ≤ r) →
+    ∀ x, s.2 x ≤ r + r)
+
+theorem ok (a : CenterInput) (ha : valid a) : goal a (result a) := by
+  rcases ha with ⟨_, hsym, htri, _⟩
+  let q : Nat → Fin (n a) := fun t => pick a (trajectory a t)
+  have hs (t : Nat) :
+      trajectory a (t + 1) = advance a (trajectory a t) :=
+    History.atStep_succ ..
+  have hc : (trajectory a (k a)).1 = Visits.count q (k a) := by
+    apply Visits.history_pointwise q (k a) (fun t => (trajectory a t).1)
+    · intro x
+      rfl
+    · intro t ht x
+      rw [hs t] <;> rfl
+  have hr (x : Fin (n a)) :
+      History.Running min (fun t => (trajectory a t).2 x)
+        (fun t => d a x (q t)) :=
+    History.Running.observe (advance a) (initial a) min
+      (fun s => s.2 x) (fun s => d a x (pick a s)) (fun _ => rfl)
+  have hmax (t : Nat) (x : Fin (n a)) :
+      (trajectory a t).2 x ≤ (trajectory a t).2 (q t) :=
+    IndexFold.le_argmax (Nat.succ_pos _) (trajectory a t).2 x
+  have hbase (x : Fin (n a)) :
+      d a x (q 0) ≤ (trajectory a 0).2 x :=
+    IndexFold.le_argmax (Nat.succ_pos _) (d a x) (q 0)
+  dsimp only [goal, result]
+  rw [hc]
+  refine ⟨Visits.total_count q (k a), ?_, ?_⟩
+  · intro x
+    constructor
+    · obtain ⟨i, hi, he⟩ :=
+        (hr x).min_attained (Nat.succ_pos _) (hbase x)
+      exact ⟨q i, (Visits.positive_iff q (k a) (q i)).2 ⟨i, hi, rfl⟩, he⟩
+    · intro y hy
+      obtain ⟨i, hi, he⟩ := (Visits.positive_iff q (k a) y).1 hy
+      rw [← he]
+      exact (hr x).le_sample hi
+  · intro r centers cover x
+    obtain ⟨i, j, hij, hjk, hclose⟩ :=
+      Collision.closePair (d a) hsym htri q centers cover
+    calc
+      (trajectory a (k a)).2 x ≤ (trajectory a j).2 x :=
+        (hr x).antitone hjk
+      _ ≤ (trajectory a j).2 (q j) := hmax j x
+      _ ≤ d a (q j) (q i) := (hr (q j)).le_sample hij
+      _ = d a (q i) (q j) := hsym _ _
+      _ ≤ r + r := hclose
+
+build_all verified within time for result from ok

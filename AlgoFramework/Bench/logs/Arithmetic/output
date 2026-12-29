@@ -1,0 +1,60 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:52:6: error: unsolved goals
+case pos
+k : ℕ
+ih : ∀ (a b : ℕ), b < 2 ^ k → turns a b ≤ 2 * k
+a b : ℕ
+h : b < 2 ^ (k + 1)
+hb : ¬b = 0
+hr : a % b = 0
+⊢ 1 ≤ 2 * (k + 1)
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:69:32: error: Type mismatch: After simplification, term
+  ha
+ has type
+  s.env 0 = a
+but is expected to have type
+  s.env 0 = a.gcd (s.env 1)
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:70:15: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  dite (?m.96 = ?m.96) ?m.98 ?m.99
+in the target expression
+  Exec [] W loop s s ((4 * if hb : s.env 1 = 0 then 0 else 1 + turns (s.env 1) (a % s.env 1)) + 1)
+
+case pos
+a W : ℕ
+s : State
+ha : s.env 0 = a
+haW : a < W
+hW : 1 < W
+hzero : 0 < W
+hbW : s.env 1 < W
+bz : s.env 1 = 0
+⊢ Exec [] W loop s s ((4 * if hb : s.env 1 = 0 then 0 else 1 + turns (s.env 1) (a % s.env 1)) + 1)
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:91:6: error: `simp` made no progress
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:125:55: error: unsolved goals
+x : ℕ × ℕ
+W : ℕ := valueBound x
+hW : 1 < W
+⊢ x.1 < max x.1 x.2 + 2 ∧ ?m.23 < max x.1 x.2 + 2
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:121:77: error: unsolved goals
+x : ℕ × ℕ
+W : ℕ := valueBound x
+hW : 1 < W
+⊢ ∃ y st k,
+    Exec prog.procs (valueBound x) prog.main
+        { env := Env.empty, heap := [], inStream := Code.encode x, outStream := [] } st k ∧
+      k ≤ stepBound x ∧ st.inStream = [] ∧ st.outStream = Code.encode y ∧ spec.valid x y
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:160:21: error: Function expected at
+  Nat.lt_two_pow_self
+but this term has type
+  ?m.108 < 2 ^ ?m.108
+
+Note: Expected a function because this term is being applied to the argument
+  _
+/home/jacketsj/proj/formalgo-setup/Bench/Arithmetic.lean:167:49: error: unsolved goals
+C : ℕ
+hc :
+  (tdWordRAM
+        [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub, WordRAM.Operation.mul,
+          WordRAM.Operation.div]).SolvableWithin
+    spec fun x => C * (stepBound x + (Code.encode x).length + 1)
+x : ℕ × ℕ
+⊢ C * (8 * (max x.1 x.2).size) + C * 8 = C * (8 * (max x.1 x.2).size) + C * 4 + C * 2 + C

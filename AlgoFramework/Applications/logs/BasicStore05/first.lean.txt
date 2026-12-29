@@ -1,0 +1,125 @@
+import Engine.Basic
+
+open Engine
+
+abbrev VDWrites := List (Nat × Nat)
+abbrev VDState := VDWrites × List VDWrites
+abbrev VDModel := (Nat → Nat) × List (Nat → Nat)
+abbrev VDRequest := Nat × Nat × Nat
+
+-- Zero represents absence, and v + 1 represents value v.
+def vdMap : VDWrites → Nat → Nat
+  | [], _ => 0
+  | (k, v) :: rest, key =>
+      if key = k then v + 1 else vdMap rest key
+
+def vdLookup : Recursive (Nat × VDWrites) Nat where
+  step x :=
+    match x.2 with
+    | [] => .done 0
+    | (k, v) :: rest =>
+        if x.1 = k then .done (v + 1)
+        else .recur (x.1, rest) (fun r => r)
+  rank x := x.2.length
+  decrease x := by
+    rcases x with ⟨key, xs⟩
+    cases xs with
+    | nil => simp
+    | cons p rest =>
+        rcases p with ⟨k, v⟩
+        by_cases h : key = k <;> simp [h]
+
+theorem vdLookupCorrect (x : Nat × VDWrites) :
+    vdLookup.eval x = vdMap x.2 x.1 := by
+  refine vdLookup.eval_eq (fun a => vdMap a.2 a.1) ?_ x
+  intro a
+  rcases a with ⟨key, xs⟩
+  cases xs with
+  | nil => simp [vdLookup, vdMap]
+  | cons p rest =>
+      rcases p with ⟨k, v⟩
+      by_cases h : key = k <;> simp [vdLookup, vdMap, h]
+
+theorem vdLookupRank (x : Nat × VDWrites) :
+    vdLookup.rank x = x.2.length := rfl
+
+def vdStart : VDState := ([], [])
+
+def vdInitial : VDModel := ((fun _ => 0), [])
+
+def vdView (s : VDState) : VDModel :=
+  (vdMap s.1, s.2.map vdMap)
+
+-- Command tags 0, 1 and 2 mean read, put and save.
+-- All other tags mean restore.
+def vdUpdate (x : VDModel × VDRequest) : VDModel × Nat :=
+  if x.2.1 = 0 then
+    (x.1, x.1.1 x.2.2.1)
+  else if x.2.1 = 1 then
+    (((fun key =>
+        if key = x.2.2.1 then x.2.2.2 + 1
+        else x.1.1 key), x.1.2), 0)
+  else if x.2.1 = 2 then
+    ((x.1.1, x.1.1 :: x.1.2), 0)
+  else
+    match x.1.2 with
+    | [] => (x.1, 0)
+    | saved :: rest => ((saved, rest), 0)
+
+def vdSpec := Protocol.action vdInitial vdUpdate
+
+def vdOp (i : VDRequest) (s : VDState) :
+    Charged (VDState × Nat) := do
+  if i.1 = 0 then
+    let r ← vdLookup.call (i.2.1, s.1)
+    pure (s, r)
+  else if i.1 = 1 then
+    pure (((i.2.1, i.2.2) :: s.1, s.2), 0)
+  else if i.1 = 2 then
+    pure ((s.1, s.1 :: s.2), 0)
+  else
+    match s.2 with
+    | [] => pure (s, 0)
+    | saved :: rest => pure ((saved, rest), 0)
+
+theorem vdReadCost (i : VDRequest) (s : VDState)
+    (h : i.1 = 0) :
+    (vdOp i s).cost = s.1.length := by
+  simp [vdOp, h, Charged.bind_cost, Charged.pure_cost,
+    Recursive.call_cost, vdLookupRank]
+
+def vdSize (s : VDState) : Nat :=
+  max s.1.length
+    (ListWork.peak (fun ws : VDWrites => ws.length) s.2)
+
+theorem ok :
+    PricedSimulation vdStart vdOp vdSpec
+      (fun s m => vdView s = m) vdSize 1 := by
+  refine PricedSimulation.ofView vdView ?_ ?_
+  · rfl
+  · intro i s
+    unfold Charged.Ensures
+    rcases s with ⟨xs, ss⟩
+    by_cases hr : i.1 = 0
+    · simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+        vdSize, hr, Charged.bind_cost, Charged.bind_value,
+        Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+        Recursive.call_value, vdLookupRank, vdLookupCorrect] <;> omega
+    · by_cases hp : i.1 = 1
+      · simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+          vdSize, vdMap, hr, hp, Charged.pure_cost,
+          Charged.pure_value, funext_iff] <;> omega
+      · by_cases hs : i.1 = 2
+        · simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+            vdSize, hr, hp, hs, Charged.pure_cost,
+            Charged.pure_value] <;> omega
+        · cases ss with
+          | nil =>
+              simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+                vdSize, hr, hp, hs, Charged.pure_cost,
+                Charged.pure_value] <;> omega
+          | cons saved rest =>
+              simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+                vdSize, hr, hp, hs, Charged.pure_cost,
+                Charged.pure_value] <;> omega
+-- build_all verified from ok

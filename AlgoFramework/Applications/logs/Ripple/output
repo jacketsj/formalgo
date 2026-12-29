@@ -1,0 +1,150 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Ripple.lean:45:9: error: unsolved goals
+case zero
+n x j : ℕ
+a : Array ℕ
+hs : a.size = n
+hj : j + 0 = n
+he : j = n
+⊢ value (pure (n + 1, a)).2 n = value a n
+/home/jacketsj/proj/formalgo-setup/Applications/Ripple.lean:64:8: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  i ≥ 1
+  h ≥ 0
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e + f - g - h ≥ 1
+  d ≥ 0
+  d - e - f ≤ 0
+  2*d - e - f ≥ 0
+  c ≥ 1
+  b ≥ 0
+  b + c ≥ -1
+where
+ b := ↑j
+ c := ↑fuel
+ d := ↑(value a n)
+ e := ↑(value (StateT.run (walk p.step n x fuel (j + 1 + 1)) (a.setIfInBounds j 0)).2 n)
+ f := ↑(digit (StateT.run (walk p.step n x fuel (j + 1 + 1)) (a.setIfInBounds j 0)).1) * ↑(2 ^ n)
+ g := ↑(value
+    (StateT.run
+        (walk
+          (fun n i x => do
+            let bit ← Engine.Access.read (i - 1)
+            if bit = 0 then do
+                write (i - 1) 1
+                pure 0
+              else do
+                write (i - 1) 0
+                pure (advance n i))
+          n x fuel (j + 1 + 1))
+        (a.setIfInBounds j 0)).2
+    n)
+ h := ↑(digit
+      (StateT.run
+          (walk
+            (fun n i x => do
+              let bit ← Engine.Access.read (i - 1)
+              if bit = 0 then do
+                  write (i - 1) 1
+                  pure 0
+                else do
+                  write (i - 1) 0
+                  pure (advance n i))
+            n x fuel (j + 1 + 1))
+          (a.setIfInBounds j 0)).1) *
+  ↑(2 ^ n)
+ i := ↑(cell a j)
+/home/jacketsj/proj/formalgo-setup/Applications/Ripple.lean:70:8: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  f ≥ 1
+  e ≥ 0
+  d ≥ 0
+  c ≥ 0
+  c - d ≤ 0
+  c - d + e ≤ -1
+  b ≥ 0
+  b ≥ -1
+where
+ b := ↑j
+ c := ↑2 ^ j
+ d := ↑(value a (j + 1))
+ e := ↑(value (pure (j + 1, a.setIfInBounds j 0)).2 (j + 1))
+ f := ↑(cell a j)
+/home/jacketsj/proj/formalgo-setup/Applications/Ripple.lean:67:44: warning: This simp argument is unused:
+  show j + 1 ≠ 0 by omega
+
+Hint: Omit it from the simp argument list.
+  simp [advance, ha, hf, walk, digit,̵ ̵s̵h̵o̵w̵ ̵j̵ ̵+̵ ̵1̵ ̵≠̵ ̵0̵ ̵b̵y̵ ̵o̵m̵e̵g̵a̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Ripple.lean:75:2: error: Type mismatch: After simplification, term
+  carry n x n 0 a hs (Decidable.byContradiction fun a_1 => increment._proof_1_3 n a a_1)
+ has type
+  (value
+        (StateT.run
+            (walk
+              (fun n i x => do
+                let bit ← Engine.Access.read (i - 1)
+                if bit = 0 then (fun a => 0) <$> write (i - 1) 1 else (fun a => advance n i) <$> write (i - 1) 0)
+              n x n 1)
+            a).2
+        n +
+      if
+          (StateT.run
+                (walk
+                  (fun n i x => do
+                    let bit ← Engine.Access.read (i - 1)
+                    if bit = 0 then (fun a => 0) <$> write (i - 1) 1 else (fun a => advance n i) <$> write (i - 1) 0)
+                  n x n 1)
+                a).1 =
+            0 then
+        0
+      else 2 ^ n) =
+    value a n + 1
+but is expected to have type
+  value
+        (pure
+            (if
+                  (StateT.run
+                        (walk
+                          (fun n i x => do
+                            let bit ← Engine.Access.read (i - 1)
+                            if bit = 0 then (fun a => 0) <$> write (i - 1) 1
+                              else (fun a => advance n i) <$> write (i - 1) 0)
+                          n x n (pure (1, a)).1)
+                        (pure (1, a)).2).1 =
+                    0 then
+                0
+              else 1,
+              (StateT.run
+                  (walk
+                    (fun n i x => do
+                      let bit ← Engine.Access.read (i - 1)
+                      if bit = 0 then (fun a => 0) <$> write (i - 1) 1 else (fun a => advance n i) <$> write (i - 1) 0)
+                    n x n (pure (1, a)).1)
+                  (pure (1, a)).2).2)).2
+        n +
+      (pure
+            (if
+                  (StateT.run
+                        (walk
+                          (fun n i x => do
+                            let bit ← Engine.Access.read (i - 1)
+                            if bit = 0 then (fun a => 0) <$> write (i - 1) 1
+                              else (fun a => advance n i) <$> write (i - 1) 0)
+                          n x n (pure (1, a)).1)
+                        (pure (1, a)).2).1 =
+                    0 then
+                0
+              else 1,
+              (StateT.run
+                  (walk
+                    (fun n i x => do
+                      let bit ← Engine.Access.read (i - 1)
+                      if bit = 0 then (fun a => 0) <$> write (i - 1) 1 else (fun a => advance n i) <$> write (i - 1) 0)
+                    n x n (pure (1, a)).1)
+                  (pure (1, a)).2).2)).1 *
+        2 ^ n =
+    value a n + 1
+/home/jacketsj/proj/formalgo-setup/Applications/Ripple.lean:77:0: error: unsupported transaction value if key = 0 then 0 else 1

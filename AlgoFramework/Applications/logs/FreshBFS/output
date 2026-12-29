@@ -1,0 +1,111 @@
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:55:69: error: unsolved goals
+n : ℕ
+g : Graph n
+s : Labels n
+x : Entry n
+v : Fin n
+k : ℕ
+⊢ v ∈ fresh g s x.1 → (x.2 + 1 = k ↔ k = x.2 + 1)
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:57:15: warning: This simp argument is unused:
+  and_comm
+
+Hint: Omit it from the simp argument list.
+  simp [batch,̵ ̵a̵n̵d̵_̵c̵o̵m̵m̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:190:4: error: unsolved goals
+case ordered.refine_1
+n : ℕ
+g : Graph n
+source : Fin n
+s : Labels n
+x : Entry n
+q : List (Entry n)
+I : Inv g source s (x :: q)
+head : x.1 ∈ s.seen ∧ s.hops x.1 = x.2
+floor : ∀ y ∈ x :: q, x.2 ≤ y.2
+tail_label : ∀ y ∈ q, y.1 ∈ s.seen ∧ s.hops y.1 = y.2
+old_window : ∀ v ∈ s.seen, s.hops v ≤ x.2 + 1
+⊢ List.Pairwise (fun a b => True) (fresh g s x.1)
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:224:13: error(lean.unknownIdentifier): Unknown constant `Fin.card_finset_fin_le`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:216:70: error: unsolved goals
+n : ℕ
+g : Graph n
+s : Labels n
+x : Entry n
+hdisj : Disjoint s.seen (fresh g s x.1).toFinset
+hc : (s.seen ∪ (fresh g s x.1).toFinset).card = s.seen.card + (fresh g s x.1).toFinset.card
+hlen : (fresh g s x.1).toFinset.card = (fresh g s x.1).length
+⊢ (batch g s x).length + potential (advance g s x) = potential s
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:269:8: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  d ≥ 0
+  d - e ≥ 0
+  c ≥ 0
+  c + d - e ≥ 0
+  b ≥ 0
+  a ≥ 0
+  a - b - c - d + e ≥ 0
+  a - c - d ≤ -1
+where
+ a := ↑fuel
+ b := ↑((Engine.Fifo.queue (Entry n)).contents rest).length
+ c := ↑(potential (advance g s x))
+ d := ↑((fifo n).contents queue).length
+ e := ↑((fifo n).contents rest).length
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:279:30: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  j ≥ 0
+  i ≥ 0
+  h ≥ 0
+  f ≥ 0
+  e ≥ 0
+  d ≥ 0
+  d - e ≥ 0
+  c ≥ 0
+  c - h ≥ 0
+  c + d - e ≥ 0
+  c + d - e - i + j ≤ -1
+  c + d - i ≥ 0
+  b ≥ 0
+  a ≥ 0
+  a - b - c - d + e ≥ -1
+  a - d - f ≥ 0
+where
+ a := ↑fuel
+ b := ↑(x :: (Engine.Fifo.queue (Entry n)).contents rest).length
+ c := ↑(potential (advance g s x))
+ d := ↑((fifo n).contents queue).length
+ e := ↑((fifo n).contents rest).length
+ f := ↑(potential next)
+ h := ↑r.2.1
+ i := ↑r.2.2
+ j := ↑((Engine.Fifo.queue (Entry n)).contents rest).length
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:305:9: error: Tactic `cases` failed with a nested error:
+Dependent elimination failed: Failed to solve equation
+  Nat.add 1 r.2.1 =
+    [(source, 0)].length.add
+      (Engine.Priority.Worklist.drain (Engine.Fifo.meter (Entry n)) (expand g) n (initial source)
+          ((Engine.Fifo.meter (Entry n)).push (source, 0)
+              ((Engine.Fifo.queue (Entry n)).pushAllMeasured (Engine.Fifo.meter (Entry n)).push []
+                  (Engine.Fifo.queue (Entry n)).empty).1).1).pushes
+at case `Eq.refl`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:322:29: error(lean.unknownIdentifier): Unknown constant `Option.none_ne_some`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:323:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce
+
+case neg
+n : ℕ
+g : Graph n
+source target : Fin n
+k : ℕ
+I : Inv g source (run g source).state []
+hv : target ∉ (run g source).state.seen
+⊢ none = some k ↔ Walk g source target k ∧ ∀ (j : ℕ), Walk g source target j → k ≤ j
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshBFS.lean:322:50: warning: This simp argument is unused:
+  false_iff
+
+Hint: Omit it from the simp argument list.
+  simp only [hv, if_false, Option.none_ne_some,̵ ̵f̵a̵l̵s̵e̵_̵i̵f̵f̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

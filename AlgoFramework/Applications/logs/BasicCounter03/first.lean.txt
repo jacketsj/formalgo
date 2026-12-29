@@ -1,0 +1,103 @@
+import Engine.Basic
+open Engine
+
+def bcBit : Bool → Nat
+  | false => 0
+  | true => 1
+
+def bcValue : List Bool → Nat
+  | [] => 0
+  | b :: bs => bcBit b + 2 * bcValue bs
+
+def bcCredit (xs : List Bool) : Nat := (xs.map bcBit).sum
+
+def bcVisit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  if b then (false, 1, true) else (true, 0, false)
+
+def bcStart (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def bcStep (xs : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  editPrefix bcVisit 1 xs
+
+def bcSpec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n := o ≤ 1 ∧ n < 2 ^ p ∧ m + 1 = n + (if o = 1 then 2 ^ p else 0)
+
+theorem bcRange (xs : List Bool) : bcValue xs < 2 ^ xs.length := by
+  induction xs with
+  | nil => simp [bcValue]
+  | cons b bs ih =>
+    cases b <;> simp [bcValue, bcBit, pow_succ] <;> omega
+
+theorem bcZero (p : Nat) : bcValue (List.replicate p false) = 0 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => simp [List.replicate_succ, bcValue, bcBit, ih]
+
+theorem bcArithmetic (xs : List Bool) :
+    let r := editPrefix bcVisit 1 xs
+    r.value.2 ≤ 1 ∧
+      bcValue xs + 1 = bcValue r.value.1 +
+        (if r.value.2 = 1 then 2 ^ xs.length else 0) := by
+  induction xs with
+  | nil => simp [editPrefix, bcValue]
+  | cons b bs ih =>
+    cases b with
+    | false =>
+      simp [editPrefix.cons, bcVisit, bcValue, bcBit] <;> omega
+    | true =>
+      by_cases h : (editPrefix bcVisit 1 bs).value.2 = 1
+      <;> simp [editPrefix.cons, bcVisit, bcValue, bcBit, pow_succ, h] at ih ⊢
+      <;> omega
+
+def bcChanges : List Bool → List Bool → Nat
+  | b :: bs, c :: cs => (if b = c then 0 else 1) + bcChanges bs cs
+  | _, _ => 0
+
+theorem bcChangesSelf (xs : List Bool) : bcChanges xs xs = 0 := by
+  induction xs with
+  | nil => rfl
+  | cons b bs ih => simp [bcChanges, ih]
+
+theorem bcChangesCost (xs : List Bool) :
+    (editPrefix bcVisit 1 xs).cost =
+      bcChanges xs (editPrefix bcVisit 1 xs).value.1 := by
+  induction xs with
+  | nil => simp [editPrefix, bcChanges]
+  | cons b bs ih =>
+    cases b <;> simp [editPrefix.cons, bcVisit, bcChanges, bcChangesSelf, ih]
+
+theorem bcPay (s : Nat) (b : Bool) :
+    let t := bcVisit s b
+    1 + bcBit t.1 + (if t.2.2 then 2 else 0) ≤ 2 + bcBit b := by
+  cases b <;> decide
+
+theorem bcAmortized (xs : List Bool) :
+    (editPrefix bcVisit 1 xs).cost +
+      bcCredit (editPrefix bcVisit 1 xs).value.1 ≤ 2 + bcCredit xs := by
+  exact editPrefix.amortized bcVisit bcBit (fun _ => 2) bcPay 1 xs
+
+theorem bcLocal : (service bcStart bcStep).Provides bcSpec
+    (fun p => p + 1) (fun _ _ => 2 + 1) := by
+  refine service.indexed (size := id) 2 List.length bcValue bcCredit ?_ ?_ ?_ ?_
+  · intro p
+    simp [bcStart, bcSpec, bcZero, bcCredit, bcBit, List.map_replicate, List.sum_replicate_nat]
+  · intro s i
+    simp [bcStep]
+  · intro s i
+    exact bcAmortized s
+  · intro s i
+    have h := bcArithmetic s
+    have r := bcRange (editPrefix bcVisit 1 s).value.1
+    have len : (editPrefix bcVisit 1 s).value.1.length = s.length := by simp
+    rw [len] at r
+    exact ⟨h.1, r, h.2⟩
+
+def work (x : List Nat × Nat) := x.2 + x.1.length
+
+theorem ok : (service bcStart bcStep).batch.RunsIn
+    (fun x ys => (bcSpec x.2).accepts x.1 ys) work :=
+  bcLocal.linear
+
+-- build_all verified within work from ok

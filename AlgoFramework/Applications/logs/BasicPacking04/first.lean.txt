@@ -1,0 +1,206 @@
+import Engine.BasicAnalysis
+
+open Engine
+open Engine.FinitePairing
+open scoped BigOperators
+
+abbrev PackInput := Nat × Nat × Nat × Nat × List Nat
+
+abbrev packM (x : PackInput) : Nat := x.1 + 1
+abbrev packN (x : PackInput) : Nat := x.2.1 + 1
+abbrev packS (x : PackInput) : Nat := x.2.2.1
+abbrev packB (x : PackInput) : Nat := x.2.2.2.1
+
+def packA (x : PackInput) : Fin (packM x) → Fin (packN x) → Nat :=
+  Rectangle.matrix (packM x) (packN x) x.2.2.2.2
+
+def packT (x : PackInput) : Nat :=
+  packM x * packB x * packB x
+
+abbrev PackState (x : PackInput) :=
+  (Fin (packM x) → Nat) × (Fin (packN x) → Nat)
+
+def packInit (x : PackInput) : PackState x :=
+  (fun _ => 0, fun _ => 0)
+
+def packChoose (x : PackInput) (w : Fin (packM x) → Nat) :
+    Fin (packN x) :=
+  IndexFold.argmin (show 0 < packN x from Nat.succ_pos _)
+    (fun j => pair w (fun i => packA x i j))
+
+def packMean (x : PackInput) (w : Fin (packM x) → Nat)
+    (j : Fin (packN x)) : Nat :=
+  Grid.bounded (pair w (fun i => packA x i j)) (total w) (packB x)
+
+def packStep (x : PackInput) (z : PackState x) : PackState x :=
+  let j := packChoose x z.1
+  let b := packMean x z.1 j
+  (fun i => z.1 i + packA x i j - b,
+    Function.update z.2 j (z.2 j + 1))
+
+def packPath (x : PackInput) : Nat → PackState x :=
+  History.atStep (packStep x) (packInit x)
+
+theorem packPath_succ (x : PackInput) (t : Nat) :
+    packPath x (t + 1) = packStep x (packPath x t) :=
+  History.atStep_succ ..
+
+def packW (x : PackInput) (t : Nat) : Fin (packM x) → Nat :=
+  (packPath x t).1
+
+def packC (x : PackInput) (t : Nat) : Fin (packN x) → Nat :=
+  (packPath x t).2
+
+def packJ (x : PackInput) (t : Nat) : Fin (packN x) :=
+  packChoose x (packW x t)
+
+def packFee (x : PackInput) (t : Nat) : Nat :=
+  packMean x (packW x t) (packJ x t)
+
+def packInc (x : PackInput) (t : Nat) (i : Fin (packM x)) : Nat :=
+  packA x i (packJ x t)
+
+def packCounts (x : PackInput) : Fin (packN x) → Nat :=
+  packC x (packT x)
+
+def packHeavy (x : PackInput) : Fin (packM x) :=
+  IndexFold.argmax (show 0 < packM x from Nat.succ_pos _)
+    (mulVec (packA x) (packCounts x))
+
+def packD (x : PackInput) : Nat :=
+  mulVec (packA x) (packCounts x) (packHeavy x)
+
+def result (x : PackInput) : List Nat × Nat :=
+  (Coordinates.materialize (packCounts x), packD x)
+
+def time (x : PackInput) : Nat :=
+  (packT x + 1) * ((packM x + 1) * (packN x + 1) + packB x)
+
+def packValid (x : PackInput) : Prop :=
+  x.2.2.2.2.length = packM x * packN x ∧
+  0 < packS x ∧
+  0 < packB x ∧
+  (∀ i j, packA x i j ≤ packB x) ∧
+  (∀ j, packS x ≤ ∑ i, packA x i j)
+
+def packGoal (x : PackInput) (o : List Nat × Nat) : Prop :=
+  o.1.length = packN x ∧
+  (packValid x →
+    0 < o.2 ∧
+    (∀ j, 0 ≤ scaled ℚ (Coordinates.vector (packN x) o.1)
+      (packS x) o.2 j) ∧
+    (∀ i, mulVec (liftMatrix ℚ (packA x))
+      (scaled ℚ (Coordinates.vector (packN x) o.1)
+        (packS x) o.2) i ≤ (packS x : ℚ)) ∧
+    ∀ y : Fin (packN x) → ℚ,
+      (∀ j, 0 ≤ y j) →
+      (∀ i, mulVec (liftMatrix ℚ (packA x)) y i ≤ (packS x : ℚ)) →
+      total y ≤ (1 + 2 * (packM x : ℚ) / (packS x : ℚ)) *
+        total (scaled ℚ (Coordinates.vector (packN x) o.1)
+          (packS x) o.2))
+
+theorem ok (x : PackInput) : packGoal x (result x) := by
+  simp only [packGoal, result, Coordinates.vector_materialize]
+  constructor
+  · simp
+  rintro ⟨_, hs, hB, hentry, hcolumn⟩
+  have hT : 0 < packT x :=
+    Nat.mul_pos (Nat.mul_pos (Nat.succ_pos _) hB) hB
+  have hzero : ∀ i, packW x 0 i = 0 := by
+    intro i
+    simp [packW, packPath, packInit]
+  have hmove : ∀ t < packT x, ∀ i,
+      packW x (t + 1) i =
+        packW x t i + packInc x t i - packFee x t := by
+    intro t ht i
+    change (packPath x (t + 1)).1 i = _
+    rw [packPath_succ]
+    rfl
+  have hcenter : ∀ t < packT x,
+      packFee x t = Grid.roundUp (pair (packW x t) (packInc x t))
+        (total (packW x t)) := by
+    intro t ht
+    unfold packFee packMean packInc
+    exact Grid.bounded_mean (packW x t)
+      (fun i => packA x i (packJ x t)) (packB x)
+      (fun i => hentry i (packJ x t))
+  have hsize : ∀ t < packT x, ∀ i, packInc x t i ≤ packB x := by
+    intro t ht i
+    exact hentry i (packJ x t)
+  have hrate : Fintype.card (Fin (packM x)) * packB x ^ 2 ≤ packT x := by
+    simp [packT, pow_two, Nat.mul_assoc]
+  have hload : ∀ i, (∑ t ∈ Finset.range (packT x), packInc x t i) ≤
+      (∑ t ∈ Finset.range (packT x), packFee x t) + packT x :=
+    Quadratic.centered hzero hmove hcenter hsize hrate
+  have hcount : packCounts x = Visits.count (packJ x) (packT x) := by
+    unfold packCounts
+    apply Visits.history_eq (packJ x) (packT x) (packC x)
+    · first
+      | rfl
+      | intro j; rfl
+    · intro t ht
+      change (packPath x (t + 1)).2 = _
+      rw [packPath_succ]
+      rfl
+  have htotal : total (packCounts x) = packT x := by
+    rw [hcount, Visits.total_visits]
+  have hrow : ∀ i, mulVec (packA x) (packCounts x) i =
+      ∑ t ∈ Finset.range (packT x), packInc x t i := by
+    intro i
+    rw [hcount, Visits.mulVec_count]
+    rfl
+  have hupper : ∀ i, mulVec (packA x) (packCounts x) i ≤ packD x := by
+    intro i
+    exact IndexFold.le_argmax (show 0 < packM x from Nat.succ_pos _)
+      (mulVec (packA x) (packCounts x)) i
+  have hd : 0 < packD x :=
+    positive_upper (packA x) (packCounts x) hs
+      (by rwa [htotal]) hupper hcolumn
+  refine ⟨hd, ?_, ?_, ?_⟩
+  · intro j
+    exact scaled_nonneg (packCounts x) (packS x) (packD x) j
+  · exact mulVec_scaled_le (packA x) (packCounts x) (packS x) hd hupper
+  intro y hy hfeas
+  have hnonneg : 0 ≤ total y := by
+    unfold total
+    exact Finset.sum_nonneg (fun j _ => hy j)
+  have hcard : total y ≤ (packM x : ℚ) := by
+    simpa only [Fintype.card_fin] using
+      (total_le_card (packA x) y hs hy hfeas hcolumn)
+  have hsQ : 0 < (packS x : ℚ) := Nat.cast_pos.mpr hs
+  have hdQ : 0 < (packD x : ℚ) := Nat.cast_pos.mpr hd
+  have hbound : ∀ t < packT x,
+      (packFee x t : ℚ) * total y ≤ (packS x : ℚ) + total y := by
+    intro t ht
+    have hmin : ∀ j, pair (packW x t) (packInc x t) ≤
+        pair (packW x t) (fun i => packA x i j) := by
+      intro j
+      exact IndexFold.argmin_le (show 0 < packN x from Nat.succ_pos _)
+        (fun j => pair (packW x t) (fun i => packA x i j)) j
+    have hinter :
+        (pair (packW x t) (packInc x t) : ℚ) * total y ≤
+          (total (packW x t) : ℚ) * (packS x : ℚ) :=
+      interchange_cast (packA x) y (packW x t) (packS x : ℚ)
+        (pair (packW x t) (packInc x t)) hy hfeas hmin
+    rw [hcenter t ht]
+    exact Grid.cast_roundUp_le (packW x t) (packInc x t)
+      hsQ.le hnonneg hinter
+  have hbudget : packD x ≤
+      (∑ t ∈ Finset.range (packT x), packFee x t) + packT x := by
+    unfold packD
+    rw [hrow]
+    exact hload (packHeavy x)
+  have hscaled :
+      (packD x : ℚ) * total y ≤
+        (packT x : ℚ) * ((packS x : ℚ) + 2 * total y) := by
+    calc
+      (packD x : ℚ) * total y ≤
+          (packT x : ℚ) * ((packS x : ℚ) + total y + total y) :=
+        History.mean_scaled_le hnonneg hbudget hbound
+      _ = (packT x : ℚ) * ((packS x : ℚ) + 2 * total y) := by ring
+  rw [total_scaled, htotal]
+  exact Relative.upper hsQ hdQ (Nat.cast_nonneg _)
+    hscaled (by linarith : (packS x : ℚ) + 2 * total y ≤
+      (packS x : ℚ) + 2 * (packM x : ℚ))
+
+-- build_all verified within time for result from ok

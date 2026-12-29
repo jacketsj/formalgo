@@ -1,0 +1,73 @@
+Source.lean:43:41: warning: This simp argument is unused:
+  refreshDistSelf
+
+Hint: Omit it from the simp argument list.
+  simp [refreshSpec, refreshHandle, h,̵ ̵r̵e̵f̵r̵e̵s̵h̵D̵i̵s̵t̵S̵e̵l̵f̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:42:62: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:42:62: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:43:58: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Deploy.lean:6:0: error: a value in ((physical.1.1, physical.1.2),
+  (physical.2.1.1,
+    MachineKit.Control.Row.write physical.2.1.2 (physical.2.2.1 * MachineKit.Control.Layout.width (ℕ × ℕ))
+      (physical.2.2.2.1,
+        if
+            physical.2.2.2.2 + 1 ≤
+              physical.2.2.2.1 -
+                  (match (id original).2.1[id physical.2.2.1]? with
+                    | some x => x
+                    | none => default).2 +
+                ((match (id original).2.1[id physical.2.2.1]? with
+                    | some x => x
+                    | none => default).2 -
+                  physical.2.2.2.1) then
+          physical.2.2.2.1
+        else
+          (match (id original).2.1[id physical.2.2.1]? with
+            | some x => x
+            | none => default).2)),
+  if
+      physical.2.2.2.2 + 1 ≤
+        physical.2.2.2.1 -
+            (match (id original).2.1[id physical.2.2.1]? with
+              | some x => x
+              | none => default).2 +
+          ((match (id original).2.1[id physical.2.2.1]? with
+              | some x => x
+              | none => default).2 -
+            physical.2.2.2.1) then
+    physical.2.2.2.1
+  else
+    (match (id original).2.1[id physical.2.2.1]? with
+      | some x => x
+      | none => default).2,
+  physical.2.2.2.1 -
+      (match (id original).2.1[id physical.2.2.1]? with
+        | some x => x
+        | none => default).1 +
+    ((match (id original).2.1[id physical.2.2.1]? with
+        | some x => x
+        | none => default).1 -
+      physical.2.2.2.1),
+  if
+      physical.2.2.2.2 + 1 ≤
+        physical.2.2.2.1 -
+            (match (id original).2.1[id physical.2.2.1]? with
+              | some x => x
+              | none => default).2 +
+          ((match (id original).2.1[id physical.2.2.1]? with
+              | some x => x
+              | none => default).2 -
+            physical.2.2.2.1) then
+    physical.2.2.2.2 + 1
+  else 0) still needs a representation law
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

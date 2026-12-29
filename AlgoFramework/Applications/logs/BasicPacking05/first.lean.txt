@@ -1,0 +1,176 @@
+import Engine.BasicAnalysis
+open Engine
+open Engine.FinitePairing
+
+abbrev Input := Nat × Nat × Nat × Nat × List Nat
+
+abbrev m (x : Input) := x.1 + 1
+abbrev n (x : Input) := x.2.1 + 1
+abbrev s (x : Input) := x.2.2.1
+abbrev B (x : Input) := x.2.2.2.1
+
+def a (x : Input) := Rectangle.matrix (m x) (n x) x.2.2.2.2
+
+def valid (x : Input) : Prop :=
+  0 < s x ∧ 0 < B x ∧
+  (∀ i j, a x i j ≤ B x) ∧
+  (∀ j, s x ≤ ∑ i, a x i j)
+
+def T (x : Input) := m x * B x * B x
+
+abbrev State (x : Input) :=
+  (Fin (m x) → Nat) × (Fin (n x) → Nat)
+
+def initial (x : Input) : State x := (fun _ => 0, fun _ => 0)
+
+def select (x : Input) (w : Fin (m x) → Nat) : Fin (n x) :=
+  IndexFold.argmin (Nat.succ_pos _) (fun j => pair w (fun i => a x i j))
+
+def charge (x : Input) (w : Fin (m x) → Nat) (j : Fin (n x)) :=
+  Grid.bounded (pair w (fun i => a x i j)) (total w) (B x)
+
+def step (x : Input) (z : State x) : State x :=
+  let j := select x z.1
+  let b := charge x z.1 j
+  (fun i => z.1 i + a x i j - b,
+   fun k => z.2 k + if j = k then 1 else 0)
+
+def path (x : Input) := History.atStep (step x) (initial x)
+
+theorem path_succ (x : Input) (t : Nat) :
+    path x (t + 1) = step x (path x t) :=
+  History.atStep_succ ..
+
+def weights (x : Input) (t : Nat) := (path x t).1
+
+def counts (x : Input) (t : Nat) := (path x t).2
+
+def chosen (x : Input) (t : Nat) := select x (weights x t)
+
+def inc (x : Input) (t : Nat) (i : Fin (m x)) :=
+  a x i (chosen x t)
+
+def fee (x : Input) (t : Nat) :=
+  charge x (weights x t) (chosen x t)
+
+def heavy (x : Input) (v : Fin (n x) → Nat) : Fin (m x) :=
+  IndexFold.argmax (Nat.succ_pos _) (mulVec (a x) v)
+
+def diameter (x : Input) (v : Fin (n x) → Nat) :=
+  mulVec (a x) v (heavy x v)
+
+def result (x : Input) : List Nat × Nat :=
+  let c := counts x (T x)
+  (Coordinates.materialize c, diameter x c)
+
+def time (x : Input) :=
+  (T x + 1) * ((m x + 1) * (n x + 1) + B x)
+
+def feasible (x : Input) (y : Fin (n x) → ℚ) : Prop :=
+  (∀ j, 0 ≤ y j) ∧
+  (∀ i, mulVec (liftMatrix ℚ (a x)) y i ≤ (s x : ℚ))
+
+def goal (x : Input) (r : List Nat × Nat) : Prop :=
+  valid x →
+  r.1.length = n x ∧ 0 < r.2 ∧
+  feasible x (scaled ℚ (Coordinates.vector (n x) r.1) (s x) r.2) ∧
+  ∀ y : Fin (n x) → ℚ, feasible x y →
+    total y ≤ (1 + 2 * (m x : ℚ) / (s x : ℚ)) *
+      total (scaled ℚ (Coordinates.vector (n x) r.1) (s x) r.2)
+
+theorem ok (x : Input) : goal x (result x) := by
+  intro hx
+  rcases hx with ⟨hs, hB, hentry, hcolumn⟩
+  have hT : 0 < T x :=
+    Nat.mul_pos (Nat.mul_pos (Nat.succ_pos _) hB) hB
+  have hwzero (i : Fin (m x)) : weights x 0 i = 0 := by
+    simp [weights, path, initial]
+  have hczero (j : Fin (n x)) : counts x 0 j = 0 := by
+    simp [counts, path, initial]
+  have hwmove (t : Nat) (i : Fin (m x)) :
+      weights x (t + 1) i = weights x t i + inc x t i - fee x t := by
+    change (path x (t + 1)).1 i = _
+    rw [path_succ]
+    rfl
+  have hcmove (t : Nat) (j : Fin (n x)) :
+      counts x (t + 1) j =
+        counts x t j + if chosen x t = j then 1 else 0 := by
+    change (path x (t + 1)).2 j = _
+    rw [path_succ]
+    rfl
+  have hcenter (t : Nat) (ht : t < T x) :
+      fee x t = Grid.roundUp (pair (weights x t) (inc x t))
+        (total (weights x t)) := by
+    exact Grid.bounded_mean (weights x t) (inc x t) (B x)
+      (fun i => hentry i (chosen x t))
+  have hrate : Fintype.card (Fin (m x)) * B x ^ 2 ≤ T x := by
+    simp [T, pow_two, Nat.mul_assoc]
+  have hcumul (i : Fin (m x)) :
+      (∑ t ∈ Finset.range (T x), inc x t i) ≤
+        (∑ t ∈ Finset.range (T x), fee x t) + T x :=
+    Quadratic.centered hwzero (fun t _ i => hwmove t i)
+      hcenter (fun t _ i => hentry i (chosen x t)) hrate i
+  have hcount : counts x (T x) = Visits.count (chosen x) (T x) :=
+    Visits.history_pointwise (chosen x) (T x) (counts x)
+      hczero (fun t _ j => hcmove t j)
+  have htotal : total (counts x (T x)) = T x := by
+    rw [hcount, Visits.total_visits]
+  have hrow (i : Fin (m x)) :
+      mulVec (a x) (counts x (T x)) i =
+        ∑ t ∈ Finset.range (T x), inc x t i := by
+    simp only [hcount, Visits.mulVec_count, inc]
+  have hupper (i : Fin (m x)) :
+      mulVec (a x) (counts x (T x)) i ≤ diameter x (counts x (T x)) :=
+    IndexFold.le_argmax (Nat.succ_pos _)
+      (mulVec (a x) (counts x (T x))) i
+  have hd : 0 < diameter x (counts x (T x)) :=
+    positive_upper (a x) (counts x (T x)) hs
+      (by rw [htotal]; exact hT) hupper hcolumn
+  have hbudget :
+      diameter x (counts x (T x)) ≤
+        (∑ t ∈ Finset.range (T x), fee x t) + T x := by
+    unfold diameter
+    rw [hrow]
+    exact hcumul (heavy x (counts x (T x)))
+  unfold goal result
+  intro _
+  simp only [Coordinates.vector_materialize]
+  refine ⟨by simp, hd, ⟨?_, ?_⟩, ?_⟩
+  · intro j
+    exact scaled_nonneg (counts x (T x)) (s x)
+      (diameter x (counts x (T x))) j
+  · exact mulVec_scaled_le (a x) (counts x (T x)) (s x) hd hupper
+  · intro y hy
+    rcases hy with ⟨hyzero, hyrows⟩
+    have hv : 0 ≤ total y := by
+      unfold total
+      exact Finset.sum_nonneg (fun j _ => hyzero j)
+    have hvm : total y ≤ (m x : ℚ) := by
+      simpa only [Fintype.card_fin] using
+        (total_le_card (a x) y hs hyzero hyrows hcolumn)
+    have hlocal (t : Nat) (ht : t < T x) :
+        (fee x t : ℚ) * total y ≤ (s x : ℚ) + total y := by
+      have hlo (j : Fin (n x)) :
+          pair (weights x t) (inc x t) ≤
+            pair (weights x t) (fun i => a x i j) :=
+        IndexFold.argmin_le (Nat.succ_pos _)
+          (fun j => pair (weights x t) (fun i => a x i j)) j
+      have hex := interchange_cast (a x) y (weights x t) (s x)
+        (pair (weights x t) (inc x t)) hyzero hyrows hlo
+      rw [hcenter t ht]
+      apply Grid.cast_roundUp_le (weights x t) (inc x t)
+        (show (0 : ℚ) ≤ (s x : ℚ) by positivity) hv
+      simpa only [mul_comm] using hex
+    have hscaled :
+        (diameter x (counts x (T x)) : ℚ) * total y ≤
+          (T x : ℚ) * ((s x : ℚ) + total y + total y) :=
+      History.mean_scaled_le hv hbudget hlocal
+    rw [total_scaled, htotal]
+    exact Relative.upper
+      (show (0 : ℚ) < (s x : ℚ) by exact_mod_cast hs)
+      (show (0 : ℚ) < (diameter x (counts x (T x)) : ℚ) by
+        exact_mod_cast hd)
+      (show (0 : ℚ) ≤ (T x : ℚ) by positivity)
+      hscaled (by linarith)
+
+-- build_all verified within time for result from ok

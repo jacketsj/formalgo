@@ -1,0 +1,818 @@
+                                       Block-Convex Flow
+
+
+
+1    Introduction
+A cost can depend on a thousand flows through just two numbers, such as the totals on two sets of
+edges. For a few sums per cost, our algorithm runs in nearly linear time for fixed accuracy, curvature
+and evaluation time, up to logarithmic factors in the data.
+
+Block-convex flow. The input is a directed graph G = (V, E) with bounds 0 ≤ ℓe < ue and net demands
+b v . Partition the edges into groups S j and give each edge a coefficient ae > 0. The load of group j is
+                                                      X
+                                          zj( f ) =           ae ( f e − ℓe ).
+                                                      e∈S j
+
+
+Partition the groups into blocks B ∈ B. Each block has a convex cost CB : R≥0
+                                                                           B
+                                                                              → R≥0 . Write zB = (z j ) j∈B .
+The only variables are the edge flows f e .
+                                                  X
+                            minimize C(z( f )) =     CB (zB ( f ))
+                              f ∈R E
+                                                      B∈B
+                           subject to ℓe ≤ f e ≤ ue                               (e ∈ E),               (1)
+                                         X                    X
+                                               fe −                   fe = bv     (v ∈ V ).
+                                        e enters v       e leaves v
+
+Write OPT for the minimum and m = |V | + |E|. A singleton group with ae = 1 gives the flow above its
+lower bound.
+
+Curvature. We measure a change in each argument as a fraction of its current value. We say the costs
+have curvature bound L ≥ 1 if, for every block,
+
+                           d2
+                               CB (x + sh)     ≤ L 2 CB (x)              (x > 0, |h j | ≤ x j ).         (2)
+                           ds2             s=0
+
+Costs are continuous, continuously differentiable in the interior and piecewise C 2 along interior segments.
+We require Equation (2) on the smooth pieces. For instance C(x) = x p allows L = p for p ≥ 1.
+
+Theorem 1.1 (Block-convex flow). Consider Equation (1) with curvature bound L in the model below.
+Given a feasible flow strictly between its bounds and 0 < ϵ, δ ≤ 1, we can find a feasible flow f with
+
+                                        C(z( f )) ≤ (1 + ϵ)OPT + δ
+                    p
+in O(mLk
+   e       (k + T )/ ϵ) time with high probability. Here k is the maximum number of arguments of a
+          2 2
+
+cost and T bounds the time to evaluate its value and gradient at positive inputs.
+
+                                                          1
+                                                       p
+Running time. For k, T = polylog m the bound is O(mL/
+                                                e        ϵ) regardless of the number of edges in a
+group. Theorem 8.1 gives a word RAM bound for costs given by algebraic circuits.
+
+Model. We use a real RAM with exact +, −, ×, /, comparisons and independent fair bits. The input
+numbers may be arbitrary reals. Let R be the maximum of m, L, 1/ϵ, 1/δ, the starting cost and, over
+edges,
+                          ue , ae , 1/ae , 1/( f e0 − ℓe ), 1/(ue − f e0 ),
+where f 0 is the supplied flow. Throughout the proof, polynomial bounds are in R and O e hides powers of
+                                                                                    −c
+log R. When R = m   O(1)
+                         these are powers of log m. Failure probability is at most m for any fixed c > 0.
+
+1.1   How to check the answer
+For vertex prices p ∈ RV define the dual value
+
+                                                      C(z(g)) + 〈p, b − ∂ ⊤ g〉 ,
+                                                  
+                               dual(p) = min
+                                          ℓ≤g≤u
+
+
+where ∂ ⊤ g is the vector of net inflows. A feasible flow pays no price term, so dual(p) ≤ OPT.
+    From now on subtract the lower bounds from the flows and capacities and subtract their net inflows
+from the demands. This gives the same problem with lower bounds zero. We add the lower bounds back
+on return.
+    Let ∂ be the edge-by-vertex incidence matrix, with −1 at the tail and +1 at the head. Thus ∂ ⊤ f = b.
+Write P for the matrix with P f = z( f ). The algorithm returns vertex prices p along with f . Compute
+                                                            X
+                  g = P ⊤ ∇C(P f ) − ∂ p,     C = C(P f ) +     min{−g e f e , g e (ue − f e )}.
+                                                                 e
+
+These numbers certify the answer through
+
+                            C(P f ) ≤ (1 + ϵ)C + δ,          C ≤ dual(p) ≤ OPT.                       (3)
+
+Proof (Validity of the lower bound): For any 0 ≤ v ≤ u, convexity and ∂ ⊤ f = b give
+
+                              C(P v) + 〈p, b − ∂ ⊤ v〉 ≥ C(P f ) + 〈g, v − f 〉.
+
+Minimizing the right side separately over each edge interval gives C.                                  □
+
+A known positive inverse-polynomial lower bound on OPT lets us absorb δ into the relative error by
+halving ϵ and choosing δ accordingly.
+
+1.2   Technical overview
+When one edge flow changes, we can update its group total in constant time. The reverse operation
+looks expensive. A change in the marginal cost of a group affects every edge in the group.
+    We give each load its own variable and enforce z = P f along with flow balance. Each equation gets
+a price. A price update reads the error in its equation. An edge update reads the relevant prices and
+changes the corresponding errors. For the graph equations we use Wice’s cut representation [Wic26,
+Lemma 3.2]. It expresses vertex prices by a short list of cuts per vertex.
+    To decide how far to move, we add a logarithmic penalty that keeps the variables positive. We
+gradually increase the importance of the cost relative to this penalty. At each stage we need to halve the
+error in the flows and prices only logarithmically many times.
+
+                                                         2
+    The difficulty comes from allowing z and P f to disagree. If (P f ) j is much larger than z j , a small
+price change in the units of z j can have a large effect on the edges. Lemma 3.1 shows how to reduce the
+offending flows without losing progress. This is where we use the fact that a load is a nonnegative sum.
+    Section 2 defines progress. Section 3 bounds the flow and price changes. Sections 4 and 5 compute
+them. Section 6 restores exact balance and verifies the certificate. Section 7 handles large powers by
+rescaling. Section 8 proves a bit bound for costs given by short arithmetic expressions.
+
+
+2    Approximating the optimum in stages
+We give each edge an unused capacity se and treat the loads z as independent variables. For X = ( f , s, z)
+write AX = b′ for
+                             ∂ ⊤ f = b,      f + s = u,     z − P f = 0.
+
+                      P capacity multiplicity one, and give load j multiplicity |S j |. Write ki for these
+Give every flow and unused
+multiplicities and ν = i ki = 3|E|. At a stage with τ > 0 and c ≥ 0 put
+                                                                   X
+                       G(X ) = τC(z) + c ⊤ X ,     ψ(X ) = G(X ) −   ki log X i .
+                                                                       i
+
+The center X ∗ minimizes ψ subject to AX = b′ and X > 0. The logarithms keep every coordinate positive.
+We only evaluate their derivatives. Initially the linear term cancels the logarithmic derivatives at the
+supplied point. We decrease it to zero, then double τ until the prices certify the answer.
+
+Lemma 2.1. The center exists and is unique. There are prices y∗ with ∇ψ(X ∗ ) = A⊤ y∗ . For every
+feasible Z ≥ 0,                          X
+                               G(X ∗ ) +   ki Zi /X ∗i ≤ G(Z) + ν.
+                                              i
+
+Proof: The closed feasible set is bounded and contains a positive point. The objective is strictly convex
+and tends to infinity at its boundary. Pair the gradient equation with Z − X ∗ and use convexity of G. □
+
+    We allow the current point X > 0 to violate the equations. To measure progress, expand the difference
+of gradients as
+                                                    X                                                
+            J(X ) = 〈∇ψ(X ) − ∇ψ(X ∗ ), X − X ∗ 〉 =    ki j(X i /X ∗i ) + τ DC (z, z∗ ) + DC (z∗ , z) ,
+                                                     i
+
+where j(t) = t + 1/t − 2 and DC (v, w) = C(v) − C(w) − 〈∇C(w), v − w〉. Every term is nonnegative. For
+prices y let W = diag(X ) and e = ∇ψ(X ) − A⊤ y.
+
+Lemma 2.2 (Refinement). Suppose G(X ∗ ) ≤ 20m/ϵ. Given 0 < Γ ≤ 50m and X > 0, y satisfying
+                                            p
+                     J(X ) ≤ Γ ,  ∥We∥1 ≤ mΓ ,        G(X ) ≤ 200m/ϵ,
+
+we can obtain the same bounds with Γ /2 in place of Γ in the time of Theorem 1.1, with high probability.
+
+The algorithm only needs the bound Γ . It never evaluates J or X ∗ . We stop at inverse-polynomial accuracy.
+Throughout, τ, 1/τ and c have polynomial upper bounds. By Lemma 2.1 applied to the supplied positive
+point, all center coordinates are at least inverse polynomial. The terms j give the same guarantee and
+polynomial upper bounds whenever J = O(m).
+
+
+                                                     3
+3    Bounding the flow and price changes
+Lemma 3.1 (Reducing a large
+                        p    sum). In O(m)
+                                       e      time we can decrease flows until P f ≤ 3z, keeping
+J = O(Γ ) and ∥We∥1 = O( mΓ ). This does not increase G.
+
+Proof: Consider a group of k edges with load variable z and sum greater than 3z. Choose λ ∈ [0, k/z]
+so that
+                                        fi                 X
+                             f i′ =             , 2z ≤ q =   ai f i′ ≤ 3z.
+                                    1 + λai f i            i
+
+The sum decreases continuously to at most z at the right endpoint. Bisection takes O(log R) steps since
+its derivative is polynomially bounded  and z is at least inverse polynomial.
+     The true center load is z∗ = i ai f∗i . Only the flow terms of J change. By Cauchy–Schwarz their
+                                  P
+
+increase is                                                 
+                                        X
+                                                       ′
+                                             ai f i f i / f∗i ≤ λ z∗ − q2 /z∗ .
+                                                                             
+                                 λ z∗ −
+                                             i
+
+This is nonpositive unless z∗ > 2z. In that event it is at most kz∗ /z ≤ 4k j(z∗ /z). This explains the
+multiplicity of a load.
+    Keep prices fixed. The increase in weighted residual is at most i (1− f i′ / f i ), since only the derivatives
+                                                                     P
+
+of − log f i change. Each summand is at most |1 − f∗i / f i | + |1 − f i′ / f∗i | by splitting at f∗i . Sum over all
+groups using |1 − t| ≤ j(t) + j(t), the old and new bounds on J, and Γ = O(m). Finally z is unchanged
+                        p
+
+and c ≥ 0.                                                                                                        □
+
+Lemma 3.2 (Cost derivatives). For positive load vectors x, v, writing ◦ for entrywise multiplication,
+                                                                  Æ                            
+    ∥x ◦ ∇C(x)∥1 ≤ 5LC(x),      ∥x ◦ (∇C(x) − ∇C(v))∥1 = O L C(x)DC (x, v) + L DC (x, v) .
+
+Proof: For |hi | ≤ x i let g(t) = C(x + th). On |t| ≤ 1/2, summing Equation (2) with direction h/2 gives
+g ′′ ≤ 4L 2 g. Choose the sign of h so g ′ (0) ≤ 0. At a = 1/(4L) Taylor’s formula and convexity give
+
+                               0 ≤ g(a) ≤ g(0) + a g ′ (0) + 81 max(g(0), g(a)).
+
+Thus g(a) ≤ 2g(0) and |g ′ (0)| ≤ 5L g(0). Maximizing over signs gives the first claim. Applying the same
+estimate in reverse gives max|t|≤a g(t) ≤ 3g(0).
+    Subtract the plane tangent at v from the Taylor upper bound at x + th. The plane lies below the cost.
+Choosing the signs of hi = ±x i to maximize the resulting left side gives
+
+                    t∥x ◦ (∇C(x) − ∇C(v))∥1 ≤ DC (x, v) + 6L 2 t 2 C(x)           (0 < t ≤ a).
+
+Minimize after dividing by t.                                                                                     □
+
+Lemma 3.3 (Size of a move). After Lemma 3.1,
+                                           p                                        Æ
+                    ∥W −1 (X ∗ − X )∥1 = O( mΓ ),         ∥W A⊤ ( y∗ − y)∥1 = O(L       mΓ /ϵ).
+
+Proof: Summing ki |1 − X ∗i /X i | as in Lemma 3.1 gives the first bound. The same sum withpreciprocal
+                                                                                  p costs O( mΓ ). The
+ratios pays for the changes in logarithmic derivatives multiplied by W . The residual
+remaining term is the change of the cost gradient, which by Lemma 3.2 costs O(L τC(z)J(X ) + LJ(X ))
+since τDC (z, z∗ ) ≤ J(X ). Use τC(z) ≤ G(X ).                                                       □
+
+
+                                                         4
+4    Computing a smaller error
+Representing prices. We need a matrix Q such that M = W A⊤Q has absolute column sums at most
+one and polylogarithmically many entries per row. For every price vector p we need
+
+                        A⊤ p = A⊤Qv,       ∥v∥1 ≤ β∥W A⊤ p∥1        (β = polylog R).                      (4)
+
+Lemma 4.1. When P f ≤ 3z, we can construct such a Q in O(m)
+                                                       e    time with high probability.
+
+Proof: For the balance and capacity equations, split each edge at a new vertex. Direct both halves
+toward it, carrying f e from
+                           Pthe tail and se from the head. Its demand is ue . At an original vertex v the
+new net inflow is −b v + e enters v ue . This invertible change of rows gives ordinary graph balances.
+Transform the cut prices back by the transpose of the row operation.
+    On each connected component ignore orientations and use weights ( f , s) in Wice [Wic26, Lemma
+3.2]. The indicators of the cuts, each divided by its boundary weight, give Equation (4) for the graph
+rows, with each vertex in polylogarithmically many cuts. Divide each weight by the minimum and find
+the least integer at least this ratio by binary search. This takes O(log R) comparisons since the ratios
+are polynomially bounded. Apply the lemma in integer units and rescale. This changes distortion by at
+most two. Choose the size parameter N = RO(1) so the integer weights fit in [1, N 21 ] and failure N −10
+per component suffices. Component constants vanish in the incidence matrix.
+    For each equation z j − (P f ) j = 0, append its unit price divided by 4z j . The column bound follows
+from P f ≤ 3z. For load prices λ the cost of these coefficients is 4 j z j |λ j |, at most four times ∥WA⊤ p∥1
+                                                                     P
+
+by its load entries. Subtract their columns and represent the remainder by the graph cuts. Each flow row
+gains only one entry.                                                                                       □
+
+Proof of Lemma 2.2. Apply Lemmas 3.1 and 4.1. Take β ≥ 1. Choose powers of two h, α by comparing
+squares so that       Æ              Æ              p              p
+                         Γ /m ≤ h < 2 Γ /m,     β L/ ϵ ≤ α < 2β L/ ϵ.
+Write r for the change of the variables in relative units and v for the change of the cut and load prices.
+We seek a new point X ′ = X + hW r and new prices y ′ = y + αhQv. Define
+                                                           W
+                       g = Q⊤ (AX − b′ )/h,                   ∇ψ(X + hW r) − A⊤ y .
+                                                                                 
+                                                 F (r) =
+                                                           αh
+By Lemma 3.3 and Equation (4), the moves to the center and its prices have coordinates r0 , v0 of total ℓ1
+norm O(m). They satisfy
+                                g + M ⊤ r0 = 0,    F (r0 ) − M v0 = 0.
+Thus ∥g∥1 = O(m)
+              e    by row sparsity, and ∥F (0)∥1 = O(m) by the residual bound.
+   Regularization. Use the odd function H with H(2P     j
+                                                          −R1) = j for integers j ≥ 0, linear between
+                                                             x
+consecutive points. Apply it entrywise and put Φ(x) = i 0 i H(t) d t. We want H to grow slowly so a
+penalty can control the size of the moves while barely changing the equations. For µ = κ/(α⌈log2 R⌉3 )
+with a small constant κ > 0, solve
+
+                           g + M ⊤ r + µH(v) = 0,         F (r) − M v + µH(r) = 0.                        (5)
+
+Eliminating v gives the gradient equation of a strictly convex function of r. Its terms are a primitive of
+              P R g +(M ⊤ r) j −1
+F , µΦ(r) and j 0 j           H (t/µ) d t. The first is a rescaled ψ plus a linear term. It diverges at the
+boundary and is bounded below by an affine function. The second grows faster than linearly and the last
+is nonnegative. Hence there is a unique solution.
+
+                                                      5
+    Progress. Allow a residual of Euclidean norm at most µ/R2 in each equation. Subtract the equations
+for r0 , v0 , then take inner products with v − v0 , r − r0 , respectively. The matrix terms cancel. Convexity
+of Φ gives
+                     J(X ′ )                                          ∥r − r0 ∥1 + ∥v − v0 ∥1
+                                                                                             
+                             + µ(Φ(r) + Φ(v)) ≤ µ Φ(r0 ) + Φ(v0 ) +                             .
+                      αh2                                                       R2
+                                                           Rs
+The comparison penalty is O(m log R). Since |s| ≤ 1 + 0 H(t) d t and the dimension is O(m)     e  = O(R2 ), we
+                                                                             ′
+can absorb the residual terms into half the penalty plus O(µ). Thus J(X ) ≤ Γ /2, Φ(r)+Φ(v) = O(m log R)
+and ∥r∥1 + ∥v∥1 = O(m).e        In particular ∥r∥1 = O(m log R) since the primal dimension is O(m).
+    Write e = ∇ψ(X ) − A⊤ y ′ . Both H vectors have entries O(log R), so Equation (5) gives
+               ′         ′
+
+
+                     ∥Q⊤ (AX ′ − b′ )∥∞ = O(µh log R),       ∥We′ ∥∞ = O(αµh log R).
+
+The ratios X i′ /X i = 1 + hri sum to O(m log R). Thus ∥ diag(X ′ )e′ ∥1 ≤ mΓ /2 for small enough κ.
+                                                                          p
+                                                                                              ⊤
+    Cost of an unbalanced   p point. By Lemmas 3.2 and 3.3 and the residual bound, ∥W A y∗ ∥1 ≤ ν +
+5LG(X ) + ∥We∥1 + O(L mΓ /ϵ) = O(Lm/ϵ). Represent y∗ by Equation (4) and pair with the first
+residual above. Since AX ′ − b′ = A(X ′ − X ∗ ), we obtain
+
+                                 |〈 y∗ , AX ′ − b′ 〉| ≤ O(β Lmµh log R/ϵ) ≤ m/ϵ.
+
+Expanding G at the center now gives
+                                                            X
+                 G(X ′ ) ≤ G(X ∗ ) + 〈 y∗ , AX ′ − b′ 〉 +        ki (X i′ /X ∗i − 1) + J(X ′ ) ≤ 200m/ϵ,
+                                                            i
+
+using i ki |X i′ /X ∗i − 1| ≤ νJ(X ′ ) + J(X ′ ). Lemma 5.3 solves Equation (5) in O(mk
+                             p
+                                                                                         (k + T )/µ) time,
+                                                                                        2 2
+      P
+                                                                                   e
+as required.                                                                                            □
+
+
+5    Solving the equations one block at a time
+We now show how to attain residuals at most µ/R2 in Equation (5). Group the load coordinates by cost
+and give each flow and slack its own singleton block. Write Fi for the restriction of F to block i. It is the
+gradient of a convex function, so 〈Fi (x) − Fi ( y), x − y〉 ≥ 0. This monotonicity is what allows a whole
+block to move in one step. The key is to separate two uses of a price prediction. We can accept one
+prediction on its own, or use a few to update a block. In the latter case we correct the old prices for the
+change in flow, as in random extrapolation [AFC20, CERS18].
+
+A rate for each variable. Start at v = r = 0. Write Mi for the rows of M in block i. Let mi j = ∥(Mi ): j ∥1 ,
+a j = 1 + |v j | and bi = dim(ri ) + ∥ri ∥1 . Use the following rates for prices and blocks.
+                                        X                                               X         
+                P j = 200 a j + |g j | +   mi j bi ,            R i = 200 bi + ∥Fi (0)∥1 +   mi j a j .
+                                          i                                                   j
+
+Each step draws one price or block proportionally to these rates. A higher rate gives more frequent but
+smaller updates. Define the predicted price b
+                                            v j on demand by
+
+                                                         g j + (M ⊤ r) j + µH(v j )
+                                     v j ) = H(v j ) −
+                                   H(b                                                .
+                                                                       Pj
+
+    • Price j. Set v j ← b
+                         v j . Leave everything else unchanged.
+
+                                                            6
+                                                 v . Solve for ri′ and put ∆i = ri′ − ri ,
+   • Block i. Compute the predictions used by Mi b
+
+                                                   Fi (ri′ )                   v − µH(ri )
+                                                                            Mi b
+                                       H(ri′ ) +               = H(ri ) +                  .                       (6)
+                                                       Ri                         Ri
+
+      Set ri ← ri′ and correct the current prices by H(v) ← H(v) − Mi⊤ ∆i /R i .
+
+5.1   Why the correction works
+Write v∗ , r∗ for the solution of Equation (5). Let D(x, y) = Φ(x) − Φ( y) − 〈H( y), x − y〉 be the Bregman
+divergence. We track E = D(v∗ , v) + D(r∗ , r).
+
+Lemma 5.1 (Scalar and block estimates). For a scalar or block, ∇Φ = H and, writing b = 1 + ∥ y∥2 ,
+
+                            ∥x − y∥22
+        D(x, y) ≥                                  ,        ∥H −1 (H( y) + l) − y∥2 ≤ 2b∥l∥2       (∥l∥2 ≤ 1/4).   (7)
+                    2(1 + max{∥x∥2 , ∥ y∥2 })
+
+Proof: It suffices to prove both inequalities for a scalar and sum coordinatewise. On a scalar interval
+2 j ≤ 1 + |x| ≤ 2 j+1 the slope of H is 2− j . Integration gives the lower bound and D(x, y) ≤ ∥x − y∥22 /2.
+For the second, perturbing H( y) by at most 1/4 reaches only pieces where the inverse slope is at most
+2b.
+                                                                                                          □
+
+Lemma 5.2 (One step). Let W0 =               j Pj +
+                                         P             P
+                                                           i R i . Conditional on the current state, exact local solves
+give E[E+ ] ≤ (1 − µ/W0 )E.
+
+Proof: Local movement. Assume µ ≤ 1. Since |H(t)| ≤ |t|, a prediction changes H(v j ) by at most 1/100
+by the rate formula. Thus 1 + |b v j | ≤ 2a j by Equation (7). Move Fi (0)/R i to the right in Equation (6),
+leaving H(ri ) + l there with ∥l∥∞ ≤ 1/100. Pair with ri′ . By monotonicity,
+
+                     D(0, ri′ ) − D(0, ri ) + D(ri′ , ri ) = 〈H(ri′ ) − H(ri ), ri′ 〉 ≤ ∥ri′ ∥1 /100.
+
+On scalars, |x|/2 − 1 ≤ D(0, x) ≤ 2|x|, by integrating sH ′ (s) from zero to x. Hence ∥ri′ ∥1 ≤ 5bi and
+∥∆i ∥2 ≤ 6bi .
+    Cancellation in expectation. Write b   v , r ′ , ∆ for all predictions, block responses and flow changes from
+                                        ′
+the same state. For an update H(z ) = (1 − θ )H(z) + θ H(z∗ ) + l, expansion gives
+
+                           D(z∗ , z ′ ) ≤ (1 − θ ) D(z∗ , z) − D(z ′ , z) + 〈l, z ′ − z∗ 〉.
+                                                                           
+
+
+The omitted term is −θ D(z ′ , z∗ ). Subtracting Equation (5) from the two update rules gives
+
+                     v j ) − H(v j ) = µ H(v∗ j ) − H(v j ) − (M ⊤ (r − r∗ )) j ,
+                                                          
+               P j H(b
+               R i H(ri′ ) − H(ri ) = µ H(r∗i ) − H(ri ) + Mi (b v − v∗ ) − (Fi (ri′ ) − Fi (r∗i )).
+                                                          
+
+
+Apply the inequality with θ = µ/P j or µ/R i . Weighting by the sampling rate cancels the denominator in
+each update. After summing, division by W0 gives the expectation. Monotonicity of F lets us discard
+−〈F (r ′ ) − F (r∗ ), r ′ − r∗ 〉. The remaining inner products sum to
+
+                       −〈M (b                        v − v∗ ), r ′ − r∗ 〉 = 〈M (b
+                            v − v∗ ), r − r∗ 〉 + 〈M (b                          v − v∗ ), ∆〉.
+
+
+
+                                                                7
+The correction l i = −Mi⊤ ∆i /R i changes the price error by 〈l i , v − v∗ 〉 + D(v, v +i ), where v +i denotes the
+corrected vector. Thus the terms involving the unknown v∗ cancel, leaving
+                                                   X                          X
+                      W0 E[E+ − E] ≤ − µE − 21               v j , v j ) − 21
+                                                       P j D(b                  R i D(ri′ , ri )
+                                                                    j                            i
+                                                                                   X
+                                                    + 〈M (b
+                                                          v − v), ∆〉 +                  R i D(v, v +i ).
+                                                                                    i
+
+   Bounding the Plast two terms. PutP   X j = |bv j − v j | and Yi = ∥∆i ∥2 . By Equation (7) the two subtracted
+sums are at least j P j X 2j /(24a j ) + i R i Yi2 /(24bi ). Young’s inequality gives
+
+                                                                                P j X 2j   X Ri Y 2
+                                                                          X
+                      X                        X               bi 2 a j 2                        i
+                            mi j X j Yi ≤ 21        mi j          X j + Yi ≤             +          .
+                       ij                      ij
+                                                               aj      bi    j
+                                                                               200a j      i
+                                                                                             200bi
+
+Finally |(l i ) j | ≤ mi j Yi /R i ≤ 3/100. By Equation (7) and D(v, v +i ) ≤ 〈l i , v +i − v〉,
+
+                                                                 2Yi2 X
+                                         R i D(v, v +i ) ≤                      m2i j a j ≤ Yi2 /50.
+                                                                  Ri        j
+
+Here mi j ≤ 1. Since R i ≥ 200bi , both positive terms fit in the subtracted sums.                                 □
+
+5.2    Work and precision
+Lemma 5.3. We can solve Equation (5) to residual µ/R2 in O(mk
+                                                         e     (k + T )/µ) time with high probability.
+                                                              2 2
+
+
+Proof: Sampling. Maintain P j and (M ⊤ r) j explicitly. A block step changes O(k)
+                                                                             e    of each, and a price step
+changes one P j . A single price step could change many R i ’s. To avoid updating them, use a binary tree
+of partial sums with the following leaves.
+
+          One leaf per        Weight                            Action when drawn
+          Price j             Pj                                Update price j
+          Block i             200(biP+ ∥Fi (0)∥1 )              Update block i
+          Price j             200a j i mi j                     Draw i proportionally to mi j and update block i
+
+Sampling a leaf proportionally to weight gives block i probability exactly R i /W0 . The last row uses fixed
+prefix sums for column j. Compute the selected R i from block row i.
+     To take a branch of probability p, start with [0, 1] and repeatedly choose a half by a fair bit. Take
+the branch if the right endpoint is at most p and skip it if the left endpoint is at least p. After t bits the
+probability of remaining undecided is at most 2−t . Abort after a sufficiently large multiple of log R bits.
+A union bound over the polynomially many decisions makes this failure negligible.
+     Each price step takes polylogarithmic time. A block step needs O(k) e    work in addition to the local
+solve, since each scalar row contains polylog R entries. The piecewise linear H and its inverse can be
+evaluated by locating the relevant power of two by binary search. The cutoffs below keep these inputs
+polynomially bounded. Each inverse is evaluated within 1/4 of such an H value.
+     Stopping. Run independent trials from zero for K = O(mk/µ)e         steps. Stop a trial if the absolute
+coordinate sum exceeds B = O(m). Check both residuals before returning a point.
+                                e
+     Initially E0 = O(m log R) by the penalty estimate in Section 4. Fix an upper bound S = O(m)e      on this
+initial error, the dimension, ∥g∥1 + ∥F (0)∥1 , and the solution’s absolute coordinate sum. If a coordinate
+
+                                                                        8
+has magnitude more than twice its target and at least one, Equation (7) charges at least one sixteenth of
+that magnitude. Thus
+                                       ∥r∥1 + ∥v∥1 ≤ O(S + E).
+
+                   Pthat exceeding it requires E > 16S.
+                                                                                     ′
+Take B large enough                                    P Before stopping, W0 ≤ B = O(mk) by summing
+                                                                                         e
+the rates. Indeed i mi j ≤ 1 for each column and j mi j ≤ O(k)      e    for each block row. In particular
+                                                                                           ′
+  i R i ≤ B1 = O(m) since only the column bound enters this sum. Add a leaf of weight B − W0 that does
+P
+               e
+nothing. The contraction factor now uses B ′ in place of W0 .
+    Allow an additive error ρ in the conditional expectation of Lemma 5.2. Stopping the process at the
+cutoff and summing expectations bounds the probability of crossing by (S + Kρ)/(16S). If instead we
+count the error as zero on every path after it crosses, its final expectation is at most
+
+                                          S exp(−Kµ/B ′ ) + Kρ.
+
+For any inverse-polynomial target ζ > 0, take K = ⌈(B ′ /µ)⌈log2 (32S/ζ)⌉⌉ and ρ ≤ ζ/(32K). Compute
+integer ceilings by binary search over polynomial ranges and integer logarithm ceilings by comparing
+powers of two. By Markov’s inequality each trial has probability at least 1/2 of finishing without crossing
+and with E ≤ ζ. By Equation (7), a sufficiently small inverse-polynomial ζ makes the point close enough
+to the exact solution to pass both tests. The expected number of block solves is at most K B1 /B ′ = O(m/µ).
+                                                                                                     e
+Aborting after eight times this many loses at most 1/8 in success probability. Repeat O(log R) times to
+make failure at most any fixed inverse power of R.
+    Size of local solutions. Before stopping, both the exact solution of Equation (5) and each single update
+have polynomially bounded entries, by the size and movement estimates. The left side of Equation (6)
+minus its right side is the gradient of a strictly convex function on X + hW r > 0 with only block i varying.
+Its minimum exists because the logarithms exclude the boundary and Φ grows faster than linearly. At the
+minimum the equation bounds Fi polynomially. The same holds at the exact solution of Equation (5).
+    Local smoothness. We give the details because costs away from the solution can be large. At the
+current X , G(X ) is polynomially bounded, so ∇ψ(X ) is as well by Lemma 3.2 and the coordinate bounds.
+At a local minimizer or the solution of Equation (5) let Z denote the resulting point in the original
+variables, leaving untouched blocks at X . The bound on F gives a polynomial bound on ∇ψ(Z) by
+subtracting F (0). Convexity gives
+                                      X
+                              G(Z) +     ki X i /Zi ≤ G(X ) + ν + 〈∇ψ(Z), Z − X 〉.
+                                     i
+
+Thus G(Z) and the reciprocals 1/Zi are polynomially bounded.
+    These bounds persist on an inverse-polynomial ball around Z by the Taylor estimate in Lemma 3.2.
+On that ball Equation (2) bounds the second derivative in every unit direction by a polynomial K0 ,
+also for ψ after adding the logarithms. Hence the gradients are locally Lipschitz. Indeed for nearby
+x, y, compare the tangent at y to the quadratic upper bound at x at the point x + ∥x − y∥2 h with
+h a unit vector along the gradient difference ∇ψ( y) − ∇ψ(x). Taylor’s bound on the gap at x gives
+∥∇ψ( y) − ∇ψ(x)∥2 ≤ K0 ∥x − y∥2 . This argument applies at the center as well.
+    Implementation. To solve a block to inverse-polynomial residual use the ellipsoid method. Start
+with a polynomial-radius ball containing the minimizer in its concentric half-radius ball. If a tested
+point is outside the starting ball, cut toward that ball. At points outside the domain cut with a violated
+positivity constraint. At interior points cut with the gradient of the local objective unless its norm is
+below tolerance. All central cuts preserve an inverse-polynomial ball around the minimizer. Indeed on
+the starting ball the H term gives inverse-polynomial strong convexity. An interior point x failing the
+test has inverse-polynomial distance from the minimizer by the local Lipschitz bound. Shrink the ball
+
+
+                                                     9
+around the minimizer until its objective variation is smaller than the strong-convexity lower bound on
+the gap at x. Then the entire ball lies on the retained side. The radius can be chosen inverse polynomial.
+In dimension 2 ≤ j ≤ k, the exact central cut update of Boyd [Boy18, Section 1] reduces the volume by
+a factor at most exp(−1/(2( j + 1))). Thus O(k
+                                             e 2 ) cuts suffice, each taking O(k2 + T ) time. In dimension
+one use bisection.
+    Arithmetic for the cuts. Test norms by squaring. For j ≥ 2, scale the cut normal a so that ∥a∥∞ = 1.
+For center c and shape matrix P, put u = Pa, t = a⊤ u. The exact update is
+
+                                                            j2           2uu⊤
+                                                                                
+                            ′            u            ′
+                           c =c−            p ,      P = 2         P−              .
+                                    ( j + 1) t            j −1         ( j + 1)t
+                                      p
+Compute the center by bisection on t. Inflate P ′ by 1 + 1/(20 j 2 ) before rounding. The least eigenvalue
+of P ′ is at least the squared radius of the retained ball. Thus inverse-polynomial precision suffices to
+make the center error and the matrix error at most 1/(200 j 2 ) in coordinates where P ′ is the identity,
+using Euclidean and operator norms respectively. The rounded ellipsoid contains the exact one and costs
+at most a factor exp(1/(20 j)) in volume, preserving a decrease of exp(−Ω(1/ j)) per cut.
+     The largest squared radius grows by at most a factor 1 + O(1/ j 2 ) per cut, so it stays polynomial over
+O( j 2 log R) cuts. Centers stay polynomial since the ball is retained. Thus t and 1/t are polynomially
+bounded, and O(log R) bisections suffice. On the real RAM keep the inflated matrix exact.
+     An update with residual at most ω in Equation (6) differs from the exact update by at most a
+polynomial times ω by strong monotonicity. Indeed the movement estimate still applies with 2/100 in
+place of 1/100. Only the current block and its neighboring prices change. On their polynomial ranges H −1
+has polynomial slope at the correction arguments by Equation (7), and the divergence has polynomially
+bounded derivatives on every piece. Choosing ω sufficiently small and inverse polynomial therefore
+gives conditional error at most ρ. This estimate holds conditionally at the actual state. Counting price
+steps, block solves and the final check separately gives O(mk
+                                                         e     (k + T )/µ) time including repetitions. □
+                                                              2 2
+
+
+
+
+6    Starting and stopping
+Proof of Theorem 1.1. Let X 0 be the supplied flow with its slacks and loads. Set
+
+                                                                  1
+                                  ci0 = ki /X i0 ,   τ0 =                    .
+                                                            10L(1 + C(z 0 ))
+
+First keep τ = τ0 and halve c from c 0 to inverse-polynomial size, then set c = 0. Next keep c = 0
+and double τ until the certificate passes. At each stage start with Γ = 50m and refine to J ≤ ξ2 for a
+sufficiently small inverse-polynomial ξ.
+    Center costs. During the first part Lemma 2.1 with Z = X 0 gives G(X ∗ ) ≤ 2ν + 1. During the second
+part it gives G(X ∗ ) ≤ τ OPT + ν. We will stop by the first scale satisfying
+
+                                             τ ≥ 8m/(ϵ OPT + δ).                                         (8)
+
+Up to this point G(X ∗ ) ≤ 20m/ϵ, since the scale overshoots by at most two and τ0 OPT ≤ 1. Test
+Equation (3) after each refinement stage with c = 0. Cap the search at the first scale at least 8m/δ.
+    First stage. Start at X 0 with prices zero. The linear term cancels theP  logarithmic derivatives there,
+leaving weighted residual at most 5Lτ0 C(z 0 ) ≤ 1/2 by Lemma 3.2. Also i ki X ∗i /X i0 ≤ G(X ∗ ) ≤ 2ν + 1.
+Pair the residual with X 0 − X ∗ to obtain J(X 0 ) ≤ ν + 1 since both points satisfy the equations.
+    Changing stage. First suppose we have the exact old center U and prices. Let V be the new center.
+On halving c, keep point and prices fixed. The gradient at U changes by −c/2. Pair this change with
+
+                                                      10
+U − V , since price terms vanish on their difference. The new weighted residual is at most c ⊤ U/2, and
+the new error is 〈c/2, V − U〉 ≤ c ⊤ V /2 ≤ 2ν + 1. Drop c once c ⊤ X ≤ 1 throughout the feasible set, using
+the capacity bounds. The same argument gives both bounds with one in place of 2ν + 1. On doubling τ,
+double the prices.   Only the logarithmic derivatives fail to double, so the new weighted residual is ν and
+the error is i ki (1 − Vi /Ui ) ≤ ν. The new objective at U is at most twice its old value. These estimates
+             P
+
+leave room in all three hypotheses of Lemma 2.2.
+     Precision. When J ≤ ξ2 , each coordinate differs from its center by at most 2ξ in relative terms. The
+gradient is locally Lipschitz with a polynomial constant by the argument in Section 5.2. Subtracting the
+two gradient equations and using the weighted residual bound gives ∥A⊤ ( y − y∗ )∥∞ ≤ poly(R)ξ. Thus
+all the preceding bounds change by at most one for sufficiently small ξ. This proves that each call is
+valid.
+     Exact balance. In the original graph give edge i weight w i = min( f i , si ). For ξ ≤ 1/10, | f i − f∗i | ≤ 3ξ f i
+and |si − s∗i | ≤ 3ξsi . First replace f i by fei = ui f i /( f i + si ). Then | fei − f∗i | ≤ 6ξw i by expanding the
+numerator of the difference. Route b − ∂ ⊤ fe on a maximum spanning forest with weights w i . On each
+forest edge the correction equals the signed sum of the unknown corrections f∗ − fe across its fundamental
+cut. Every crossing edge weighs at most the forest edge. Hence each change is at most 6mξw i . For small
+enough ξ the resulting fb is strictly inside its bounds and exactly balanced.
+     Prices. Write yV for the prices of the original balance equations. Return p = yV /τ. At the center the
+equations for s and z eliminate their prices, leaving
+
+                           τ P ⊤ ∇C(P f∗ ) − ∂ ( yV ∗ /τ) = 1/ f∗ − 1/s∗ + P ⊤ (kz /z∗ ),
+                                                           
+
+
+with coordinatewise division and kz the    Pload multiplicities. The linear function with this coefficient
+vector can drop from f∗ by at most |E| + j kz j ≤ ν. Indeed the first two terms lose at most one per edge
+and the last can lose at most its value on f∗ . Hence the center certificate gap is at most ν/τ.
+    The edge price differences ∂ yV are linear combinations of entries of A⊤ y obtained by the same
+elimination. Their errors are polynomial multiples of ξ. This also holds for ∇C(P fb) by local Lipschitz
+continuity since P fb is within a polynomial multiple of ξ of z∗ . The certificate gap is a sum of maxima of
+products of these bounded quantities. Choose ξ small enough to ensure C(P fb) − C ≤ ν/τ + δ/8. At
+Equation (8),
+                              C(P fb) − (1 + ϵ)C ≤ 2(ν/τ + δ/8) − ϵ OPT ≤ δ.
+Thus the algorithm stops. There are only polylogarithmically many stages and refinements. Take failure
+probabilities at most R−c−2 per call and use a union bound.                                         □
+
+
+7    Scaling the objective
+A large starting cost affects the logarithmic factors. When taking high powers, the logarithm of the
+starting cost can itself grow linearly in the exponent. In this section we use polynomial bounds in m on
+the other data.
+                                  p
+Lemma 7.1. Suppose CB = FB for a positive integer p ≤ mO(1) and nonnegative convex FB with the same
+differentiability as CB . Given value and gradient access to FB , a polynomial upper bound on maxB FB (zB0 )
+and polynomial upper and inverse-polynomial lower bounds on OPT1/p , we can obtain cost at most
+(1 + ϵ)OPT in the time of Theorem 1.1 with R = mO(1) .
+
+Proof: For a trial scale r, replace each cost by H(FB /r), where H(t) = t p up to one and H(t) = 1+p(t −1)
+thereafter. This convex function grows only linearly beyond one, so the starting cost is polynomial. Write
+t = FB /r along an allowed direction. Above one, Equation (2) for t p gives pt ′′ ≤ L 2 t ≤ L 2 H(t) by
+
+                                                          11
+dropping the nonnegative term in (t ′ )2 . Thus the curvature bound is unchanged. Integer powers take
+O(log p) multiplications by repeated squaring for p ≥ 2.
+    Run Theorem 1.1 with errors ϵ/2 and ϵ/16. Accept the scale if the returned cost is at most 1/2.
+Below total cost one, all terms are unchanged by the linear extension, so acceptance gives a flow of
+original cost at most r p /2. Rejection implies OPT/r p > 1/4, since otherwise the returned cost would be
+at most 3/8 + 1/16.
+    Start at half the given lower bound and at four times the upper bound. Bisect to a rejected a and
+accepted b with b/a ≤ 1 + 1/(2p). This takes O(log m) calls. Then OPT/b p > 1/8 since (b/a) p < 2. At
+b the additive error is therefore absorbed by the other half of the relative error.                     □
+
+
+8    Costs given by algebraic circuits
+An algebraic circuit is a directed acyclic graph with a designated output vertex. Sources hold inputs or
+constants. Each non-source vertex is a gate of in-degree two, labeled with an operation +, ×, or ÷. At a
+division gate, one incoming edge is marked as the denominator. Both edges may have the same tail.
+    The arity a(C) of a circuit C counts its variable inputs. Its size s(C) counts all vertices. Define its
+formal degree d(C) by assigning one to each source, taking the maximum at addition gates and adding
+the two degrees at multiplication and division gates. Read off the number at the output. For example,
+multiplying p inputs in sequence gives degree p, while h successive squarings give degree 2h .
+
+Theorem 8.1. Suppose each convex cost in Equation (1) is given by an algebraic circuit with one input
+per group and nonnegative constants. Require that evaluation at the all-zero input involves no division
+by zero. Write amax , smax , dmax for the maxima of a(C), s(C), d(C) over the given circuits.
+    Given 0 < ϵ ≤ 1 and a feasible flow f 0 with ℓe < f e0 < ue for every edge, we can find a feasible flow
+f and prices p satisfying
+                                         C(z( f )) ≤ (1 + ϵ) dual(p) + ϵ
+with high probability. On a real RAM with operations +, −, ×, ÷, <, = the randomized algorithm runs in
+time
+                                     m dmax 2
+                                                                       
+                                                  2               O(1)
+                                 O    p    amax (amax + smax ) log     R .
+                                        ϵ
+Use L = 2dmax and δ = ϵ/2 in the definition of R on page 2, including smax in the maximum.
+    For the word RAM, let U be a given positive integer with C(z( f 0 )) ≤ U. Suppose each input number
+is given as j/U for an integer | j| ≤ U 2 . The same bound holds with Θ(log(mUsmax ))-bit words and
+R = 2 max{m, U, smax , dmax }.
+
+Proof: Divisions. Process vertices in topological order. Inductively, any value positive at zero remains
+positive on all nonnegative inputs. This is immediate for sources, sums and products. At a quotient the
+denominator is positive at zero by hypothesis, hence positive everywhere by induction. The quotient is
+positive wherever its numerator is. This also proves that evaluation is always defined.
+    Curvature. Discard unused vertices. Put q = dmax . On strictly positive inputs a vertex either vanishes
+identically or stays positive, as we can check from the leaves up. Along a line as in Equation (2), let u be
+the value of a positive vertex of formal degree a or its reciprocal. We claim
+
+                                        |u′ | ≤ au,        |u′′ | ≤ 2a2 u
+
+at zero. This holds at leaves. For a product or quotient, write either choice of u as a product and apply
+the product rule. At a sum w the bounds follow by addition. For 1/w, the first derivative bound is
+
+
+                                                      12
+immediate. In
+                                      (1/w)′′
+                                              = 2(w′ /w)2 − w′′ /w
+                                       1/w
+the right side is at least −2a2 . Both ratios involving w are averages of the corresponding ratios for the
+positive summands, weighted by their shares in w. Convexity of the square bounds the right side above
+by the same average of the reciprocal second derivative ratios, at most 2a2 . Thus L = 2q suffices. A
+forward evaluation and a reverse pass by the chain rule take O(smax ) operations. Apply Theorem 1.1
+with k = amax and the certificate in Equation (3). The degree factor comes from  p curvature. For x at
+                                                                                                       p
+
+x = 1 the second derivative is p(p − 1), so Equation (2) itself requires L ≥ p(p − 1). This does not
+give a lower bound on running time.
+    Word length. The stated R suffices since starting margins are at least 1/U. Round it up to a power of
+two. Arithmetic on O(log R) bits takes polylog R time even across several words. Iterations reuse storage
+with O(log R)-bit counters. The cut lists, sampling trees, circuits and ellipsoids use space polynomial in
+m, smax , log R, so addresses fit in a word since log2 dmax ≤ smax .
+    Circuit evaluation. Set η = 2−b0 with b0 = O(log R) sufficiently large. When inputs and their
+reciprocals are polynomially bounded, the absolute logarithm of a positive value at vertex i of formal
+degree a is at most a(i + O(log R)) by induction. Thus exponents need O(log R) bits.
+    Round each positive value to b0 significant bits, keeping the exponent separately. This costs polylog R
+bit operations per gate, since in adding numbers with widely separated exponents we can discard the
+smaller one. Each rounding introduces O(η) error in the logarithm. Addition takes at most the larger
+incoming error, while multiplication and division take at most their sum. Thus the error at node i is
+O(iaη).
+    For output y > 0, compute the quantities (w/ y) ∂ y/∂ w for all positive vertices w in reverse order.
+Start with one at the output. At a sum split the incoming number in proportion to the summands.
+At a product send it to both children. At a quotient negate the copy sent to the denominator. Add
+contributions at shared gates. Ignore zero gates. This is just the chain rule.
+    One unit at a gate of degree a sends total absolute mass at most a to the leaves by induction. Hence
+the mass through any gate is at most q even if we round the splitting proportions to complementary grid
+values. The proportions have error η poly(R) by the forward bound. Changing one split at a time, each
+error is amplified by at most q on the way to the leaves. Rounding each transfer adds at most η with
+the same amplification. Thus all backward quantities fit in O(log R) bits. Multiplying by the output and
+dividing by the respective input gives absolute error at most η poly(R)CB in the value and each partial
+derivative, including when derivatives cancel.
+    Cuts with approximate gradients. In the local solve of Section 5.2 intersect a polynomial box with
+X +hW r ≥ γ for a sufficiently small inverse polynomial γ. The minimizer has inverse-polynomial distance
+from these faces. Cut on a violated face outside this box. Inside, let A denote the local objective and w
+the query point. Its gradient is the difference of the sides of Equation (6). The cost appears in A with
+coefficient τ/(αh2 R i ), and all remaining terms and their gradients are polynomially bounded there. At
+the minimizer w∗ the cost is polynomially bounded by Section 5.2. Hence
+
+                A(w) − A(w∗ ) ≤ 〈∇A(w), w − w∗ 〉     =⇒     CB ≤ poly(R)(1 + ∥∇A(w)∥2 )
+
+for a load block. Consequently the gradient error is at most η poly(R)(1 + ∥∇A(w)∥2 ). Use a common
+binary exponent to normalize the gradient before taking a cut.
+    Stop at estimated norm at most ω/2. With sufficient precision this gives residual at most ω. Otherwise
+the true norm is at least ω/3, so the unit normal can be computed to any inverse-polynomial accuracy.
+The ball retained in Section 5.2 for tolerance ω/3 has inverse-polynomial radius. Moving the unit normal
+by less than half this radius divided by the box diameter preserves the concentric ball of half the radius.
+
+
+                                                    13
+    The rounded update in Section 5.2 uses O(log R) guard bits after scaling the normal, hence O(        e j2)
+time per cut in dimension j.
+    A grid for the outer iterations. Shift the lower bounds exactly. Use the exact starting point and round
+τ0 down to a power of two, using U to bound the starting cost in Section 6. Each ci0 has O(log R) bits.
+    In Lemma 3.1 round flows down to the grid. Estimate trial sums to error z/10 by rounding each
+summand and stop in [2.2z, 2.8z]. Round X ′ , y ′ after each refinement. To leave room, choose κ to give
+J(X ′ ) ≤ Γ /4 and half the required residual bound. The estimate on G(X ′ ) then gives G(X ′ ) ≤ 100m/ϵ.
+By Section 5.2, the gradients near these points have polynomial Lipschitz constants, and all reciprocal
+margins are polynomial. Thus grid errors change each of the three bounds by at most poly(R)η, less than
+the slack. The same argument applies after trimming, where only constant factors matter. Prices remain
+polynomial in magnitude since each increment is polynomial and the successive doublings multiply by a
+polynomial in total.
+    Sampling and updates. Only in the rates, round mi j and |g j | up to powers of two, preserving zeros.
+Use a grid upper bound on ∥Fi (0)∥1 within one, possible since the cost at X is polynomial. These changes
+preserve Lemma 5.2. Each mi j stays at most one, each column sum at most two and the total rate
+estimates change by constant factors. Pad to a power of two. Tree weights are now exact grid numbers.
+For a conditional draw in a column sample a uniform integer below its scaled total by rejection from the
+next power of two. Cap attempts at a sufficiently large multiple of log R and use a union bound.
+    Store r, v on the grid. In each column of M the entries have a common cut or load denominator,
+with numerators on a common grid. Thus M ⊤ r is maintained exactly in O(log R) bits. The same holds
+for g since h is a power of two and the original grid denominators divide U 2 2 b0 . Each scalar row uses
+only polylogarithmically many short fractions. Compute each prediction to grid accuracy and round the
+updated coordinates after the correction. By Section 5.2, errors in the right side of Equation (6) and
+in the correction contribute at most η poly(R) to the conditional expected error. Take this below ρ/2,
+reserving the rest for the solve. This comparison starts at the actual state, so errors across iterations
+enter additively. Check the two residuals coordinatewise to tolerance µ/R4 , decreasing ζ accordingly.
+Each stored block is at zero or near its most recent local minimizer, so the circuit error here is also at
+most η poly(R).
+    Output. Round fe to the grid before the forest correction. The extra error is at most ξw i for sufficiently
+large b0 . Tree sums and the final lower-bound shift are exact with common denominator U2 b0 . Round
+prices to the grid as well. For the certificate test round each summand outward to obtain an upper bound
+on C(z( f )) − (1 + ϵ)C within ϵ/2. Accept if this upper bound is at most ϵ. The choice δ = ϵ/2 ensures
+acceptance at the target scale, with the price and flow perturbations included in the precision budget of
+Section 6. All required accuracies are inverse polynomial, so one choice of b0 = O(log R) suffices.          □
+
+
+References
+[AFC20]     Ahmet Alacaoglu, Olivier Fercoq, and Volkan Cevher. Random Extrapolation for Primal-Dual
+            Coordinate Descent. In Proceedings of the 37th International Conference on Machine Learning,
+            volume 119 of Proceedings of Machine Learning Research, pages 191–201, 2020.
+[Boy18]     Stephen Boyd. Ellipsoid Method. Notes for EE364b, Stanford University, 2018.
+[CERS18] Antonin Chambolle, Matthias J. Ehrhardt, Peter Richtárik, and Carola-Bibiane Schönlieb.
+         Stochastic Primal-Dual Hybrid Gradient Algorithm with Arbitrary Sampling and Imaging
+         Applications. SIAM Journal on Optimization, 28(4):2783–2808, 2018.
+[Wic26]     Alex Wice. Maximum flow and minimum-cost flow in near-linear time. arXiv:2612.21496,
+            2026.
+
+                                                     14
+

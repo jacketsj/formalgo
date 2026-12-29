@@ -1,0 +1,168 @@
+import Engine.BasicChance
+open Engine Engine.Independent Engine.Independent.Law
+open scoped BigOperators
+
+structure PaddingData where
+  n : Nat
+  r : Nat
+  dist : List Nat
+  x : List Nat
+
+structure PaddingInput where
+  data : PaddingData
+  tape : List (Nat × Nat)
+
+def pd (a : PaddingData) (v w : Nat) : Nat :=
+  Rectangle.read a.n a.dist v w
+
+def px (a : PaddingData) (c v : Nat) : Nat :=
+  Rectangle.read a.n a.x c v
+
+def padCandidate (a : PaddingData) (v : Nat) (z : Nat × Nat) : Nat :=
+  if z.1 < a.n ∧ Bounded.allBelow a.n
+    (fun u => pd a v u ≤ a.r → z.2 < px a z.1 u)
+  then z.1 + 1 else 0
+
+def padLabel (a : PaddingData) (tape : List (Nat × Nat)) (v : Nat) : Nat :=
+  let p := FirstValue.pick 0 tape (padCandidate a v)
+  if p = 0 then v + 1 else p
+
+def result (a : PaddingInput) : List Nat :=
+  (List.range a.data.n).map (padLabel a.data a.tape)
+
+def good (a : PaddingInput) (out : List Nat) : Prop :=
+  out.length = a.data.n ∧
+    ∀ v : Fin a.data.n, out[v.val]? = some (padLabel a.data a.tape v.val)
+
+def time (a : PaddingInput) : Nat :=
+  100 * (a.data.n * (a.tape.length * (a.data.n + 1) + 1) +
+    a.data.n + a.tape.length + 1)
+
+theorem ok (a : PaddingInput) : good a (result a) := by
+  constructor
+  · simp [result]
+  · intro v
+    simp [result, v.isLt]
+
+theorem pad_result_at (a : PaddingInput) (v : Fin a.data.n) :
+    (result a)[v.val]? = some (padLabel a.data a.tape v.val) :=
+  (ok a).2 v
+
+theorem pad_label_cons (a : PaddingData) (v : Nat) (z : Nat × Nat)
+    (zs : List (Nat × Nat)) :
+    padLabel a (z :: zs) v =
+      if padCandidate a v z = 0 then padLabel a zs v else padCandidate a v z := by
+  by_cases h : padCandidate a v z = 0
+  · simp [padLabel, FirstValue.pick_cons, h]
+  · simp [padLabel, FirstValue.pick_cons, h]
+
+theorem padding_radius (a : PaddingData) (R : Nat)
+    (zero : ∀ v : Fin a.n, pd a v.val v.val = 0)
+    (support : ∀ c v : Fin a.n, 0 < px a c.val v.val → pd a c.val v.val ≤ R)
+    (tape : List (Nat × Nat)) (v : Fin a.n) :
+    ∃ c : Fin a.n, (result ⟨a, tape⟩)[v.val]? = some (c.val + 1) ∧
+      pd a c.val v.val ≤ R := by
+  rw [pad_result_at]
+  induction tape with
+  | nil =>
+    exact ⟨v, by simp [padLabel, FirstValue.pick_nil], by simp [zero v]⟩
+  | cons z zs ih =>
+    rw [pad_label_cons]
+    by_cases h : padCandidate a v.val z = 0
+    · simpa [h] using ih
+    · have ha : z.1 < a.n ∧ Bounded.allBelow a.n
+          (fun u => pd a v.val u ≤ a.r → z.2 < px a z.1 u) := by
+        by_contra hn
+        exact h (by simp [padCandidate, hn])
+      let c : Fin a.n := ⟨z.1, ha.1⟩
+      refine ⟨c, ?_, support c v ?_⟩
+      · simp [h, padCandidate, ha, c]
+      · have ht := (Bounded.allBelow_fin.mp ha.2) v (by simp [zero v])
+        exact lt_of_le_of_lt (Nat.zero_le z.2) ht
+
+def padDraw {n D : Nat} (z : Fin n × Fin D) : Nat × Nat :=
+  (z.1.val, z.2.val)
+
+def padY (a : PaddingData) (y : List Nat) (c v : Fin a.n) : Nat :=
+  Rectangle.read a.n y c.val v.val
+
+def padPadded (a : PaddingData) {D : Nat} (v : Fin a.n)
+    (xs : List (Fin a.n × Fin D)) : Prop :=
+  ∀ w : Fin a.n, pd a v.val w.val ≤ a.r →
+    (result ⟨a, xs.map padDraw⟩)[w.val]? =
+      (result ⟨a, xs.map padDraw⟩)[v.val]?
+
+theorem padding_probability (a : PaddingData) (D : Nat)
+    [NeZero a.n] [NeZero D] (y : List Nat) (q : ℚ)
+    (zero : ∀ v : Fin a.n, pd a v.val v.val = 0)
+    (symm : ∀ v w : Fin a.n, pd a v.val w.val = pd a w.val v.val)
+    (triangle : ∀ u v w : Fin a.n,
+      pd a u.val w.val ≤ pd a u.val v.val + pd a v.val w.val)
+    (xbound : ∀ c v : Fin a.n, px a c.val v.val ≤ D)
+    (ybound : ∀ c v : Fin a.n, padY a y c v ≤ D)
+    (capacity : ∀ v : Fin a.n, (∑ c : Fin a.n, px a c.val v.val) ≤ D)
+    (coverage : ∀ v : Fin a.n, q ≤ (∑ c : Fin a.n, (padY a y c v : ℚ)) / D)
+    (contain : ∀ c v w : Fin a.n, pd a v.val w.val ≤ 2 * a.r →
+      padY a y c v ≤ px a c.val w.val)
+    (v : Fin a.n) :
+    q / 4 ≤ ((uniform (Fin a.n)).product (uniform (Fin D))).probability
+      a.n (padPadded a v) := by
+  let law := (uniform (Fin a.n)).product (uniform (Fin D))
+  let G : Fin a.n × Fin D → Prop := fun z => z.2.val < padY a y z.1 v
+  let B : Fin a.n × Fin D → Prop := fun z => z.2.val < px a z.1.val v.val
+  letI : DecidablePred G := fun z => inferInstanceAs
+    (Decidable (z.2.val < padY a y z.1 v))
+  letI : DecidablePred B := fun z => inferInstanceAs
+    (Decidable (z.2.val < px a z.1.val v.val))
+  have hv : pd a v.val v.val ≤ a.r := by simp [zero v]
+  have sub : ∀ z, G z → B z := by
+    intro z hz
+    exact lt_of_lt_of_le hz (contain z.1 v v (by rw [zero v]; omega))
+  have win : ∀ z xs, G z → padPadded a v (z :: xs) := by
+    intro z xs hz
+    have accepts : ∀ w : Fin a.n, pd a v.val w.val ≤ a.r →
+        padCandidate a w.val (padDraw z) = z.1.val + 1 := by
+      intro w hw
+      have hall : Bounded.allBelow a.n
+          (fun u => pd a w.val u ≤ a.r → z.2.val < px a z.1.val u) := by
+        apply Bounded.allBelow_fin.mpr
+        intro u hu
+        have ht := triangle v w u
+        exact lt_of_lt_of_le hz (contain z.1 v u (by omega))
+      simp [padCandidate, padDraw, z.1.isLt, hall]
+    intro w hw
+    rw [pad_result_at, pad_result_at]
+    simp [List.map_cons, pad_label_cons, accepts w hw, accepts v hv]
+  have skip : ∀ z xs, ¬ B z → padPadded a v xs → padPadded a v (z :: xs) := by
+    intro z xs hz hp
+    have rejects : ∀ w : Fin a.n, pd a v.val w.val ≤ a.r →
+        padCandidate a w.val (padDraw z) = 0 := by
+      intro w hw
+      unfold padCandidate
+      apply if_neg
+      intro h
+      apply hz
+      exact (Bounded.allBelow_fin.mp h.2) v (by rw [symm w v]; exact hw)
+    intro w hw
+    have hh := hp w hw
+    rw [pad_result_at, pad_result_at] at hh ⊢
+    simpa [List.map_cons, pad_label_cons, rejects w hw, rejects v hv] using hh
+  have hg : q ≤ (a.n : ℚ) * law.event G := by
+    change q ≤ (a.n : ℚ) * law.event (fun z => z.2.val < padY a y z.1 v)
+    dsimp only [law]
+    rw [uniform_interval_rate (fun c => padY a y c v) (fun c => ybound c v)]
+    exact coverage v
+  have hb : (a.n : ℚ) * law.event B ≤ 1 := by
+    change (a.n : ℚ) * law.event (fun z => z.2.val < px a z.1.val v.val) ≤ 1
+    dsimp only [law]
+    rw [uniform_interval_rate (fun c => px a c.val v.val) (fun c => xbound c v)]
+    have hD : (0 : ℚ) < D := by
+      exact_mod_cast (Nat.pos_of_ne_zero (NeZero.ne D))
+    apply (div_le_iff₀ hD).2
+    rw [one_mul]
+    exact_mod_cast capacity v
+  change q / 4 ≤ law.probability a.n (padPadded a v)
+  exact law.probability_unique_ge a.n G B (padPadded a v) sub
+    (fun z xs hz _ => win z xs hz) skip q hg hb
+
+-- build_all verified within time for result from ok

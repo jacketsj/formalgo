@@ -1,0 +1,82 @@
+Deploy.lean:6:0: error: failed to synthesize
+  MachineKit.Control.Growth fun x =>
+    max
+          (max 1
+            (max 1
+              (2 *
+                  max
+                    (max 1
+                      (1 *
+                        max
+                          (1 *
+                            max
+                              (1 *
+                                max (1 * 1)
+                                  (1 *
+                                    (1 *
+                                      max (1 * (1 * 1))
+                                        (1 *
+                                          (1 *
+                                            max (1 * (1 * max (1 * (1 * 1)) (1 * (1 * max 1 (1 * (1 * 1))))))
+                                              (1 * (1 * 1)))))))
+                              (1 * 1))
+                          (1 *
+                            max (1 * max (1 * max (1 * max (1 * 1) (2 * max 1 1)) (1 * 1)) (1 * 1))
+                              (1 *
+                                max (1 * (1 * 1))
+                                  (1 *
+                                    max
+                                      (1 *
+                                        max
+                                          (1 *
+                                            max (1 * 1)
+                                              (1 *
+                                                max (1 * max 1 (1 * 1))
+                                                  (1 *
+                                                    max (1 * 1)
+                                                      (1 *
+                                                        max 1
+                                                          (1 *
+                                                            (2 *
+                                                              max 1
+                                                                (max
+                                                                  (2 *
+                                                                    max 1
+                                                                      (max (2 * max 1 (max 1 1)) (2 * max 1 (max 1 1))))
+                                                                  (2 *
+                                                                    max 1
+                                                                      (max (2 * max 1 (max 1 1))
+                                                                        (2 * max 1 (max 1 1)))))))))))
+                                          (1 * 1))
+                                      (1 * 1))))))
+                    1 +
+                1)))
+          1 *
+        (max
+            (max 1
+              (max 1
+                (Classical.indefiniteDescription
+                    (fun C =>
+                      ∀ (x : ℕ × ℕ),
+                        ((((MachineKit.Control.Quote.Buffers.replacePlan✝ (fun x => x.1 % x.2) ⋯).first ℕ).prepare
+                                    fun input => ((input.1, input.2), input.2)).thenDo
+                                (Algorithm.act fun both =>
+                                  (fun parameter value => (parameter, value)) both.2 both.1)).cost
+                            x ≤
+                          C * (x.1.log2 - x.2.log2 + 1))
+                    ⋯).1))
+            1 *
+          ((Classical.indefiniteDescription
+                (fun C =>
+                  (Kernel.recurrence euclidInit euclidMore
+                        (Kernel.call euclidNext fun s => levels (euclidUpper s) (euclidLower s)) euclidAnswer).Solves
+                    euclidSpec fun x => C * (x.2.log2 + (euclidPeak (euclidInit x)).log2 + 1))
+                euclidFull).1 *
+            (x.2.log2 + (if (euclidInit x).1 ≤ (euclidInit x).2 then (euclidInit x).2 else (euclidInit x).1).log2 +
+              1))) +
+      1
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

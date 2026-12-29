@@ -1,0 +1,22 @@
+Source.lean:62:14: warning: This simp argument is unused:
+  h₂
+
+Hint: Omit it from the simp argument list.
+  simp [h₁, h₂̵,̵ ̵h̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := goal } fun i => C * MachineKit.Control.total time i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin { valid := goal } fun i =>
+      C * MachineKit.Control.total time i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := goal } fun i =>
+      C * MachineKit.Control.total time i

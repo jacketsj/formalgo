@@ -1,0 +1,281 @@
+import Engine.Basic
+open Engine
+open Engine.Tree
+
+abbrev Entry := Nat × Nat
+abbrev Treap := BinaryTree Entry
+abbrev Request := Nat × Option Nat
+
+def leftBound (a b : Entry) : Prop :=
+  b.1 < a.1 ∧ a.2 ≤ b.2
+
+def rightBound (a b : Entry) : Prop :=
+  a.1 < b.1 ∧ a.2 ≤ b.2
+
+def beforeKey (a b : Entry) : Prop := a.1 < b.1
+
+abbrev Good := Valid leftBound rightBound
+abbrev Rep := Model leftBound rightBound
+
+abbrev splitTree : Recursive (Treap × Nat) (Treap × Treap) where
+  step x :=
+    match x.1 with
+    | .nil => .done (.nil, .nil)
+    | .node a l r =>
+      if a.1 < x.2 then
+        .recur (r, x.2) fun z => (.node a l z.1, z.2)
+      else
+        .recur (l, x.2) fun z => (z.1, .node a z.2 r)
+  rank x := x.1.height
+  decrease x := by
+    rcases x with ⟨t,k⟩
+    cases t with
+    | nil => simp
+    | node a l r =>
+      by_cases h : a.1 < k <;>
+        simp [h, BinaryTree.height] <;> omega
+
+def splitPost (t : Treap) (k : Nat) (z : Treap × Treap) : Prop :=
+  Selection leftBound rightBound (fun a => a.1 < k) t z.1 ∧
+  Selection leftBound rightBound (fun a => ¬ a.1 < k) t z.2
+
+theorem splitCorrect :
+    splitTree.Correct₂ (fun t _ => Good t) splitPost := by
+  apply Recursive.verify₂
+  intro t k ht
+  cases t with
+  | nil =>
+    simp [splitTree, splitPost]
+    exact ⟨Selection.nil leftBound rightBound _,
+           Selection.nil leftBound rightBound _⟩
+  | node a l r =>
+    by_cases h : a.1 < k
+    · simp [splitTree, h]
+      refine ⟨ht.right, ?_⟩
+      rintro ⟨b,c⟩ hz
+      rcases hz with ⟨hb,hc⟩
+      have hl : All (fun x => x.1 < k) l :=
+        ht.all_left.mono (fun x hx => by
+          simp [leftBound] at hx
+          omega)
+      have hn : All (fun x => ¬ ¬ x.1 < k) l :=
+        hl.mono (fun x hx hn => hn hx)
+      exact ⟨hb.keep_left ht h hl,
+             hc.omit_left (hv := ht) (fun hn => hn h) hn⟩
+    · simp [splitTree, h]
+      refine ⟨ht.left, ?_⟩
+      rintro ⟨b,c⟩ hz
+      rcases hz with ⟨hb,hc⟩
+      have hr : All (fun x => ¬ x.1 < k) r :=
+        ht.all_right.mono (fun x hx => by
+          simp [rightBound] at hx
+          omega)
+      exact ⟨hb.omit_right ht h hr, hc.keep_right ht h hr⟩
+
+abbrev joinTree : Recursive (Treap × Treap) Treap where
+  step x :=
+    match x.1, x.2 with
+    | .nil, t => .done t
+    | s, .nil => .done s
+    | .node a l r, .node b u v =>
+      if a.2 ≤ b.2 then
+        .recur (r, x.2) fun z => .node a l z
+      else
+        .recur (x.1, u) fun z => .node b z v
+  rank x := x.1.height + x.2.height
+  decrease x := by
+    rcases x with ⟨s,t⟩
+    cases s <;> cases t <;>
+      simp [BinaryTree.height]
+    split <;> omega
+
+theorem rootPriority {a : Entry} {l r : Treap}
+    (h : Good (.node a l r)) :
+    All (fun x => a.2 ≤ x.2) (.node a l r) := by
+  intro x hx
+  simp at hx
+  rcases hx with hEq | hl | hr
+  · subst x
+    exact Nat.le_refl _
+  · exact (h.all_left x hl).2
+  · exact (h.all_right x hr).2
+
+def joinPre (s t : Treap) : Prop :=
+  Good s ∧ Good t ∧ Across beforeKey s t
+
+theorem joinCorrect :
+    joinTree.Correct₂ joinPre
+      (fun s t z => UnionModel leftBound rightBound s t z) := by
+  apply Recursive.verify₂
+  intro s t hs
+  rcases hs with ⟨hs,ht,hst⟩
+  cases s with
+  | nil =>
+    simp [joinTree]
+    exact UnionModel.nil_left ht
+  | node a l r =>
+    cases t with
+    | nil =>
+      simp [joinTree]
+      exact UnionModel.nil_right hs
+    | node b u v =>
+      by_cases h : a.2 ≤ b.2
+      · simp [joinTree, h]
+        refine ⟨⟨hs.right, ht, hst.left_right⟩, ?_⟩
+        intro z hz
+        have hb : All (rightBound a) (.node b u v) := by
+          intro x hx
+          exact ⟨hst.root_left x hx,
+            Nat.le_trans h (rootPriority ht x hx)⟩
+        exact hz.node_left hs hb
+      · simp [joinTree, h]
+        refine ⟨⟨hs, ht.left, hst.right_left⟩, ?_⟩
+        intro z hz
+        have ha : All (leftBound b) (.node a l r) := by
+          intro x hx
+          have hp := rootPriority hs x hx
+          exact ⟨hst.root_right x hx, by omega⟩
+        exact hz.node_right ht ha
+
+def changeSet (input : Set Entry × Request) : Set Entry × Unit :=
+  let S := input.1
+  let k := input.2.1
+  let rest := {a ∈ S | a.1 ≠ k}
+  match input.2.2 with
+  | none => (rest, ())
+  | some p => (insert (k,p) rest, ())
+
+def operation (i : Request) (s : Treap) : Charged (Treap × Unit) := do
+  let lm ← splitTree.call (s,i.1)
+  let er ← splitTree.call (lm.2,i.1+1)
+  match i.2 with
+  | none =>
+    let t ← joinTree.call (lm.1,er.2)
+    pure (t,())
+  | some p =>
+    let t ← joinTree.call (lm.1,.node (i.1,p) .nil .nil)
+    let u ← joinTree.call (t,er.2)
+    pure (u,())
+
+def heightBudget (i : Request) (s : Treap) : Nat :=
+  match i.2 with
+  | none => 4 * s.height
+  | some _ => 5 * s.height + 2
+
+theorem operationCorrect (i : Request) (s : Treap) (S : Set Entry)
+    (hs : Rep s S) :
+    (operation i s).Ensures
+      (fun y c => Rep y.1 (changeSet (S,i)).1 ∧ c ≤ heightBudget i s) := by
+  rcases i with ⟨k,p⟩
+  unfold operation
+  apply splitCorrect.bind
+  · exact hs.valid
+  · rintro ⟨l,m⟩ hlm
+    rcases hlm with ⟨hl,hm⟩
+    apply splitCorrect.bind
+    · exact hm.model.valid
+    · rintro ⟨e,r⟩ her
+      rcases her with ⟨he,hr⟩
+      have hLow : All (fun x => x.1 < k) l := hl.all
+      have hHigh : All (fun x => ¬ x.1 < k+1) r := hr.all
+      have hAcross : Across beforeKey l r :=
+        hLow.combineAcross hHigh (fun x y hx hy => by
+          unfold beforeKey
+          omega)
+      have ml := hl.on hs
+      have mr := hr.on (hm.on hs)
+      have hL := hl.height
+      have hM := hm.height
+      have hR := hr.height
+      cases p with
+      | none =>
+        apply joinCorrect.bind
+        · exact ⟨hl.model.valid,hr.model.valid,hAcross⟩
+        · intro t ht
+          rw [Charged.ensures_pure]
+          constructor
+          · apply (ht.on ml mr).cast
+            ext x
+            simp [changeSet]
+            grind
+          · simp [splitTree, joinTree, heightBudget]
+            omega
+      | some p =>
+        have oneModel := Model.one leftBound rightBound (k,p)
+        have oneKey :
+            All (fun x : Entry => x.1 = k)
+              (.node (k,p) .nil .nil) :=
+          All.one (k,p) rfl
+        have hLeftOne :
+            Across beforeKey l (.node (k,p) .nil .nil) :=
+          hLow.combineAcross oneKey (fun x y hx hy => by
+            unfold beforeKey
+            omega)
+        have hOneRight :
+            Across beforeKey (.node (k,p) .nil .nil) r :=
+          oneKey.combineAcross hHigh (fun x y hx hy => by
+            unfold beforeKey
+            omega)
+        apply joinCorrect.bind
+        · exact ⟨hl.model.valid,oneModel.valid,hLeftOne⟩
+        · intro t ht
+          apply joinCorrect.bind
+          · exact ⟨ht.model.valid,hr.model.valid,
+              ht.across_left hAcross hOneRight⟩
+          · intro u hu
+            rw [Charged.ensures_pure]
+            constructor
+            · apply (hu.on (ht.on ml oneModel) mr).cast
+              ext x
+              simp [changeSet]
+              grind
+            · have hT := ht.height
+              simp [BinaryTree.height] at hT
+              simp [splitTree, joinTree, heightBudget, BinaryTree.height]
+              omega
+
+theorem entrySeparated : Tree.Separated leftBound rightBound := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro x
+    simp [leftBound]
+  · intro x
+    simp [rightBound]
+  · intro x y hl hr
+    simp [leftBound, rightBound] at hl hr
+    omega
+
+theorem changeAdds (i : Request) (S : Set Entry) :
+    ∃ x, (changeSet (S,i)).1 ⊆ insert x S := by
+  rcases i with ⟨k,p⟩
+  cases p with
+  | none =>
+    refine ⟨(k,0), ?_⟩
+    intro x hx
+    simp [changeSet] at hx ⊢
+    exact Or.inr hx.1
+  | some p =>
+    refine ⟨(k,p), ?_⟩
+    intro x hx
+    simp [changeSet] at hx ⊢
+    rcases hx with h | h
+    · exact Or.inl h
+    · exact Or.inr h.1
+
+def serviceSize (s : Treap) : Nat := 5 * s.numNodes + 2
+
+def spec := Protocol.action (∅ : Set Entry) changeSet
+
+theorem ok :
+    PricedSimulation (.nil : Treap) operation spec Rep serviceSize 5 := by
+  apply PricedSimulation.transition
+  · exact Model.nil leftBound rightBound
+  · exact (entrySeparated.growth_one changeAdds).affine 5 2
+  · intro i s S hs
+    have hc := operationCorrect i s S hs
+    unfold Charged.Ensures at hc ⊢
+    refine ⟨hc.1, ?_⟩
+    have hb := hc.2
+    have hh := BinaryTree.height_le_numNodes s
+    rcases i with ⟨k,p⟩
+    cases p <;> simp [heightBudget, serviceSize] at hb ⊢ <;> omega
+-- build_all verified from ok

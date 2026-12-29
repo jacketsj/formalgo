@@ -1,0 +1,79 @@
+import Engine.Basic
+
+open Engine
+
+def gcdInit (x : Nat × Nat) : Nat × Nat := x
+
+def gcdMore (s : Nat × Nat) : Prop := 0 < s.2
+
+def gcdNext (s : Nat × Nat) : Nat × Nat := (s.2, s.1 % s.2)
+
+def gcdAnswer (s : Nat × Nat) : Nat := s.1
+
+def gcdMeasure (s : Nat × Nat) : Nat := s.2
+
+def gcdSpec (x : Nat × Nat) (g : Nat) : Prop :=
+  ∀ d : Nat, d ∣ g ↔ d ∣ x.1 ∧ d ∣ x.2
+
+def gcdInv (x s : Nat × Nat) : Prop :=
+  ∀ d : Nat, (d ∣ s.1 ∧ d ∣ s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+
+theorem gcdInitial (x : Nat × Nat) : gcdInv x (gcdInit x) := by
+  intro d
+  rfl
+
+theorem gcdPreserve (x s : Nat × Nat) (hi : gcdInv x s)
+    (_ : gcdMore s) : gcdInv x (gcdNext s) := by
+  intro d
+  change (d ∣ s.2 ∧ d ∣ s.1 % s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+  rw [← hi d]
+  constructor
+  · rintro ⟨hb, hr⟩
+    exact ⟨(Nat.dvd_mod_iff hb).mp hr, hb⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨hb, (Nat.dvd_mod_iff hb).mpr ha⟩
+
+theorem gcdHalf (x s : Nat × Nat) (_ : gcdInv x s) (h : gcdMore s)
+    (hr : gcdMore (gcdNext s)) (_ : gcdMore (gcdNext (gcdNext s))) :
+    2 * gcdMeasure (gcdNext (gcdNext s)) ≤ gcdMeasure s := by
+  change 0 < s.2 at h
+  change 0 < s.1 % s.2 at hr
+  change 2 * (s.2 % (s.1 % s.2)) ≤ s.2
+  have hlt := Nat.mod_lt s.1 h
+  have hrem := Nat.mod_lt s.2 hr
+  by_cases hsmall : 2 * (s.1 % s.2) ≤ s.2
+  · omega
+  · have hsub : s.2 - (s.1 % s.2) < s.1 % s.2 := by omega
+    rw [Nat.mod_eq_sub_mod (Nat.le_of_lt hlt), Nat.mod_eq_of_lt hsub]
+    omega
+
+theorem gcdFinish (x s : Nat × Nat) (hi : gcdInv x s)
+    (hs : ¬ gcdMore s) : gcdSpec x (gcdAnswer s) := by
+  intro d
+  change (d ∣ s.1) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+  have hz : s.2 = 0 := by
+    unfold gcdMore at hs
+    omega
+  have hv := hi d
+  rw [hz] at hv
+  simpa [Nat.dvd_zero] using hv
+
+theorem rounds :
+    (Kernel.recurrence gcdInit gcdMore (Kernel.act gcdNext) gcdAnswer).RunsIn
+      gcdSpec (fun x => (gcdMeasure (gcdInit x)).log2) :=
+  Kernel.runs_halving₂ gcdInit gcdMore gcdNext gcdAnswer gcdInv gcdMeasure
+    gcdInitial gcdPreserve (fun _ _ _ h => h) gcdHalf gcdFinish
+
+def gcdUpper (s : Nat × Nat) : Nat := s.1
+def gcdLower (s : Nat × Nat) : Nat := s.2
+def gcdPeak (s : Nat × Nat) : Nat := max s.1 s.2
+
+theorem gcdFits (s : Nat × Nat) (h : gcdMore s) :
+    gcdUpper s ≤ gcdPeak s ∧ gcdPeak (gcdNext s) ≤ gcdLower s ∧
+      gcdPeak (gcdNext s) ≤ gcdPeak s := by
+  have hr := Nat.mod_lt s.1 h
+  dsimp [gcdUpper, gcdLower, gcdPeak, gcdNext]
+  omega
+
+def full := rounds.scales gcdUpper gcdLower gcdPeak gcdFits
+-- build_all verified from full

@@ -1,0 +1,18 @@
+/home/jacketsj/proj/formalgo-setup/Workshop/Frontier.lean:22:43: error: unsolved goals
+case extend
+n : ℕ
+g : Graph n
+source : Fin n
+s : State n
+hs : Valid g source s
+k : ℕ
+v✝ : Fin n
+d w : ℕ
+u v : Fin n
+a✝¹ : Walk g source d u
+a✝ : g u v = some w
+a_ih✝ : u ∈ s.unseen → ∃ x ∈ Paths.candidates g s, x.2 ≤ d
+hv : v ∈ s.unseen
+⊢ ∃ x ∈ Paths.candidates g s, x.2 ≤ d + w
+/home/jacketsj/proj/formalgo-setup/Workshop/Frontier.lean:25:26: error: unexpected identifier; expected ':'
+/home/jacketsj/proj/formalgo-setup/Workshop/Frontier.lean:29:42: error: unexpected identifier; expected ':'

@@ -1,0 +1,105 @@
+import Engine.Basic
+open Engine
+
+abbrev BFSInput := List (List Nat) × Nat
+abbrev BFSTable := List (Option Nat)
+abbrev BFSQueue := List (Nat × Nat)
+
+def bfsRoute (i : BFSInput) : Routing Nat Nat Nat where
+  seeds := [(i.2, 0)]
+  rules := fun k => (i.1[k]?).getD []
+  fire := fun d e => (e, d + 1)
+
+def bfsValid (i : BFSInput) : Prop :=
+  i.2 < i.1.length ∧ ∀ k e, e ∈ (i.1[k]?).getD [] → e < i.1.length
+
+def bfsSample : Subtype bfsValid :=
+  ⟨([[]], 0), by
+    constructor
+    · decide
+    · intro k e he
+      cases k <;> simp_all⟩
+
+def bfsResult (i : BFSInput) (m : BFSTable) : Prop :=
+  m.length = i.1.length ∧
+  Optimum (bfsRoute i).Derives (· ≤ ·) (PartialMap.cells m)
+
+theorem bfsBound (i : BFSInput) (hi : bfsValid i) {k d : Nat}
+    (h : (bfsRoute i).Derives k d) : k < i.1.length := by
+  refine h.induct (fun k _ => k < i.1.length) ?_ ?_
+  · intro k v hs
+    change (k,v) ∈ [(i.2,0)] at hs
+    have hk := congrArg Prod.fst (List.mem_singleton.mp hs)
+    change k = i.2 at hk
+    rw [hk]
+    exact hi.1
+  · intro k v e hv he
+    exact hi.2 k e he
+
+def bfsStart (i : BFSInput) : Charged (BFSTable × BFSQueue) :=
+  ⟨(List.replicate i.1.length none, [(i.2, 0)]), i.1.length⟩
+
+def bfsStep (i : BFSInput) (m : BFSTable) (a : Nat × Nat)
+    (rest : BFSQueue) : Charged (BFSTable × BFSQueue) :=
+  if PartialMap.cells m a.1 = none then
+    ⟨(m.set a.1 (some a.2), rest ++ ((i.1[a.1]?).getD []).map
+      (fun e => (e, a.2 + 1))), ((i.1[a.1]?).getD []).length⟩
+  else Charged.free (m, rest)
+
+def bfsFinish (m : BFSTable) := m
+
+def bfsInv (i : BFSInput) (m : BFSTable) (q : BFSQueue) : Prop :=
+  m.length = i.1.length ∧
+  (bfsRoute i).Pending id (PartialMap.cells m) q ∧
+  Band (fun a : Nat × Nat => a.2) 1 q
+
+def bfsCredit (i : BFSInput) (m : BFSTable) (q : BFSQueue) : Nat :=
+  2 * unspent i.1 List.length m + q.length
+
+def bfsTime (i : BFSInput) : Nat :=
+  i.1.length + 2 * i.1.flatten.length + 1
+
+theorem ok : (consume bfsStart bfsStep bfsFinish).RunsOn (.subtype bfsValid bfsSample)
+    (fun i => bfsResult i.val) bfsTime := by
+  refine consume.assuming bfsInv bfsCredit ?_ ?_ ?_
+  · intro i hi
+    simp only [bfsStart]
+    constructor
+    · exact ⟨by simp, Routing.Pending.blank (bfsRoute i) id i.1.length,
+        Band.single (fun a : Nat × Nat => a.2) 1 (i.2, 0)⟩
+    · simp only [bfsCredit, bfsTime, List.length_cons, List.length_nil]
+      rw [unspent_rows_blank]
+      omega
+  · intro i hi m a rest h
+    rcases h with ⟨hlen, hp, hb⟩
+    by_cases fresh : PartialMap.cells m a.1 = none
+    · simp only [bfsStep, if_pos fresh]
+      have inside : a.1 < m.length := by
+        rw [hlen]
+        exact bfsBound i hi hp.head
+      constructor
+      · refine ⟨?_, ?_, ?_⟩
+        · simpa only [List.length_set] using hlen
+        · apply hp.write inside fresh
+          · intro y hy
+            exact (Band.bounds hb (List.mem_cons_of_mem a hy)).1
+          · intro e he
+            change a.2 ≤ a.2 + 1
+            omega
+        · exact Band.advanceMap hb ((i.1[a.1]?).getD [])
+            (fun e => (e,a.2+1)) (by intro e he; rfl)
+      · simp only [bfsCredit, List.length_cons, List.length_append, List.length_map]
+        rw [unspent_row i.1 m a.1 a.2 inside fresh]
+        omega
+    · simp only [bfsStep, if_neg fresh, Charged.free]
+      constructor
+      · exact ⟨hlen, hp.discard fresh, Band.tail hb⟩
+      · simp only [bfsCredit, List.length_cons]
+        omega
+  · intro i hi m h
+    rcases h with ⟨hlen, hp, hb⟩
+    refine ⟨hlen, hp.optimum ?_⟩
+    intro a b e hab
+    exact ⟨rfl, Nat.succ_le_succ hab⟩
+
+-- build_all verified within work from ok

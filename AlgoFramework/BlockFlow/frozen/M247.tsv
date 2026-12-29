@@ -1,0 +1,6 @@
+Engine.Countdown.charge	def	605043773	2623438151
+Engine.Countdown.charge.eq_def	theorem	3251801247	-
+Engine.Countdown.charge_bound	theorem	47322562	-
+Engine.Countdown.metered	def	1086389413	2262525091
+Engine.Countdown.metered_growth	theorem	141649321	-
+Engine.Countdown.solves_metered	theorem	2311812614	-

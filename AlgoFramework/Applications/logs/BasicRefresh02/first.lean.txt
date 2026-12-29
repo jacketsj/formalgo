@@ -1,0 +1,83 @@
+import Engine.Basic
+open Engine
+
+abbrev Cell := Nat × Nat
+abbrev Request := Nat × Nat
+abbrev Reply := Nat × Nat × Nat
+
+def gap (a b : Nat) : Nat := (a - b) + (b - a)
+
+theorem gap_triangle (a b c : Nat) : gap a c ≤ gap a b + gap b c := by
+  unfold gap
+  omega
+
+def spec : Protocol Request Reply Cell where
+  initial := (0, 0)
+  step i m o n :=
+    n.1 = i.1 ∧ o.1 = n.2 ∧ o.2.1 = gap i.1 m.1 ∧
+    (if i.2 + 1 ≤ gap i.1 m.2 then
+      n.2 = i.1 ∧ o.2.2 = i.2 + 1
+    else
+      n.2 = m.2 ∧ o.2.2 = 0) ∧
+    gap n.1 n.2 < i.2 + 1
+
+def handle (x : Cell × Request) : Cell × Reply :=
+  let v := x.2.1
+  let d := x.2.2 + 1
+  let movement := gap v x.1.1
+  if d ≤ gap v x.1.2 then
+    ((v, v), (v, movement, d))
+  else
+    ((v, x.1.2), (x.1.2, movement, 0))
+
+theorem one : (Protocol.action default handle).Refines spec := by
+  refine Protocol.represents Eq ?_ ?_
+  · rfl
+  · rintro m _ i rfl
+    refine ⟨(handle (m, i)).1, ?_, rfl⟩
+    by_cases h : i.2 + 1 ≤ gap i.1 m.2
+    · simp [spec, handle, h]
+      simp [gap]
+    · simp [spec, handle, h]
+      omega
+
+def charge (o : Reply) : Nat := o.2.2
+def receive (o : Reply) : Nat := o.2.1
+def bal (m : Cell) : Nat := gap m.1 m.2
+
+theorem localLaw (i : Request) (m : Cell) (o : Reply) (n : Cell)
+    (hs : spec.step i m o n) : charge o + bal n ≤ receive o + bal m := by
+  change o.2.2 + gap n.1 n.2 ≤ o.2.1 + gap m.1 m.2
+  rcases hs with ⟨hv, ho, hm, hb, he⟩
+  have ht := gap_triangle i.1 m.1 m.2
+  by_cases h : i.2 + 1 ≤ gap i.1 m.2
+  · rw [if_pos h] at hb
+    rcases hb with ⟨hc, hq⟩
+    rw [hq, hv, hc, hm]
+    have hz : gap i.1 i.1 = 0 := by simp [gap]
+    rw [hz]
+    omega
+  · rw [if_neg h] at hb
+    rcases hb with ⟨hc, hq⟩
+    rw [hq, hv, hc, hm]
+    simpa using ht
+
+def allSpec := Protocol.each (fun _ : Nat => spec)
+abbrev Input := List (Nat × Request) × Nat
+
+def goal (x : Input) (ys : List Reply) :=
+  allSpec.accepts x.1 ys ∧ (ys.map charge).sum ≤ (ys.map receive).sum
+
+theorem ok : (Protocol.replicas handle).batch.RunsFor
+    Protocol.within goal Protocol.volume := by
+  refine one.replicated.refine ?_
+  intro x ys valid trace
+  refine ⟨trace, ?_⟩
+  refine Protocol.each_account (s := fun _ : Nat => spec) trace
+    charge receive (fun _ => bal) ?_ ?_
+  · intro k
+    rfl
+  · intro k i m o n hs
+    exact localLaw i m o n hs
+
+-- build_all

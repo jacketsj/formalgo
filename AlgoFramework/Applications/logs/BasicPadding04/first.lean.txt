@@ -1,0 +1,182 @@
+import Engine.BasicChance
+
+open Engine Engine.Independent Engine.Independent.Law
+open scoped BigOperators
+
+structure PartitionData where
+  n : Nat
+  D : Nat
+  r : Nat
+  R : Nat
+  distances : List Nat
+  x : List Nat
+  y : List Nat
+
+structure PartitionInput where
+  data : PartitionData
+  draws : List (Nat × Nat)
+
+abbrev dist (a : PartitionData) (v w : Fin a.n) :=
+  Rectangle.read a.n a.distances v.val w.val
+
+abbrev xx (a : PartitionData) (c v : Fin a.n) :=
+  Rectangle.read a.n a.x c.val v.val
+
+abbrev yy (a : PartitionData) (c v : Fin a.n) :=
+  Rectangle.read a.n a.y c.val v.val
+
+abbrev eligible (a : PartitionData) (w : Nat) (z : Nat × Nat) :=
+  Bounded.someBelow a.n (fun u =>
+    Rectangle.read a.n a.distances u w ≤ a.r ∧
+    z.2 < Rectangle.read a.n a.y z.1 u)
+
+def label (a : PartitionData) (ds : List (Nat × Nat)) (w : Nat) :=
+  FirstValue.choose w ds (eligible a w) Prod.fst
+
+def result (a : PartitionInput) :=
+  (List.range a.data.n).map (label a.data a.draws)
+
+def good (a : PartitionInput) (out : List Nat) :=
+  out.length = a.data.n ∧
+  ∀ v : Fin a.data.n, out[v.val]? = some (label a.data a.draws v.val)
+
+def time (a : PartitionInput) :=
+  a.data.n * (a.draws.length * (a.data.n + 1) + 1)
+
+theorem ok (a : PartitionInput) : good a (result a) := by
+  constructor
+  · simp [result]
+  · intro v
+    simp [result, v.isLt]
+
+def encode {n D : Nat} (z : Fin n × Fin D) : Nat × Nat :=
+  (z.1.val, z.2.val)
+
+theorem valid_labels (a : PartitionData)
+    (diagonal : ∀ v : Fin a.n, dist a v v = 0)
+    (support : ∀ c v : Fin a.n, 0 < xx a c v → dist a c v ≤ a.R)
+    (domination : ∀ c v w : Fin a.n,
+      dist a v w ≤ 2 * a.r → yy a c v ≤ xx a c w)
+    (ds : List (Fin a.n × Fin a.D)) (v : Fin a.n) :
+    ∃ c : Fin a.n,
+      (result ⟨a, ds.map encode⟩)[v.val]? = some c.val ∧
+      dist a c v ≤ a.R := by
+  have hv : label a (ds.map encode) v.val < a.n ∧
+      Rectangle.read a.n a.distances
+        (label a (ds.map encode) v.val) v.val ≤ a.R := by
+    unfold label
+    apply FirstValue.choose_spec
+      (Q := fun c => c < a.n ∧
+        Rectangle.read a.n a.distances c v.val ≤ a.R)
+    · exact ⟨v.isLt, by simp [diagonal v]⟩
+    · intro z hz he
+      obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hz
+      obtain ⟨u, hu, hnear, htest⟩ := Bounded.someBelow_iff.mp he
+      let u' : Fin a.n := ⟨u, hu⟩
+      change dist a u' v ≤ a.r at hnear
+      change t.2.val < yy a t.1 u' at htest
+      have hd : dist a u' v ≤ 2 * a.r := by omega
+      have hx := domination t.1 u' v hd
+      exact ⟨t.1.isLt, support t.1 v (by omega)⟩
+  refine ⟨⟨_, hv.1⟩, (ok ⟨a, ds.map encode⟩).2 v, hv.2⟩
+
+theorem padding (a : PartitionData) [NeZero a.n] [NeZero a.D]
+    (symmetric : ∀ v w : Fin a.n, dist a v w = dist a w v)
+    (diagonal : ∀ v : Fin a.n, dist a v v = 0)
+    (triangle : ∀ u v w : Fin a.n,
+      dist a u w ≤ dist a u v + dist a v w)
+    (hx : ∀ c v : Fin a.n, xx a c v ≤ a.D)
+    (hy : ∀ c v : Fin a.n, yy a c v ≤ a.D)
+    (capacity : ∀ v : Fin a.n, (∑ c : Fin a.n, xx a c v) ≤ a.D)
+    (domination : ∀ c v w : Fin a.n,
+      dist a v w ≤ 2 * a.r → yy a c v ≤ xx a c w)
+    (q : ℚ)
+    (mass : ∀ v : Fin a.n,
+      q ≤ (∑ c : Fin a.n, (yy a c v : ℚ)) / (a.D : ℚ))
+    (v : Fin a.n) :
+    let draws := (uniform (Fin a.n)).product (uniform (Fin a.D))
+    q / 4 ≤ draws.probability a.n
+      (fun ds => ∀ w : Fin a.n, dist a v w ≤ a.r →
+        (result ⟨a, ds.map encode⟩)[w.val]? =
+        (result ⟨a, ds.map encode⟩)[v.val]?) := by
+  intro draws
+  let G : Fin a.n × Fin a.D → Prop :=
+    fun z => z.2.val < yy a z.1 v
+  let B : Fin a.n × Fin a.D → Prop :=
+    fun z => z.2.val < xx a z.1 v
+  let P : List (Fin a.n × Fin a.D) → Prop :=
+    fun ds => ∀ w : Fin a.n, dist a v w ≤ a.r →
+      (result ⟨a, ds.map encode⟩)[w.val]? =
+      (result ⟨a, ds.map encode⟩)[v.val]?
+  have selfNear : dist a v v ≤ a.r := by simp [diagonal v]
+  have sub : ∀ z, G z → B z := by
+    intro z hz
+    have h := domination z.1 v v (by omega)
+    exact lt_of_lt_of_le hz h
+  have favorable : ∀ z, G z → ∀ w : Fin a.n,
+      dist a v w ≤ a.r → eligible a w.val (encode z) := by
+    intro z hz w hw
+    exact Bounded.someBelow_iff.mpr ⟨v.val, v.isLt, hw, hz⟩
+  have decisive : ∀ z (w : Fin a.n), dist a v w ≤ a.r →
+      eligible a w.val (encode z) → B z := by
+    intro z w hw he
+    obtain ⟨u, hu, hn, ht⟩ := Bounded.someBelow_iff.mp he
+    let u' : Fin a.n := ⟨u, hu⟩
+    change dist a u' w ≤ a.r at hn
+    change z.2.val < yy a z.1 u' at ht
+    have hs : dist a w v ≤ a.r := by rwa [symmetric w v]
+    have hd := triangle u' w v
+    have hh : dist a u' v ≤ 2 * a.r := by omega
+    exact lt_of_lt_of_le ht (domination z.1 u' v hh)
+  have readResult (ds : List (Fin a.n × Fin a.D)) (w : Fin a.n) :
+      (result ⟨a, ds.map encode⟩)[w.val]? =
+        some (label a (ds.map encode) w.val) :=
+    (ok ⟨a, ds.map encode⟩).2 w
+  have win : ∀ z ds, G z → P (z :: ds) := by
+    intro z ds hz w hw
+    rw [readResult (z :: ds) w, readResult (z :: ds) v]
+    simp only [List.map_cons, label, FirstValue.choose_cons,
+      if_pos (favorable z hz w hw), if_pos (favorable z hz v selfNear)]
+  have skip : ∀ z ds, ¬ B z → P ds → P (z :: ds) := by
+    intro z ds hz hp w hw
+    have hnw : ¬ eligible a w.val (encode z) :=
+      fun h => hz (decisive z w hw h)
+    have hnv : ¬ eligible a v.val (encode z) :=
+      fun h => hz (decisive z v selfNear h)
+    have h := hp w hw
+    rw [readResult ds w, readResult ds v] at h
+    rw [readResult (z :: ds) w, readResult (z :: ds) v]
+    simpa only [List.map_cons, label, FirstValue.choose_cons,
+      if_neg hnw, if_neg hnv] using h
+  have rateG : (a.n : ℚ) * draws.event G =
+      (∑ c : Fin a.n, (yy a c v : ℚ)) / (a.D : ℚ) := by
+    simpa [draws, G] using
+      (uniform_interval_rate (fun c : Fin a.n => yy a c v)
+        (fun c => hy c v))
+  have rateB : (a.n : ℚ) * draws.event B =
+      (∑ c : Fin a.n, (xx a c v : ℚ)) / (a.D : ℚ) := by
+    simpa [draws, B] using
+      (uniform_interval_rate (fun c : Fin a.n => xx a c v)
+        (fun c => hx c v))
+  have hD : (0 : ℚ) < (a.D : ℚ) := by
+    exact_mod_cast (Nat.pos_of_ne_zero (NeZero.ne a.D))
+  have hb : (a.n : ℚ) * draws.event B ≤ 1 := by
+    rw [rateB]
+    apply (div_le_iff₀ hD).mpr
+    have h : ((∑ c : Fin a.n, xx a c v : Nat) : ℚ) ≤
+        (a.D : ℚ) := by
+      exact_mod_cast capacity v
+    simpa only [Nat.cast_sum, one_mul] using h
+  have hq : q ≤ (a.n : ℚ) * draws.event G := rateG.symm ▸ mass v
+  have hzero : 0 ≤ (a.n : ℚ) * draws.event G := by
+    rw [rateG]
+    positivity
+  have hmax := max_le hq hzero
+  have hprob := draws.probability_first_ge a.n G B P sub win skip
+    (max q 0) hmax hb
+  have hleft : q ≤ max q 0 := le_max_left _ _
+  have hright : 0 ≤ max q 0 := le_max_right _ _
+  change q / 4 ≤ draws.probability a.n P
+  linarith
+
+-- build_all verified within time for result from ok

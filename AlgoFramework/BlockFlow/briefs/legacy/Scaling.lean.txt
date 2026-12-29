@@ -1,0 +1,630 @@
+import Formalgo.Algorithms.MinCostFlow.LLMUnchecked.Math.Reduction.MaxFlow
+import Mathlib.Data.Finset.Card
+import Mathlib.Logic.Relation
+
+/-!
+# Bit-by-bit capacity scaling for exact maximum flow
+
+LLM-generated; not checked by a human.
+
+Reduces exact maximum flow with arbitrary natural capacities `u` to `Nat.log 2 U + 1` calls
+to exact maximum flow on residual networks whose capacities are all bounded by `m = |E|`.
+-/
+
+namespace Formalgo.Algorithms.MaxFlow.LLMUnchecked.Math
+
+open Finset Formalgo.Algorithms.MinCostFlow.LLMUnchecked
+open Network (netIn HasValue)
+
+section Scaling
+
+variable {V E : Type*} [Fintype E] [DecidableEq V]
+
+/-- Sum of `netIn` over a vertex set `S` equals inflow minus outflow across `S`. -/
+theorem sum_netIn_eq_cut (G : Network V E) (f : E → ℕ) (S : Finset V) :
+    ∑ v ∈ S, netIn G f v =
+      ∑ e : E, ((if G.head e ∈ S ∧ G.tail e ∉ S then (f e : ℤ) else 0) -
+                (if G.tail e ∈ S ∧ G.head e ∉ S then (f e : ℤ) else 0)) := by
+  unfold netIn
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro e _
+  simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq]
+  by_cases hh : G.head e ∈ S <;> by_cases ht : G.tail e ∈ S <;> simp [hh, ht]
+
+/-- Weak duality: any feasible `s`-`t` flow value is at most any `s`-`t` cut capacity. -/
+theorem value_le_cut (G : Network V E) (s t : V) (u f : E → ℕ) (k : ℕ)
+    (hf : HasValue G s t u f k) (S : Finset V) (hs : s ∈ S) (ht : t ∉ S) :
+    (k : ℤ) ≤ ∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then (u e : ℤ) else 0 := by
+  have hsum : ∑ v ∈ S, netIn G f v = -(k : ℤ) := by
+    have h1 : ∑ v ∈ S, netIn G f v =
+        ∑ v ∈ S, ((if t = v then (k : ℤ) else 0) - (if s = v then (k : ℤ) else 0)) :=
+      Finset.sum_congr rfl fun v _ => hf.2 v
+    rw [h1, Finset.sum_sub_distrib]
+    simp [Finset.sum_ite_eq, hs, ht]
+  rw [sum_netIn_eq_cut] at hsum
+  have hle : ∑ e : E, ((if G.head e ∈ S ∧ G.tail e ∉ S then (f e : ℤ) else 0) -
+        (if G.tail e ∈ S ∧ G.head e ∉ S then (f e : ℤ) else 0)) ≥
+      -(∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then (u e : ℤ) else 0) := by
+    rw [← Finset.sum_neg_distrib]
+    apply Finset.sum_le_sum
+    intro e _
+    have hfe : (f e : ℤ) ≤ u e := by exact_mod_cast hf.1 e
+    split_ifs <;> omega
+  linarith
+
+/-- Residual network of `G` with forward arcs `inl e` and backward arcs `inr e`. -/
+def resNet (G : Network V E) : Network V (E ⊕ E) where
+  tail := Sum.elim G.tail G.head
+  head := Sum.elim G.head G.tail
+
+/-- Uncapped residual capacities for a feasible flow `f` on `(G, u)`. -/
+def resCap (u f : E → ℕ) : E ⊕ E → ℕ :=
+  Sum.elim (fun e => u e - f e) (fun e => f e)
+
+/-- Capped residual capacities: every residual arc capped at `capBound`. -/
+def resCapCapped (capBound : ℕ) (u f : E → ℕ) : E ⊕ E → ℕ :=
+  fun a => min capBound (resCap u f a)
+
+/-- Combine a base flow `f0` with a residual flow `g`. -/
+def combineFlow (f0 : E → ℕ) (g : E ⊕ E → ℕ) (e : E) : ℕ :=
+  f0 e + g (.inl e) - g (.inr e)
+
+theorem netIn_resNet (G : Network V E) (g : E ⊕ E → ℕ) (v : V) :
+    netIn (resNet G) g v =
+      ∑ e : E, ((if G.head e = v then (g (.inl e) : ℤ) - (g (.inr e) : ℤ) else 0) -
+                (if G.tail e = v then (g (.inl e) : ℤ) - (g (.inr e) : ℤ) else 0)) := by
+  unfold netIn
+  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro e _
+  simp only [resNet, Sum.elim_inl, Sum.elim_inr]
+  split_ifs <;> ring
+
+theorem hasValue_combine (G : Network V E) (s t : V) (u f0 : E → ℕ) (val0 : ℕ)
+    (hf0 : HasValue G s t u f0 val0) (g : E ⊕ E → ℕ) (valg : ℕ)
+    (hg : HasValue (resNet G) s t (resCap u f0) g valg) :
+    HasValue G s t u (combineFlow f0 g) (val0 + valg) := by
+  refine ⟨fun e => ?_, fun v => ?_⟩
+  · have h1 := hg.1 (.inl e)
+    have h2 := hg.1 (.inr e)
+    simp only [resCap, Sum.elim_inl, Sum.elim_inr] at h1 h2
+    have h0 := hf0.1 e
+    unfold combineFlow; omega
+  · have hcast : ∀ e, ((combineFlow f0 g e : ℕ) : ℤ) =
+        (f0 e : ℤ) + (g (.inl e) : ℤ) - (g (.inr e) : ℤ) := by
+      intro e
+      have h2 : g (.inr e) ≤ f0 e := by simpa [resCap] using hg.1 (.inr e)
+      unfold combineFlow; omega
+    have hnet : netIn G (combineFlow f0 g) v = netIn G f0 v + netIn (resNet G) g v := by
+      rw [netIn_resNet]
+      unfold netIn
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro e _
+      rw [hcast e]
+      split_ifs <;> ring
+    rw [hnet, hf0.2 v, hg.2 v]
+    push_cast
+    split_ifs <;> ring
+
+theorem hasValue_of_capped {capBound : ℕ} (G : Network V E) (s t : V) (u f0 : E → ℕ)
+    (g : E ⊕ E → ℕ) (valg : ℕ)
+    (hg : HasValue (resNet G) s t (resCapCapped capBound u f0) g valg) :
+    HasValue (resNet G) s t (resCap u f0) g valg :=
+  ⟨fun a => le_trans (hg.1 a) (min_le_right _ _), hg.2⟩
+
+/-- Difference flow in `resNet G` taking `f0` to `f1`. -/
+def diffFlow (f0 f1 : E → ℕ) : E ⊕ E → ℕ :=
+  Sum.elim (fun e => f1 e - f0 e) (fun e => f0 e - f1 e)
+
+theorem hasValue_diff (G : Network V E) (s t : V) (u f0 f1 : E → ℕ) (v0 v1 : ℕ)
+    (hf0 : HasValue G s t u f0 v0) (hf1 : HasValue G s t u f1 v1) (hle : v0 ≤ v1) :
+    HasValue (resNet G) s t (resCap u f0) (diffFlow f0 f1) (v1 - v0) := by
+  refine ⟨fun a => ?_, fun v => ?_⟩
+  · cases a with
+    | inl e => simp only [diffFlow, resCap, Sum.elim_inl]; have := hf1.1 e; omega
+    | inr e => simp only [diffFlow, resCap, Sum.elim_inr]; omega
+  · have hnet : netIn (resNet G) (diffFlow f0 f1) v = netIn G f1 v - netIn G f0 v := by
+      rw [netIn_resNet]
+      unfold netIn
+      rw [← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro e _
+      simp only [diffFlow, Sum.elim_inl, Sum.elim_inr]
+      have hdiff : ((f1 e - f0 e : ℕ) : ℤ) - ((f0 e - f1 e : ℕ) : ℤ) =
+          (f1 e : ℤ) - (f0 e : ℤ) := by omega
+      rw [hdiff]
+      split_ifs <;> ring
+    rw [hnet, hf1.2 v, hf0.2 v]
+    have hsub : ((v1 - v0 : ℕ) : ℤ) = (v1 : ℤ) - (v0 : ℤ) := by omega
+    rw [hsub]
+    split_ifs <;> ring
+
+/-- Reachability along positive-capacity arcs of a network. -/
+def PosAdj (G : Network V E) (cap : E → ℕ) (u v : V) : Prop :=
+  ∃ e : E, G.tail e = u ∧ G.head e = v ∧ 0 < cap e
+
+/-- Extract a simple (vertex- and arc-nodup) positive-capacity path from reachability,
+together with its unit-flow conservation identity. -/
+theorem exists_simple_path {V E : Type*} [DecidableEq V] (G : Network V E) (cap : E → ℕ) (x y : V)
+    (hr : Relation.ReflTransGen (PosAdj G cap) x y) :
+    ∃ (P : Finset E), (∀ a ∈ P, 0 < cap a) ∧
+      (∀ a ∈ P, G.tail a ≠ y) ∧
+      ∀ v, ∑ a ∈ P, ((if G.head a = v then (1 : ℤ) else 0) -
+                     (if G.tail a = v then (1 : ℤ) else 0)) =
+        (if y = v then 1 else 0) - (if x = v then 1 else 0) := by
+  classical
+  have hwalk : ∃ vs : List V, ∃ L : List E,
+      L.length + 1 = vs.length ∧ vs.head? = some x ∧ vs.getLast? = some y ∧
+      (∀ a ∈ L, 0 < cap a) ∧
+      (∀ i (hi : i < L.length) (hv1 : i < vs.length) (hv2 : i + 1 < vs.length),
+        G.tail (L[i]'hi) = vs[i]'hv1 ∧ G.head (L[i]'hi) = vs[i + 1]'hv2) := by
+    induction hr with
+    | refl => exact ⟨[x], [], rfl, rfl, rfl, by simp, fun i hi => by simp at hi⟩
+    | @tail b c _ hbc ih =>
+      obtain ⟨vs, L, hlen, hhd, hlast, hpos, hstep⟩ := ih
+      obtain ⟨a, hta, hha, ha⟩ := hbc
+      refine ⟨vs ++ [c], L ++ [a], by simp [hlen], ?_, by simp, fun e he => ?_,
+        fun i hi hv1 hv2 => ?_⟩
+      · cases vs with
+        | nil => simp at hhd
+        | cons v0 vt => simpa using hhd
+      · simp only [List.mem_append, List.mem_singleton] at he
+        rcases he with he | rfl; exact hpos e he; exact ha
+      · simp only [List.length_append, List.length_singleton] at hi
+        by_cases hilt : i < L.length
+        · rw [List.getElem_append_left hilt,
+              List.getElem_append_left (by omega : i < vs.length),
+              List.getElem_append_left (by omega : i + 1 < vs.length)]
+          exact hstep i hilt (by omega) (by omega)
+        · have hiEq : i = L.length := by omega
+          subst hiEq
+          simp only [List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero]
+          have hlast' : vs[L.length]'(by omega) = b := by
+            have hl := List.getLast?_eq_getElem? (l := vs)
+            rw [hlast, List.getElem?_eq_getElem (by omega)] at hl
+            have heq : vs.length - 1 = L.length := by omega
+            simpa [heq] using Option.some.inj hl.symm
+          simp only [List.getElem_append_left (by omega : L.length < vs.length),
+              List.getElem_append_right (by omega : vs.length ≤ L.length + 1)]
+          have hsub : L.length + 1 - vs.length = 0 := by omega
+          simp [hsub, hta, hha, hlast']
+  let P : ℕ → Prop := fun m => ∃ vs : List V, vs.length = m ∧ ∃ L : List E,
+    L.length + 1 = vs.length ∧ vs.head? = some x ∧ vs.getLast? = some y ∧
+    (∀ a ∈ L, 0 < cap a) ∧
+    (∀ i (hi : i < L.length) (hv1 : i < vs.length) (hv2 : i + 1 < vs.length),
+      G.tail (L[i]'hi) = vs[i]'hv1 ∧ G.head (L[i]'hi) = vs[i + 1]'hv2)
+  have hP : ∃ m, P m := by obtain ⟨vs, L, h⟩ := hwalk; exact ⟨vs.length, vs, rfl, L, h⟩
+  obtain ⟨vs, hmlen, L, hlen, hhd, hlast, hpos, hstep⟩ := Nat.find_spec hP
+  have hnodup : vs.Nodup := by
+    rw [List.nodup_iff_injective_getElem]
+    intro i0 j0 heq0
+    dsimp only at heq0
+    by_contra hne
+    have hvalne : i0.val ≠ j0.val := fun h => hne (Fin.ext h)
+    obtain ⟨i, j, hi, hj, hlt, heq⟩ :
+        ∃ i j, ∃ (hi : i < vs.length) (hj : j < vs.length), i < j ∧ vs[i]'hi = vs[j]'hj := by
+      rcases lt_or_gt_of_ne hvalne with h | h
+      · exact ⟨i0.val, j0.val, i0.isLt, j0.isLt, h, heq0⟩
+      · exact ⟨j0.val, i0.val, j0.isLt, i0.isLt, h, heq0.symm⟩
+    let vs' := vs.take (i + 1) ++ vs.drop (j + 1)
+    let L' := L.take i ++ L.drop j
+    apply Nat.find_min hP (m := vs'.length) (by rw [← hmlen]; simp [vs']; omega)
+    refine ⟨vs', rfl, L', by simp [vs', L']; omega, ?_, ?_, ?_, ?_⟩
+    · cases vs with
+      | nil => simp at hi
+      | cons v0 vt => simp [vs'] at hhd ⊢; exact hhd
+    · by_cases hjlast : j + 1 = vs.length
+      · have hdrop : vs.drop (j + 1) = [] := by simp [hjlast]
+        have hlast_j : vs[j]'hj = y := by
+          have hl := List.getLast?_eq_getElem? (l := vs)
+          rw [hlast, List.getElem?_eq_getElem (by omega)] at hl
+          have hjEq : vs.length - 1 = j := by omega
+          simpa [hjEq] using Option.some.inj hl.symm
+        have hlast_i : (vs.take (i + 1)).getLast? = some (vs[i]'hi) := by
+          rw [List.getLast?_eq_getElem?, List.length_take, min_eq_left (by omega)]
+          simp
+        simp only [vs', hdrop, List.append_nil, hlast_i]
+        exact congrArg some (heq.trans hlast_j)
+      · have hne' : vs.drop (j + 1) ≠ [] := by
+          intro h; have := congrArg List.length h; simp at this; omega
+        rw [show vs' = vs.take (i + 1) ++ vs.drop (j + 1) from rfl,
+            List.getLast?_append_of_ne_nil _ hne', List.getLast?_drop]
+        simp [show ¬ (vs.length ≤ j + 1) by omega, hlast]
+    · intro a ha
+      simp only [L', List.mem_append] at ha
+      rcases ha with h1 | h2
+      · exact hpos a (List.mem_of_mem_take h1)
+      · exact hpos a (List.mem_of_mem_drop h2)
+    · intro r hr _ _
+      have hL'len : L'.length = i + (L.length - j) := by simp [L']; omega
+      by_cases hri : r < i
+      · have hL : L'[r]'hr = L[r]'(by omega) := by
+          simp only [L', List.getElem_append_left (by simp; omega : r < (L.take i).length),
+            List.getElem_take]
+        have hv1 : vs'[r]'(by simp [vs']; omega) = vs[r]'(by omega) := by
+          simp only [vs', List.getElem_append_left (by simp; omega : r < (vs.take (i + 1)).length),
+            List.getElem_take]
+        have hv2 : vs'[r + 1]'(by simp [vs']; omega) = vs[r + 1]'(by omega) := by
+          simp only [vs',
+            List.getElem_append_left (by simp; omega : r + 1 < (vs.take (i + 1)).length),
+            List.getElem_take]
+        rw [hL, hv1, hv2]; exact hstep r (by omega) (by omega) (by omega)
+      · have hL : L'[r]'hr = L[j + (r - i)]'(by omega) := by
+          simp only [L', List.getElem_append_right (by simp; omega : (L.take i).length ≤ r),
+            List.length_take, min_eq_left (by omega : i ≤ L.length), List.getElem_drop]
+        have hv2 : vs'[r + 1]'(by simp [vs']; omega) = vs[j + (r - i) + 1]'(by omega) := by
+          simp only [vs',
+            List.getElem_append_right (by simp; omega : (vs.take (i + 1)).length ≤ r + 1),
+            List.length_take, min_eq_left (by omega : i + 1 ≤ vs.length), List.getElem_drop]
+          congr 1; omega
+        by_cases hreq : r = i
+        · subst hreq
+          have hv1 : vs'[r]'(by simp [vs']; omega) = vs[r]'hi := by
+            simp only [vs',
+              List.getElem_append_left (by simp; omega : r < (vs.take (r + 1)).length),
+              List.getElem_take]
+          rw [hL, hv1, hv2, heq]
+          simpa using hstep j (by omega) (by omega) (by omega)
+        · have hv1 : vs'[r]'(by simp [vs']; omega) = vs[j + (r - i)]'(by omega) := by
+            simp only [vs',
+              List.getElem_append_right (by simp; omega : (vs.take (i + 1)).length ≤ r),
+              List.length_take, min_eq_left (by omega : i + 1 ≤ vs.length), List.getElem_drop]
+            congr 1; omega
+          rw [hL, hv1, hv2]
+          exact hstep (j + (r - i)) (by omega) (by omega) (by omega)
+  have hLnodup : L.Nodup := by
+    rw [List.nodup_iff_injective_getElem]
+    intro i j heq
+    dsimp only at heq
+    have h1 := (hstep i.val i.isLt (by omega) (by omega)).1
+    have h2 := (hstep j.val j.isLt (by omega) (by omega)).1
+    have h3 : vs[i.val]'(by omega) = vs[j.val]'(by omega) := by rw [← h1, ← h2, heq]
+    have hfin := List.nodup_iff_injective_getElem.mp hnodup
+      (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) h3
+    exact Fin.ext (congrArg (fun x : Fin vs.length => x.val) hfin)
+  have h0 : vs[0]'(by omega) = x := by
+    cases vs with | nil => simp at hhd | cons v0 vt => simpa using hhd
+  have hlast' : vs[L.length]'(by omega) = y := by
+    have := List.getLast?_eq_getElem? (l := vs)
+    rw [hlast, List.getElem?_eq_getElem (by omega)] at this
+    have heq : vs.length - 1 = L.length := by omega
+    simpa [heq] using Option.some.inj this.symm
+  refine ⟨L.toFinset, fun a ha => hpos a (List.mem_toFinset.mp ha), fun a ha hty => ?_, fun v => ?_⟩
+  · have haL := List.mem_toFinset.mp ha
+    have hlt := List.idxOf_lt_length_of_mem haL
+    have hs := hstep (L.idxOf a) hlt (by omega) (by omega)
+    rw [List.getElem_idxOf hlt] at hs
+    have hfin := List.nodup_iff_injective_getElem.mp hnodup
+      (a₁ := ⟨L.idxOf a, by omega⟩) (a₂ := ⟨L.length, by omega⟩)
+      (hs.1.symm.trans (hty.trans hlast'.symm))
+    have hidxEq : L.idxOf a = L.length := congrArg Fin.val hfin
+    omega
+  · have hsum_eq : ∑ a ∈ L.toFinset,
+        ((if G.head a = v then (1 : ℤ) else 0) - (if G.tail a = v then (1 : ℤ) else 0)) =
+      ∑ i : Fin L.length,
+        ((if G.head (L[i.val]'i.isLt) = v then (1 : ℤ) else 0) -
+         (if G.tail (L[i.val]'i.isLt) = v then (1 : ℤ) else 0)) := by
+      refine Finset.sum_bij
+        (fun a ha =>
+          (⟨L.idxOf a, List.idxOf_lt_length_of_mem (List.mem_toFinset.mp ha)⟩ : Fin L.length))
+        (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
+      · intro a1 ha1 a2 ha2 hidx
+        have h1 := List.getElem_idxOf (List.idxOf_lt_length_of_mem (List.mem_toFinset.mp ha1))
+        have h2 := List.getElem_idxOf (List.idxOf_lt_length_of_mem (List.mem_toFinset.mp ha2))
+        have hval : L.idxOf a1 = L.idxOf a2 := congrArg Fin.val hidx
+        rw [← h1, ← h2]; congr 1
+      · intro b _
+        refine ⟨L[b.val]'b.isLt, List.mem_toFinset.mpr (List.getElem_mem b.isLt), ?_⟩
+        have hlt := List.idxOf_lt_length_of_mem (List.getElem_mem b.isLt)
+        have hget : L[L.idxOf (L[b.val]'b.isLt)]'hlt = L[b.val]'b.isLt := List.getElem_idxOf hlt
+        exact List.nodup_iff_injective_getElem.mp hLnodup
+          (a₁ := ⟨L.idxOf (L[b.val]'b.isLt), hlt⟩) (a₂ := b) hget
+      · intro a ha
+        have hget := List.getElem_idxOf (List.idxOf_lt_length_of_mem (List.mem_toFinset.mp ha))
+        simp [hget]
+    have htel' : ∀ (m : ℕ) (hm : m ≤ L.length),
+        ∑ i ∈ Finset.range m,
+          (if h : i < L.length then
+            ((if G.head (L[i]'h) = v then (1 : ℤ) else 0) -
+             (if G.tail (L[i]'h) = v then (1 : ℤ) else 0)) else 0) =
+        (if vs[m]'(by omega) = v then 1 else 0) - (if vs[0]'(by omega) = v then 1 else 0) := by
+      intro m hm
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih (by omega), dif_pos (by omega)]
+        have hs := hstep m (by omega) (by omega) (by omega)
+        rw [hs.1, hs.2]; ring
+    have hfin : ∑ i : Fin L.length,
+        ((if G.head (L[i.val]'i.isLt) = v then (1 : ℤ) else 0) -
+         (if G.tail (L[i.val]'i.isLt) = v then (1 : ℤ) else 0)) =
+      (if vs[L.length]'(by omega) = v then 1 else 0) - (if vs[0]'(by omega) = v then 1 else 0) := by
+      rw [← htel' L.length (le_refl _)]
+      have hconv := Fin.sum_univ_eq_sum_range (fun i =>
+        if h : i < L.length then
+          ((if G.head (L[i]'h) = v then (1 : ℤ) else 0) -
+           (if G.tail (L[i]'h) = v then (1 : ℤ) else 0)) else 0) L.length
+      rw [← hconv]
+      refine Finset.sum_congr rfl fun i _ => by simp [i.isLt]
+    rw [hsum_eq, hfin, h0, hlast']
+
+/-- Any optimal flow `f` on `(G, u)` induces a saturated `s`-`t` cut `S`. -/
+theorem exists_saturated_cut [Finite V] (G : Network V E) (s t : V)
+    (u f : E → ℕ) (k : ℕ)
+    (hf : HasValue G s t u f k) (hopt : ∀ f' k', HasValue G s t u f' k' → k' ≤ k) :
+    ∃ S : Finset V, s ∈ S ∧ t ∉ S ∧
+      (∀ e : E, G.tail e ∈ S → G.head e ∉ S → f e = u e) ∧
+      (∀ e : E, G.head e ∈ S → G.tail e ∉ S → f e = 0) := by
+  classical
+  haveI : Fintype V := Fintype.ofFinite V
+  let R := Relation.ReflTransGen (PosAdj (resNet G) (resCap u f))
+  let S : Finset V := Finset.univ.filter fun v => R s v
+  refine ⟨S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, .refl⟩, ?_, ?_, ?_⟩
+  · intro ht
+    have hreach : R s t := (Finset.mem_filter.mp ht).2
+    obtain ⟨P, hpos, _, hbal⟩ := exists_simple_path (resNet G) (resCap u f) s t hreach
+    let g : E ⊕ E → ℕ := fun a => if a ∈ P then 1 else 0
+    have hg : HasValue (resNet G) s t (resCap u f) g 1 := by
+      refine ⟨fun a => by
+        simp only [g]; split_ifs with ha
+        · exact hpos a ha
+        · exact Nat.zero_le _, fun v => ?_⟩
+      unfold netIn
+      have h1 : ∀ a : E ⊕ E,
+          ((if (resNet G).head a = v then (g a : ℤ) else 0) -
+           (if (resNet G).tail a = v then (g a : ℤ) else 0)) =
+          if a ∈ P then ((if (resNet G).head a = v then (1 : ℤ) else 0) -
+                         (if (resNet G).tail a = v then (1 : ℤ) else 0)) else 0 := by
+        intro a; simp only [g]; split_ifs <;> simp
+      simp_rw [h1, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+      simpa using hbal v
+    have haug := hasValue_combine G s t u f k hf g 1 hg
+    have := hopt _ (k + 1) haug
+    omega
+  · intro e ht hh
+    have hts : R s (G.tail e) := (Finset.mem_filter.mp ht).2
+    have hle := hf.1 e
+    by_contra hne
+    have hpos : 0 < resCap u f (.inl e) := by simp [resCap]; omega
+    exact hh (Finset.mem_filter.mpr ⟨Finset.mem_univ _, .tail hts ⟨.inl e, rfl, rfl, hpos⟩⟩)
+  · intro e hh ht
+    have hhs : R s (G.head e) := (Finset.mem_filter.mp hh).2
+    by_contra hne
+    have hpos : 0 < resCap u f (.inr e) := by simp [resCap]; omega
+    exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _, .tail hhs ⟨.inr e, rfl, rfl, hpos⟩⟩)
+
+/-- Every feasible flow of value `d` admits a feasible flow of value `d` with every arc ≤ `d`. -/
+theorem exists_bounded_flow [Finite V] (G : Network V E) (s t : V) (u f : E → ℕ) (d : ℕ)
+    (hf : HasValue G s t u f d) :
+    ∃ g : E → ℕ, HasValue G s t u g d ∧ ∀ e, g e ≤ d := by
+  classical
+  haveI : Fintype V := Fintype.ofFinite V
+  let P : ℕ → Prop := fun tot => ∃ g : E → ℕ, HasValue G s t u g d ∧ ∑ e, g e = tot
+  have hP : ∃ tot, P tot := ⟨∑ e, f e, f, hf, rfl⟩
+  obtain ⟨g, hg, htot⟩ := Nat.find_spec hP
+  have hmin : ∀ g', HasValue G s t u g' d → ∑ e, g e ≤ ∑ e, g' e := by
+    intro g' hg'; rw [htot]; exact Nat.find_min' hP ⟨g', hg', rfl⟩
+  refine ⟨g, hg, fun e => ?_⟩
+  by_cases hge : g e = 0
+  · omega
+  let Reach := Relation.ReflTransGen (PosAdj G g)
+  let R : Finset V := Finset.univ.filter fun v => Reach (G.head e) v
+  have hhead : G.head e ∈ R := Finset.mem_filter.mpr ⟨Finset.mem_univ _, .refl⟩
+  have htail : G.tail e ∉ R := by
+    intro htR
+    obtain ⟨Path, hpos, hnoTail, hbal⟩ :=
+      exists_simple_path G g (G.head e) (G.tail e) (Finset.mem_filter.mp htR).2
+    have heNotIn : e ∉ Path := fun heP => hnoTail e heP rfl
+    let C : Finset E := insert e Path
+    let g' : E → ℕ := fun a => if a ∈ C then g a - 1 else g a
+    have hg' : HasValue G s t u g' d := by
+      refine ⟨fun a => by simp only [g']; split_ifs <;> have := hg.1 a <;> omega, fun v => ?_⟩
+      have hdiff : netIn G g' v = netIn G g v -
+          ∑ a ∈ C, ((if G.head a = v then (1 : ℤ) else 0) -
+                    (if G.tail a = v then (1 : ℤ) else 0)) := by
+        unfold netIn
+        have hsub : ∀ a : E,
+            ((if G.head a = v then (g' a : ℤ) else 0) -
+             (if G.tail a = v then (g' a : ℤ) else 0)) =
+            ((if G.head a = v then (g a : ℤ) else 0) -
+             (if G.tail a = v then (g a : ℤ) else 0)) -
+            if a ∈ C then ((if G.head a = v then (1 : ℤ) else 0) -
+                           (if G.tail a = v then (1 : ℤ) else 0)) else 0 := by
+          intro a; simp only [g']
+          by_cases ha : a ∈ C
+          · have hposa : 1 ≤ g a := by
+              rcases Finset.mem_insert.mp ha with rfl | haP
+              · omega
+              · exact hpos a haP
+            simp only [ha, ↓reduceIte]
+            have hc : ((g a - 1 : ℕ) : ℤ) = (g a : ℤ) - 1 := by omega
+            rw [hc]; split_ifs <;> ring
+          · simp [ha]
+        rw [Finset.sum_congr rfl fun a _ => hsub a, Finset.sum_sub_distrib]
+        congr 1
+        rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+      have hCzero : ∑ a ∈ C, ((if G.head a = v then (1 : ℤ) else 0) -
+          (if G.tail a = v then (1 : ℤ) else 0)) = 0 := by
+        rw [show C = insert e Path from rfl, Finset.sum_insert heNotIn, hbal v]
+        ring
+      rw [hdiff, hCzero, sub_zero, hg.2 v]
+    have hltSum : ∑ a, g' a < ∑ a, g a := by
+      apply Finset.sum_lt_sum
+      · intro a _; simp only [g']; split_ifs <;> omega
+      · refine ⟨e, Finset.mem_univ e, ?_⟩
+        simp only [g', C, Finset.mem_insert_self, ↓reduceIte]; omega
+    have := hmin g' hg'
+    omega
+  have hsumR : ∑ v ∈ R, netIn G g v ≤ (d : ℤ) := by
+    have h1 : ∑ v ∈ R, netIn G g v =
+        ∑ v ∈ R, ((if t = v then (d : ℤ) else 0) - (if s = v then (d : ℤ) else 0)) :=
+      Finset.sum_congr rfl fun v _ => hg.2 v
+    rw [h1, Finset.sum_sub_distrib]
+    simp only [Finset.sum_ite_eq]
+    split_ifs <;> omega
+  rw [sum_netIn_eq_cut] at hsumR
+  have hnoOut : ∀ a : E, G.tail a ∈ R → G.head a ∉ R → g a = 0 := by
+    intro a hta hha
+    by_contra hpos
+    exact hha (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      .tail (Finset.mem_filter.mp hta).2 ⟨a, rfl, rfl, by omega⟩⟩)
+  have hnonneg : ∀ a : E, 0 ≤
+      ((if G.head a ∈ R ∧ G.tail a ∉ R then (g a : ℤ) else 0) -
+       (if G.tail a ∈ R ∧ G.head a ∉ R then (g a : ℤ) else 0)) := by
+    intro a
+    by_cases h1 : G.head a ∈ R ∧ G.tail a ∉ R <;>
+    by_cases h2 : G.tail a ∈ R ∧ G.head a ∉ R
+    · exfalso; exact h1.2 h2.1
+    · simp [h1]
+    · simp [h2, hnoOut a h2.1 h2.2]
+    · simp [h1, h2]
+  have hsingle := Finset.single_le_sum (fun a _ => hnonneg a) (Finset.mem_univ e)
+  have hge_term : (g e : ℤ) ≤ ∑ a : E,
+      ((if G.head a ∈ R ∧ G.tail a ∉ R then (g a : ℤ) else 0) -
+       (if G.tail a ∈ R ∧ G.head a ∉ R then (g a : ℤ) else 0)) := by
+    simpa [hhead, htail] using hsingle
+  have : (g e : ℤ) ≤ d := hge_term.trans hsumR
+  exact_mod_cast this
+
+/-- **Main Bit-Scaling Step Theorem**:
+Doubling an optimal flow `f` for capacities `u / 2` and adding any optimal flow `g` in the
+capped residual network (all capacities ≤ `|E|`) gives an exact optimal flow for `u`. -/
+theorem bit_scaling_step [Finite V] (G : Network V E) (s t : V) (u f : E → ℕ)
+    (val : ℕ)
+    (hf : HasValue G s t (fun e => u e / 2) f val)
+    (hf_opt : ∀ f' k', HasValue G s t (fun e => u e / 2) f' k' → k' ≤ val)
+    (g : E ⊕ E → ℕ) (valg : ℕ)
+    (hg : HasValue (resNet G) s t (resCapCapped (Fintype.card E) u (fun e => 2 * f e)) g valg)
+    (hg_opt : ∀ g' kg',
+      HasValue (resNet G) s t (resCapCapped (Fintype.card E) u (fun e => 2 * f e)) g' kg' →
+      kg' ≤ valg) :
+    HasValue G s t u (combineFlow (fun e => 2 * f e) g) (2 * val + valg) ∧
+    ∀ f' k', HasValue G s t u f' k' → k' ≤ 2 * val + valg := by
+  let f0 : E → ℕ := fun e => 2 * f e
+  have hf0 : HasValue G s t u f0 (2 * val) := by
+    refine ⟨fun e => ?_, fun v => ?_⟩
+    · have hfe : f e ≤ u e / 2 := hf.1 e
+      dsimp only [f0]; omega
+    · have hnet : netIn G f0 v = 2 * netIn G f v := by
+        unfold netIn
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro e _
+        dsimp only [f0]
+        push_cast; split_ifs <;> ring
+      rw [hnet, hf.2 v]
+      push_cast; split_ifs <;> ring
+  have hcomb :=
+    hasValue_combine G s t u f0 (2 * val) hf0 g valg (hasValue_of_capped G s t u f0 g valg hg)
+  refine ⟨hcomb, fun f' k' hf' => ?_⟩
+  by_cases hle : k' ≤ 2 * val
+  · omega
+  obtain ⟨S, hs, ht, hsat, hzero⟩ :=
+    exists_saturated_cut G s t (fun e => u e / 2) f val hf hf_opt
+  have hval_cut : (val : ℤ) =
+      ∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then ((u e / 2 : ℕ) : ℤ) else 0 := by
+    have hsum : ∑ v ∈ S, netIn G f v = -(val : ℤ) := by
+      have h1 : ∑ v ∈ S, netIn G f v =
+          ∑ v ∈ S, ((if t = v then (val : ℤ) else 0) - (if s = v then (val : ℤ) else 0)) :=
+        Finset.sum_congr rfl fun v _ => hf.2 v
+      rw [h1, Finset.sum_sub_distrib]
+      simp [Finset.sum_ite_eq, hs, ht]
+    rw [sum_netIn_eq_cut] at hsum
+    have heq : ∑ e : E, ((if G.head e ∈ S ∧ G.tail e ∉ S then (f e : ℤ) else 0) -
+          (if G.tail e ∈ S ∧ G.head e ∉ S then (f e : ℤ) else 0)) =
+        -(∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then ((u e / 2 : ℕ) : ℤ) else 0) := by
+      rw [← Finset.sum_neg_distrib]
+      apply Finset.sum_congr rfl
+      intro e _
+      by_cases h1 : G.head e ∈ S ∧ G.tail e ∉ S <;>
+      by_cases h2 : G.tail e ∈ S ∧ G.head e ∉ S
+      · exfalso; exact h1.2 h2.1
+      · simp [h1, hzero e h1.1 h1.2]
+      · simp [h2, hsat e h2.1 h2.2]
+      · simp [h1, h2]
+    linarith
+  have hk'_cut := value_le_cut G s t u f' k' hf' S hs ht
+  have hgap_le : k' - 2 * val ≤ Fintype.card E := by
+    have hdiff : (k' : ℤ) - 2 * (val : ℤ) ≤ ∑ e : E, (1 : ℤ) := by
+      calc (k' : ℤ) - 2 * (val : ℤ)
+          ≤ (∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then (u e : ℤ) else 0) -
+            2 * (∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then ((u e / 2 : ℕ) : ℤ) else 0) := by
+            linarith
+        _ = ∑ e : E, ((if G.tail e ∈ S ∧ G.head e ∉ S then (u e : ℤ) else 0) -
+              2 * (if G.tail e ∈ S ∧ G.head e ∉ S then ((u e / 2 : ℕ) : ℤ) else 0)) := by
+            rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+        _ ≤ ∑ e : E, (1 : ℤ) := by
+            apply Finset.sum_le_sum
+            intro e _
+            split_ifs <;> omega
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hdiff
+    omega
+  have hdiffFlow := hasValue_diff G s t u f0 f' (2 * val) k' hf0 hf' (by omega)
+  obtain ⟨g', hg', hg'bnd⟩ :=
+    exists_bounded_flow (resNet G) s t (resCap u f0) _ (k' - 2 * val) hdiffFlow
+  have hg'cap : HasValue (resNet G) s t (resCapCapped (Fintype.card E) u f0) g' (k' - 2 * val) :=
+    ⟨fun a => le_min (le_trans (hg'bnd a) hgap_le) (hg'.1 a), hg'.2⟩
+  have := hg_opt g' (k' - 2 * val) hg'cap
+  omega
+
+/-- Zero flow is optimal when all capacities are zero (requires `s ≠ t`). -/
+theorem hasValue_zero_opt (G : Network V E) (s t : V) (hst : s ≠ t) :
+    HasValue G s t (fun _ => 0) (fun _ => 0) 0 ∧
+    ∀ f' k', HasValue G s t (fun _ => 0) f' k' → k' ≤ 0 := by
+  refine ⟨⟨fun _ => le_refl 0, fun v => by simp [netIn]⟩, fun f' k' hf' => ?_⟩
+  have h0 := value_le_cut G s t (fun _ => 0) f' k' hf' {s} (Finset.mem_singleton_self s)
+    (by simp [hst.symm])
+  simp at h0
+  omega
+
+/-- Iterated bit scaling: after `B` steps starting from the zero flow at `u / 2^B = 0`,
+we obtain an exact optimal flow for `u`. -/
+theorem bit_scaling_iter [Finite V] (G : Network V E) (s t : V) (hst : s ≠ t) (u : E → ℕ)
+    (B : ℕ) (hB : ∀ e, u e / 2 ^ B = 0)
+    (fs : ℕ → E → ℕ) (vals : ℕ → ℕ)
+    (h0 : (fs 0 = fun _ => 0) ∧ vals 0 = 0)
+    (hstep : ∀ i < B,
+      ∃ g valg,
+        let u' := fun e => u e / 2 ^ (B - 1 - i)
+        HasValue (resNet G) s t (resCapCapped (Fintype.card E) u' (fun e => 2 * fs i e)) g valg ∧
+        (∀ g' kg',
+          HasValue (resNet G) s t (resCapCapped (Fintype.card E) u' (fun e => 2 * fs i e)) g' kg' →
+          kg' ≤ valg) ∧
+        fs (i + 1) = combineFlow (fun e => 2 * fs i e) g ∧
+        vals (i + 1) = 2 * vals i + valg) :
+    HasValue G s t u (fs B) (vals B) ∧
+    ∀ f' k', HasValue G s t u f' k' → k' ≤ vals B := by
+  have hinv : ∀ i ≤ B,
+      HasValue G s t (fun e => u e / 2 ^ (B - i)) (fs i) (vals i) ∧
+      ∀ f' k', HasValue G s t (fun e => u e / 2 ^ (B - i)) f' k' → k' ≤ vals i := by
+    intro i hi
+    induction i with
+    | zero =>
+      rw [h0.1, h0.2, Nat.sub_zero]
+      have hz : (fun e => u e / 2 ^ B) = fun _ => 0 := funext hB
+      rw [hz]
+      exact hasValue_zero_opt G s t hst
+    | succ i ih =>
+      obtain ⟨hfi, hopti⟩ := ih (by omega)
+      obtain ⟨g, valg, hg, hg_opt, hfs, hvals⟩ := hstep i (by omega)
+      have hdiv : (fun e => (u e / 2 ^ (B - 1 - i)) / 2) = fun e => u e / 2 ^ (B - i) := by
+        funext e
+        rw [Nat.div_div_eq_div_mul, ← Nat.pow_succ]
+        congr 2; omega
+      have hfi' : HasValue G s t (fun e => (u e / 2 ^ (B - 1 - i)) / 2) (fs i) (vals i) := by
+        rwa [hdiv]
+      have hopti' : ∀ f' k',
+          HasValue G s t (fun e => (u e / 2 ^ (B - 1 - i)) / 2) f' k' → k' ≤ vals i := by
+        intro f' k' h; exact hopti f' k' (by rwa [← hdiv])
+      have hnext := bit_scaling_step G s t (fun e => u e / 2 ^ (B - 1 - i)) (fs i) (vals i)
+        hfi' hopti' g valg hg hg_opt
+      rw [hfs, hvals]
+      have hsub : B - (i + 1) = B - 1 - i := by omega
+      rwa [hsub]
+  simpa using hinv B (le_refl B)
+
+end Scaling
+
+end Formalgo.Algorithms.MaxFlow.LLMUnchecked.Math

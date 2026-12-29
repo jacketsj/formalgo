@@ -1,0 +1,82 @@
+import Engine.Basic
+open Engine
+
+def digit (b : Bool) : Nat := if b then 1 else 0
+
+def value := weighted 2 digit
+
+def visit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  if b then (false, 1, true) else (true, 0, false)
+
+def advance (xs : List Bool) := editPrefix visit 1 xs
+
+def start (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def step (xs : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  advance xs
+
+def spec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n := o ≤ 1 ∧ n < 2^p ∧
+    n + (if o = 1 then 2^p else 0) = m + 1
+
+def credit (xs : List Bool) : Nat := (xs.map digit).sum
+
+theorem increment (xs : List Bool) :
+    (advance xs).value.2 ≤ 1 ∧
+    value (advance xs).value.1 +
+      (if (advance xs).value.2 = 1 then 2^xs.length else 0) =
+      value xs + 1 := by
+  induction xs with
+  | nil => simp [advance, value, editPrefix]
+  | cons b xs ih =>
+    cases b with
+    | false => simp [advance, editPrefix.cons, visit, value, digit] <;> omega
+    | true =>
+      by_cases h : (advance xs).value.2 = 1
+      · simp [advance, value, editPrefix.cons, visit, digit, pow_succ] at ih h ⊢
+        simp [h] at ih ⊢
+        omega
+      · simp [advance, value, editPrefix.cons, visit, digit, pow_succ] at ih h ⊢
+        simp [h] at ih ⊢
+        omega
+
+theorem bit_changes (xs : List Bool) :
+    changes xs (advance xs).value.1 = (advance xs).cost := by
+  apply editPrefix.changes_eq
+  intro s b
+  cases b <;> simp [visit]
+
+theorem payment : ∀ (s : Nat) (b : Bool), let t := visit s b
+    1 + digit t.1 + (if t.2.2 then 2 else 0) ≤ 2 + digit b := by
+  intro s b
+  cases b <;> simp [visit, digit]
+
+theorem amortized (xs : List Bool) :
+    (advance xs).cost + credit (advance xs).value.1 ≤ 2 + credit xs := by
+  exact editPrefix.amortized visit digit (fun _ => 2) payment 1 xs
+
+theorem localProof : (service start step).Provides spec
+    (fun p => p + 1) (fun _ _ => 2 + 1) := by
+  refine service.indexed (size := id) 2 List.length value credit ?_ ?_ ?_ ?_
+  · intro p
+    simp [start, spec, value, credit, digit, List.sum_replicate_nat,
+      weighted.replicate_zero]
+  · intro s i
+    simp [step, advance]
+  · intro s i
+    exact amortized s
+  · intro s i
+    have h := increment s
+    refine ⟨h.1, ?_, h.2⟩
+    have hb := weighted.lt_pow 2 digit (by intro b; cases b <;> simp [digit])
+      (advance s).value.1
+    simpa [advance, value] using hb
+
+def work (x : List Nat × Nat) := x.2 + x.1.length
+
+theorem ok : (service start step).batch.RunsIn
+    (fun x ys => (spec x.2).accepts x.1 ys) work :=
+  localProof.linear
+-- build_all verified from ok

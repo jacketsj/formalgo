@@ -1,0 +1,53 @@
+import CompilerLab.Work
+
+namespace QueueTrial
+open CompilerLab
+
+inductive Op where
+  | push (x : Nat)
+  | pop
+
+def impl : Job.Method (List Nat × List Nat) Op (Option Nat)
+  | (f, r), .push x => ⟨(none, (f, x :: r)), 1⟩
+  | (x :: f, r), .pop => ⟨(some x, (f, r)), 1⟩
+  | ([], r), .pop =>
+    match r.reverse with
+    | [] => ⟨(none, ([], [])), 1⟩
+    | x :: f => ⟨(some x, (f, [])), r.length + 1⟩
+
+def model : Job.Method (List Nat) Op (Option Nat)
+  | a, .push x => ⟨(none, a ++ [x]), 2⟩
+  | [], .pop => ⟨(none, []), 2⟩
+  | x :: xs, .pop => ⟨(some x, xs), 2⟩
+
+def rep (q : List Nat × List Nat) (a : List Nat) : Prop := q.1 ++ q.2.reverse = a
+
+def potential (q : List Nat × List Nat) : Nat := q.2.length
+
+theorem refinement : Job.Refines impl model rep potential := by
+  constructor
+  intro ⟨f, r⟩ a h i
+  cases i with
+  | push x =>
+    subst a
+    simp [impl, model, rep, potential, List.append_assoc]
+  | pop =>
+    subst a
+    cases f with
+    | cons x f => simp [impl, model, rep, potential]
+    | nil =>
+      cases hr : r.reverse with
+      | nil =>
+        have hl : r.length = 0 := by simpa [hr] using (List.length_reverse r).symm
+        simp [impl, model, rep, potential, hr, hl]
+      | cons x f =>
+        have hl : r.length = f.length + 1 := by simpa [hr] using (List.length_reverse r).symm
+        simp [impl, model, rep, potential, hr]
+
+theorem sequence (ops : List Op) :
+    (Job.batch impl ([], []) ops).result.1 = (Job.batch model [] ops).result.1 ∧
+    rep (Job.batch impl ([], []) ops).result.2 (Job.batch model [] ops).result.2 ∧
+    (Job.batch impl ([], []) ops).work ≤ (Job.batch model [] ops).work := by
+  have h := refinement.batch_spec (s := ([], [])) (a := []) (by simp [rep]) ops
+  simpa [potential] using h
+end QueueTrial

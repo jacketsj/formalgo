@@ -1,0 +1,104 @@
+import Engine.BasicChance
+open Engine Engine.Independent Engine.Independent.Law
+open scoped BigOperators
+
+structure CoverInput where
+  n : Nat
+  table : List Nat
+  samples : List (Nat × Nat)
+
+def coverEntry (a : CoverInput) (i j : Nat) : Nat :=
+  let z := (a.samples[i]?).getD (0, 0)
+  if z.2 < Rectangle.read a.n a.table z.1 j then 1 else 0
+
+def result (a : CoverInput) := Rectangle.tabulate a.samples.length a.n (coverEntry a)
+def time (a : CoverInput) := a.samples.length * a.n + a.samples.length + 1
+
+def good (a : CoverInput) (out : List Nat) : Prop :=
+  out.length = a.samples.length * a.n ∧
+  ∀ i < a.samples.length, ∀ j < a.n,
+    Rectangle.read a.n out i j = coverEntry a i j
+
+theorem ok (a : CoverInput) : good a (result a) := by
+  constructor
+  · exact Rectangle.length_tabulate _ _ _
+  · intro i hi j hj
+    exact Rectangle.read_tabulate (coverEntry a) hi hj
+
+def coverWeight {n : Nat} (table : List Nat) (c v : Fin n) : Nat :=
+  Rectangle.read n table c.val v.val
+
+def drawInput {n D : Nat} (table : List Nat) (xs : List (Fin n × Fin D)) : CoverInput :=
+  ⟨n, table, xs.map (fun z => (z.1.val, z.2.val))⟩
+
+def drawAt {n D : Nat} [NeZero n] [NeZero D] (xs : List (Fin n × Fin D)) (i : Nat) : Fin n × Fin D :=
+  (xs[i]?).getD (0, 0)
+
+def coverCell {n D : Nat} (table : List Nat) (xs : List (Fin n × Fin D)) (i : Nat) (v : Fin n) : Nat :=
+  Rectangle.read n (result (drawInput table xs)) i v.val
+
+theorem coverCell_iff {n D : Nat} [NeZero n] [NeZero D] (table : List Nat)
+    (xs : List (Fin n × Fin D)) (i : Nat) (hi : i < xs.length) (v : Fin n) :
+    coverCell table xs i v = 1 ↔ (drawAt xs i).2.val < coverWeight table (drawAt xs i).1 v := by
+  have hlen : i < (drawInput table xs).samples.length := by
+    simpa [drawInput] using hi
+  have hm : ((drawInput table xs).samples[i]?).getD (0, 0) =
+      ((drawAt xs i).1.val, (drawAt xs i).2.val) := by
+    change ((xs.map (fun z : Fin n × Fin D => (z.1.val, z.2.val)))[i]?).getD
+      ((fun z : Fin n × Fin D => (z.1.val, z.2.val)) (0, 0)) =
+      (fun z : Fin n × Fin D => (z.1.val, z.2.val)) ((xs[i]?).getD (0, 0))
+    rw [List.getElem?_map, Option.getD_map]
+  unfold coverCell
+  rw [(ok (drawInput table xs)).2 i hlen v.val v.isLt]
+  unfold coverEntry
+  rw [hm]
+  change (if (drawAt xs i).2.val < coverWeight table (drawAt xs i).1 v then 1 else 0) = 1 ↔ _
+  by_cases h : (drawAt xs i).2.val < coverWeight table (drawAt xs i).1 v <;> simp [h]
+
+def coverSuccess {n D : Nat} [NeZero n] [NeZero D] (table : List Nat)
+    (dist : Fin n → Fin n → Nat) (R r K l : Nat) (xs : List (Fin n × Fin D)) : Prop :=
+  (∀ i < xs.length, ∀ w : Fin n, coverCell table xs i w = 1 → dist (drawAt xs i).1 w ≤ R) ∧
+  (∀ v : Fin n, ∃ i < xs.length, ∀ w : Fin n, dist v w ≤ r → coverCell table xs i w = 1) ∧
+  (∀ v : Fin n, ((Finset.range xs.length).filter (fun i => coverCell table xs i v = 1)).card < 2*(K*l)+l)
+
+theorem cover_probability {n D : Nat} [NeZero n] [NeZero D] (table : List Nat)
+    (dist : Fin n → Fin n → Nat) (R r K l : Nat) (y : Fin n → Fin n → Nat)
+    (hx : ∀ c v, coverWeight table c v ≤ D)
+    (hload : ∀ v, (∑ c, coverWeight table c v) ≤ K * D)
+    (hradius : ∀ c v, 0 < coverWeight table c v → dist c v ≤ R)
+    (hy : ∀ c v, y c v ≤ D)
+    (hmass : ∀ v, D ≤ ∑ c, y c v)
+    (hdom : ∀ c v w, dist v w ≤ r → y c v ≤ coverWeight table c w) :
+    let draws := (uniform (Fin n)).product (uniform (Fin D))
+    1 - (n : ℚ) * (1/2^l + 1/2^l) ≤ draws.probability (n*l) (coverSuccess table dist R r K l) := by
+  intro draws
+  have hhit : draws.Likely (n*l) ((n : ℚ) * (1/2^l))
+      (fun xs => ∀ v : Fin n, 0 < hits (fun z => z.2.val < y z.1 v) xs) := by
+    exact Likely.allFin (fun v => draws.likely_hit _ l (le_uniform_interval_rate (fun c => y c v) (fun c => hy c v) (hmass v)))
+  have hfew : draws.Likely (n*l) ((n : ℚ) * (1/2^l))
+      (fun xs => ∀ v : Fin n, hits (fun z => z.2.val < coverWeight table z.1 v) xs < 2*(K*l)+l) := by
+    exact Likely.allFin (fun v => draws.likely_few _ l (uniform_interval_rate_le (fun c => coverWeight table c v) (fun c => hx c v) (hload v) l))
+  have combined : draws.Likely (n*l) ((n : ℚ) * (1/2^l) + (n : ℚ) * (1/2^l))
+      (coverSuccess table dist R r K l) := by
+    apply (hhit.both hfew).mono
+    intro xs _ hs
+    refine ⟨?_, ?_, ?_⟩
+    · intro i hi w hw
+      have hp := (coverCell_iff table xs i hi w).mp hw
+      apply hradius
+      omega
+    · intro v
+      obtain ⟨i, hi, hp⟩ := (hits_pos_iff (fun z : Fin n × Fin D => z.2.val < y z.1 v) xs (0, 0)).mp (hs.1 v)
+      refine ⟨i, hi, ?_⟩
+      intro w hw
+      apply (coverCell_iff table xs i hi w).mpr
+      change (drawAt xs i).2.val < y (drawAt xs i).1 v at hp
+      exact lt_of_lt_of_le hp (hdom (drawAt xs i).1 v w hw)
+    · intro v
+      have he := hits_eq_card_of_iff (fun z : Fin n × Fin D => z.2.val < coverWeight table z.1 v)
+        (xs := xs) (Q := fun i => coverCell table xs i v = 1) (0, 0)
+        (fun i hi => coverCell_iff table xs i hi v)
+      rw [← he]
+      exact hs.2 v
+  simpa only [mul_add] using combined.probability
+-- build_all verified within time for result from ok

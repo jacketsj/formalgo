@@ -1,0 +1,144 @@
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:30:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ParentPath.mem_seen`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:43:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ParentPath.head_seen`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:48:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ParentPath.reachable`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:53:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ParentPath.nodup`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:58:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ParentPath.weaken`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:67:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ParentPath.unique`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:87:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ancestor_refl`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:89:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.ancestor_extend`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:146:0: warning: automatically included section variable(s) unused in theorem `FreshDFS.active_transfer`:
+  [DecidableEq V]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq V] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:181:48: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:233:20: error: Application type mismatch: The argument
+  hx
+has type
+  x ∈ (st.push v y).seen
+but is expected to have type
+  x ∈ st.seen
+in the application
+  oldPath hx
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:254:48: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:261:48: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:280:2: error: Too many variable names provided at alternative `push`: 7 provided, but 6 expected
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:281:47: error(lean.unknownIdentifier): Unknown identifier `fresh`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:284:2: error: Too many variable names provided at alternative `pop`: 5 provided, but 4 expected
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:284:28: error: unsolved goals
+case pop
+V : Type u_1
+inst✝¹ : DecidableEq V
+inst✝ : Fintype V
+adj : V → V → Prop
+a : State V
+st : V
+v : List V
+tail : a.stack = st :: v
+top : ∀ (w : V), adj st w → w ∈ a.seen
+⊢ v.length + 1 = a.stack.length
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:285:34: warning: This simp argument is unused:
+  top
+
+Hint: Omit it from the simp argument list.
+  simp [potential, State.pop, t̵o̵p̵,̵ ̵Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:350:22: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:353:23: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:358:26: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:369:27: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:374:28: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:379:24: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshDFS.lean:402:61: warning: `Symmetric` has been deprecated: Use `Std.Symm` instead
+
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop

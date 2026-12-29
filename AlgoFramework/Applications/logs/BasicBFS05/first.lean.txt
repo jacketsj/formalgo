@@ -1,0 +1,91 @@
+import Engine.Basic
+open Engine
+
+abbrev I := List (List Nat) × Nat
+abbrev M := List (Option Nat)
+abbrev A := Nat × Nat
+
+def route (i : I) : Routing Nat Nat Nat where
+  seeds := [(i.2, 0)]
+  rules := fun k => (i.1[k]?).getD []
+  fire := fun d e => (e, d + 1)
+
+def valid (i : I) : Prop :=
+  (route i).Preserves (fun k => k < i.1.length)
+
+def sample : Subtype valid := ⟨([[]], 0), by
+  constructor
+  · simp [route]
+  · intro k hk v e he
+    have hk' : k = 0 := by simp at hk; omega
+    subst k
+    simp [route] at he⟩
+
+def result (i : I) (m : M) : Prop :=
+  m.length = i.1.length ∧
+    Optimum (route i).Derives (· ≤ ·) (PartialMap.cells m)
+
+def start (i : I) : Charged (M × List A) :=
+  ⟨(List.replicate i.1.length none, (route i).seeds), i.1.length⟩
+
+def step (i : I) (m : M) (a : A) (q : List A) : Charged (M × List A) :=
+  if PartialMap.cells m a.1 = none then
+    ⟨(m.set a.1 (some a.2), q ++ ((route i).rules a.1).map ((route i).fire a.2)),
+      ((route i).rules a.1).length⟩
+  else .free (m, q)
+
+def finish (m : M) : M := m
+
+def inv (i : I) (m : M) (q : List A) : Prop :=
+  m.length = i.1.length ∧
+  (route i).Pending id (PartialMap.cells m) q ∧
+  Band (fun a : A => a.2) 1 q
+
+def bank (i : I) (m : M) : Nat := unspent i.1 List.length m
+def allowance (i : I) : Nat := i.1.flatten.length
+def work (i : I) : Nat := i.1.length + 1 + i.1.flatten.length
+
+theorem ok : (consume start step finish).RunsOn (.subtype valid sample)
+    (fun i => result i.val) (consume.estimate start allowance) := by
+  refine consume.funded inv bank ?_ ?_ ?_
+  · intro i hi
+    refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+    · simp [start]
+    · exact Routing.Pending.blank (route i) id i.1.length
+    · exact Band.single (fun a : A => a.2) 1 (i.2, 0)
+    · simp only [bank, start, allowance, unspent_rows_blank, le_refl]
+  · intro i hi m a q h
+    rcases h with ⟨hl, hp, hb⟩
+    by_cases fresh : PartialMap.cells m a.1 = none
+    · simp only [step, if_pos fresh]
+      have inside : a.1 < m.length := by
+        rw [hl]
+        exact Routing.Preserves.key hi hp.head
+      have low : ∀ y ∈ q, a.2 ≤ y.2 := by
+        intro y hy
+        exact (Band.bounds hb (List.mem_cons_of_mem a hy)).1
+      have inc : ∀ e ∈ (route i).rules a.1, a.2 ≤ ((route i).fire a.2 e).2 := by
+        intro e he
+        simp [route]
+      have levels : ∀ e ∈ (route i).rules a.1,
+          ((route i).fire a.2 e).2 = a.2 + 1 := by
+        intro e he
+        rfl
+      constructor
+      · refine ⟨by simpa using hl, hp.write inside fresh low inc, ?_⟩
+        exact Band.advanceMap hb ((route i).rules a.1) ((route i).fire a.2) levels
+      · have paid : bank i m = ((route i).rules a.1).length +
+            bank i (m.set a.1 (some a.2)) :=
+          unspent_row i.1 m a.1 a.2 inside fresh
+        exact Funded.appendMap paid
+    · simp only [step, if_neg fresh, Charged.free]
+      constructor
+      · exact ⟨hl, hp.discard fresh, Band.tail hb⟩
+      · exact Funded.keep
+  · intro i hi m h
+    rcases h with ⟨hl, hp, hb⟩
+    refine ⟨hl, hp.minimum ?_⟩
+    intro a b e hab
+    exact ⟨rfl, Nat.add_le_add_right hab 1⟩
+
+-- build_all verified within work from ok

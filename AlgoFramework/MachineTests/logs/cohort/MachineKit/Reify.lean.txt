@@ -1,0 +1,92 @@
+import MachineKit.Compile
+import Lean.Elab.Tactic
+import Lean.Meta.Tactic.Apply
+
+/-!
+# Reflect an ordinary update definition and synthesize a machine proof
+
+LLM-generated; not checked by a human.
+
+The elaborator proposes syntax. Kernel conversion checks its meaning against
+the original mathematical function before the compiler theorem can be used.
+-/
+
+namespace MachineKit
+
+open Lean Meta Elab Tactic
+
+private def children (t : Expr) : Expr × Expr :=
+  (t.appFn!.appArg!.consumeMData, t.appArg!.consumeMData)
+
+private def isAdd (t : Expr) : Bool := t.isAppOf ``HAdd.hAdd || t.isAppOf ``Nat.add
+private def isMul (t : Expr) : Bool := t.isAppOf ``HMul.hMul || t.isAppOf ``Nat.mul
+
+partial def quotePair (i x t : Expr) : MetaM Expr := do
+  let t := t.consumeMData
+  let op := mkConst ``CompilerLab.Arith
+  if t == i then return mkApp (mkConst ``CompilerLab.Term.left) op
+  if t == x then return mkApp (mkConst ``CompilerLab.Term.right) op
+  if isAdd t || isMul t then
+    let (a,b) := children t
+    let tag := if isAdd t then ``CompilerLab.Arith.add else ``CompilerLab.Arith.mul
+    return mkApp4 (mkConst ``CompilerLab.Term.app) op (mkConst tag)
+      (← quotePair i x a) (← quotePair i x b)
+  throwError "unsupported expression {t}. Expected index or payload with + and *. \
+    The old value may be kept, tested or increased by a stateless expression."
+
+private partial def quoteRule (i x old t : Expr) : MetaM Expr := do
+  let t := t.consumeMData
+  if t == old then return mkConst ``Rule.keep
+  if t.isAppOfArity ``ite 5 then
+    let args := t.getAppArgs
+    let cond := args[1]!.consumeMData
+    unless cond.isAppOf ``LT.lt || cond.isAppOf ``Nat.lt do
+      throwError "expected an old-value comparison, got {cond}"
+    let (l,r) := children cond
+    unless l == old do throwError "comparison must have the previous cell on the left: {cond}"
+    return mkApp3 (mkConst ``Rule.ifLt) (← quotePair i x r)
+      (← quoteRule i x old args[3]!) (← quoteRule i x old args[4]!)
+  if isAdd t && (children t).1 == old then
+    return mkApp (mkConst ``Rule.add) (← quotePair i x (children t).2)
+  return mkApp (mkConst ``Rule.set) (← quotePair i x t)
+
+def reflectUpdate (f : Expr) : MetaM Expr := do
+  let nat := mkConst ``Nat
+  let r ← withLocalDeclD `index nat fun i =>
+    withLocalDeclD `payload nat fun x =>
+      withLocalDeclD `previous nat fun old => do
+        let applied := mkApp3 f i x old
+        let body ← if f.getAppFn.isConst then do pure ((← unfoldDefinition? applied true).getD applied) else pure applied
+        quoteRule i x old (← zetaReduce body.headBeta)
+  unless ← isDefEq (mkApp (mkConst ``Rule.eval) r) f do
+    throwError "generated update does not implement {f}"
+  return r
+
+/-- Inspect the rule or emit its program using `(store_rule% f).program`. -/
+elab "store_rule% " f:term : term => do
+  let e ← Elab.Term.elabTermEnsuringType f (some (mkConst ``Update))
+  Elab.Term.synthesizeSyntheticMVarsNoPostponing
+  reflectUpdate (← instantiateMVars e)
+
+/-- Prove a linear bound for a given update and an explicit operation list.
+Instruction-set checks use the kernel and are independent of input values. -/
+elab "machine_store" : tactic => focus do
+  withMainContext do
+    let goal ← getMainGoal
+    let target ← instantiateMVars (← goal.getType)
+    let some s := target.find? (·.isAppOfArity ``MachineKit.spec 1) |
+      throwError "expected a machine goal with MachineKit.spec applied to an update"
+    let rule ← reflectUpdate s.appArg!
+    let proof := mkApp (mkConst ``Rule.linearOn) rule
+    let [support] ← goal.apply proof |
+      throwError "expected a linear word RAM bound for this update"
+    replaceMainGoal [support]
+    evalTactic (← `(tactic|
+      (apply MachineKit.supported_of_checks
+       · simp
+       · first | (right; simp; done) | (left; decide +kernel)
+       · first | (right; simp; done) | (left; decide +kernel))))
+    unless (← getGoals).isEmpty do throwError "target lacks required arithmetic"
+    logInfo m!"machine_store compiled {s.appArg!}"
+
+end MachineKit

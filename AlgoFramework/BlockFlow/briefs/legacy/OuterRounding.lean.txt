@@ -1,0 +1,1370 @@
+import Formalgo.Algorithms.MaxFlow.LLMUnchecked.NearLinearSPDHG.Stochastic
+import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Tactic
+
+/-!
+# Outer τ-Doubling Schedule, Primal Feasibility Recovery, and Exact Integral Rounding
+
+LLM-generated; not checked by a human.
+
+Implements Section 6 of the paper ("Near-Linear-Time Min-Cost Flow and Block-Convex Flow
+via 4-Line SPDHG and Static Sparse ℓ₁-Preconditioners"):
+1. **Outer `τ`-doubling schedule & boosting:**
+   - Explicit phase counts (`L_dbl`, `P_mid`, `P_fin`, `K_phases`), quartering & doubling
+     arithmetic bounds, sequential adaptive phase union bound (`sequentialPhases_success_prob`),
+     and `⌈2 ln(1/δ)⌉`-run minimum-cost boosting (`boosted_minCost_success_prob`).
+2. **Exact primal feasibility recovery (Lemma 6.2):**
+   - Directed incidence matrix operator `incidenceMul`, `ℓ₁` deviation bound from symmetrized
+     Bregman potential `J_τ(y) ≤ δ_fin`, depth-2 star residual routing at `v_★`, and
+     end-to-end exact feasibility + `OPT + ε` cost bound (`feasibility_recovery_main`).
+3. **Exact integral rounding:**
+   - Fractional circulation existence via greedy walk + minimal cycle extraction
+     (`exists_fractional_circulation`), capacitated & uncapacitated non-increasing-cost
+     (`round_capacitated_flow`, `round_uncapacitated_flow`), and exact integral optimality from
+     `< 1` additive suboptimality (`exact_optimal_integral_flow_of_subopt`).
+-/
+
+namespace Formalgo.Algorithms.MaxFlow.LLMUnchecked.NearLinearSPDHG
+
+open scoped BigOperators
+open Finset
+
+/-! ## Section 1: Outer τ-Doubling Schedule, Adaptive Phase Union Bound & Boosting -/
+
+/-- Exact arithmetic parameters for the outer `τ`-doubling schedule. -/
+structure OuterScheduleParams where
+  N : ℕ
+  U : ℝ
+  ε : ℝ
+  hN : 4 ≤ N
+  hU : 2 ≤ U
+  hε_pos : 0 < ε
+  hε_le : ε ≤ 1 / 2
+
+namespace OuterScheduleParams
+
+/-- Initial barrier parameter `τ₀ = 1 / (16 N² U³)` (matching Remark 1.2 in `Duality.lean`). -/
+noncomputable def τ₀ (p : OuterScheduleParams) : ℝ :=
+  1 / (16 * (p.N : ℝ) ^ 2 * p.U ^ 3)
+
+/-- Final target barrier parameter `τ_final = 4 N / ε`. -/
+noncomputable def τ_final (p : OuterScheduleParams) : ℝ :=
+  4 * (p.N : ℝ) / p.ε
+
+/-- Target final symmetrized Bregman potential `δ_fin = ε² / (16384 N⁵ U⁶)`. -/
+noncomputable def δ_fin (p : OuterScheduleParams) : ℝ :=
+  p.ε ^ 2 / (16384 * (p.N : ℝ) ^ 5 * p.U ^ 6)
+
+/-- Number of `τ`-doubling stages `L_dbl = ⌈log₂(τ_final / τ₀)⌉`. -/
+noncomputable def L_dbl (p : OuterScheduleParams) : ℕ :=
+  Nat.ceil (Real.log (p.τ_final / p.τ₀) / Real.log 2)
+
+/-- Number of quartering phases per intermediate stage `P_mid = ⌈log₄(30 N)⌉`. -/
+noncomputable def P_mid (p : OuterScheduleParams) : ℕ :=
+  Nat.ceil (Real.log (30 * (p.N : ℝ)) / Real.log 4)
+
+/-- Number of quartering phases at the final stage `P_fin = ⌈log₄(3 N / δ_fin)⌉`. -/
+noncomputable def P_fin (p : OuterScheduleParams) : ℕ :=
+  Nat.ceil (Real.log (3 * (p.N : ℝ) / p.δ_fin) / Real.log 4)
+
+/-- Total number of halving/quartering phases `K_phases = L_dbl * P_mid + P_fin`. -/
+noncomputable def K_phases (p : OuterScheduleParams) : ℕ :=
+  p.L_dbl * p.P_mid + p.P_fin
+
+/-- Per-phase failure budget `δ_ph = 1 / (10 * K_phases)`. -/
+noncomputable def δ_ph (p : OuterScheduleParams) : ℝ :=
+  1 / (10 * (p.K_phases : ℝ))
+
+lemma N_pos (p : OuterScheduleParams) : (0 : ℝ) < (p.N : ℝ) := by
+  have : (4 : ℝ) ≤ (p.N : ℝ) := by exact_mod_cast p.hN
+  linarith
+
+lemma U_pos (p : OuterScheduleParams) : (0 : ℝ) < p.U := by linarith [p.hU]
+
+lemma τ₀_pos (p : OuterScheduleParams) : 0 < p.τ₀ := by
+  unfold τ₀
+  have hN := p.N_pos
+  have hU := p.U_pos
+  positivity
+
+lemma τ_final_pos (p : OuterScheduleParams) : 0 < p.τ_final := by
+  unfold τ_final
+  have hN := p.N_pos
+  have hε := p.hε_pos
+  positivity
+
+lemma δ_fin_pos (p : OuterScheduleParams) : 0 < p.δ_fin := by
+  unfold δ_fin
+  have hN := p.N_pos
+  have hU := p.U_pos
+  have hε := p.hε_pos
+  positivity
+
+lemma δ_fin_le_tenth (p : OuterScheduleParams) : p.δ_fin ≤ 1 / 10 := by
+  unfold δ_fin
+  have hN : (4 : ℝ) ≤ p.N := by exact_mod_cast p.hN
+  have hU : (2 : ℝ) ≤ p.U := p.hU
+  have hε1 : p.ε ^ 2 ≤ 1 := by nlinarith [p.hε_pos, p.hε_le]
+  have hden : (16384 : ℝ) ≤ 16384 * (p.N : ℝ) ^ 5 * p.U ^ 6 := by
+    have hN5 : (1 : ℝ) ≤ (p.N : ℝ) ^ 5 := one_le_pow₀ (by linarith)
+    have hU6 : (1 : ℝ) ≤ p.U ^ 6 := one_le_pow₀ (by linarith)
+    nlinarith
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  linarith
+
+lemma pow_two_L_dbl_ge (p : OuterScheduleParams) :
+    p.τ_final ≤ p.τ₀ * (2 : ℝ) ^ p.L_dbl := by
+  have h2 : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hratio : 0 < p.τ_final / p.τ₀ := div_pos p.τ_final_pos p.τ₀_pos
+  have hceil : Real.log (p.τ_final / p.τ₀) / Real.log 2 ≤ (p.L_dbl : ℝ) := Nat.le_ceil _
+  have hmul : Real.log (p.τ_final / p.τ₀) ≤ (p.L_dbl : ℝ) * Real.log 2 :=
+    (div_le_iff₀ h2).mp hceil
+  have hexp : p.τ_final / p.τ₀ ≤ (2 : ℝ) ^ p.L_dbl := by
+    calc p.τ_final / p.τ₀ = Real.exp (Real.log (p.τ_final / p.τ₀)) :=
+          (Real.exp_log hratio).symm
+      _ ≤ Real.exp ((p.L_dbl : ℝ) * Real.log 2) := Real.exp_le_exp.mpr hmul
+      _ = (2 : ℝ) ^ p.L_dbl := by
+          rw [← Real.log_pow, Real.exp_log (by positivity)]
+  have := (div_le_iff₀ p.τ₀_pos).mp hexp
+  linarith
+
+lemma quartering_mid_le_tenth (p : OuterScheduleParams) :
+    3 * (p.N : ℝ) / (4 : ℝ) ^ p.P_mid ≤ 1 / 10 := by
+  have h4 : (0 : ℝ) < Real.log 4 := Real.log_pos (by norm_num)
+  have h30N : (0 : ℝ) < 30 * (p.N : ℝ) := by linarith [p.N_pos]
+  have hceil : Real.log (30 * (p.N : ℝ)) / Real.log 4 ≤ (p.P_mid : ℝ) := Nat.le_ceil _
+  have hmul : Real.log (30 * (p.N : ℝ)) ≤ (p.P_mid : ℝ) * Real.log 4 :=
+    (div_le_iff₀ h4).mp hceil
+  have hexp : 30 * (p.N : ℝ) ≤ (4 : ℝ) ^ p.P_mid := by
+    calc 30 * (p.N : ℝ) = Real.exp (Real.log (30 * (p.N : ℝ))) := (Real.exp_log h30N).symm
+      _ ≤ Real.exp ((p.P_mid : ℝ) * Real.log 4) := Real.exp_le_exp.mpr hmul
+      _ = (4 : ℝ) ^ p.P_mid := by
+          rw [← Real.log_pow, Real.exp_log (by positivity)]
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  linarith
+
+lemma quartering_fin_le_δ_fin (p : OuterScheduleParams) :
+    3 * (p.N : ℝ) / (4 : ℝ) ^ p.P_fin ≤ p.δ_fin := by
+  have h4 : (0 : ℝ) < Real.log 4 := Real.log_pos (by norm_num)
+  have hpos : (0 : ℝ) < 3 * (p.N : ℝ) / p.δ_fin := div_pos (by linarith [p.N_pos]) p.δ_fin_pos
+  have hceil : Real.log (3 * (p.N : ℝ) / p.δ_fin) / Real.log 4 ≤ (p.P_fin : ℝ) := Nat.le_ceil _
+  have hmul : Real.log (3 * (p.N : ℝ) / p.δ_fin) ≤ (p.P_fin : ℝ) * Real.log 4 :=
+    (div_le_iff₀ h4).mp hceil
+  have hexp : 3 * (p.N : ℝ) / p.δ_fin ≤ (4 : ℝ) ^ p.P_fin := by
+    calc 3 * (p.N : ℝ) / p.δ_fin = Real.exp (Real.log (3 * (p.N : ℝ) / p.δ_fin)) :=
+          (Real.exp_log hpos).symm
+      _ ≤ Real.exp ((p.P_fin : ℝ) * Real.log 4) := Real.exp_le_exp.mpr hmul
+      _ = (4 : ℝ) ^ p.P_fin := by
+          rw [← Real.log_pow, Real.exp_log (by positivity)]
+  rw [div_le_iff₀ (by positivity)]
+  have := (div_le_iff₀ p.δ_fin_pos).mp hexp
+  linarith
+
+lemma P_fin_pos (p : OuterScheduleParams) : 1 ≤ p.P_fin := by
+  unfold P_fin
+  have h4 : (0 : ℝ) < Real.log 4 := Real.log_pos (by norm_num)
+  have hgt1 : (1 : ℝ) < 3 * (p.N : ℝ) / p.δ_fin := by
+    rw [one_lt_div p.δ_fin_pos]
+    have hN : (4 : ℝ) ≤ p.N := by exact_mod_cast p.hN
+    linarith [p.δ_fin_le_tenth]
+  have hlog : 0 < Real.log (3 * (p.N : ℝ) / p.δ_fin) / Real.log 4 :=
+    div_pos (Real.log_pos hgt1) h4
+  exact Nat.one_le_iff_ne_zero.mpr (ne_of_gt (Nat.ceil_pos.mpr hlog))
+
+lemma K_phases_pos (p : OuterScheduleParams) : 1 ≤ p.K_phases := by
+  unfold K_phases
+  have := p.P_fin_pos
+  omega
+
+lemma δ_ph_pos (p : OuterScheduleParams) : 0 < p.δ_ph := by
+  unfold δ_ph
+  have hK : (1 : ℝ) ≤ p.K_phases := by exact_mod_cast p.K_phases_pos
+  positivity
+
+lemma δ_ph_lt_quarter (p : OuterScheduleParams) : p.δ_ph < 1 / 4 := by
+  unfold δ_ph
+  have hK : (1 : ℝ) ≤ p.K_phases := by exact_mod_cast p.K_phases_pos
+  rw [div_lt_div_iff₀ (by linarith) (by norm_num)]
+  linarith
+
+lemma K_phases_mul_δ_ph (p : OuterScheduleParams) :
+    (p.K_phases : ℝ) * p.δ_ph = 1 / 10 := by
+  unfold δ_ph
+  have hK : (p.K_phases : ℝ) ≠ 0 := by
+    have : (1 : ℝ) ≤ p.K_phases := by exact_mod_cast p.K_phases_pos
+    linarith
+  field_simp [hK]
+
+end OuterScheduleParams
+
+/-! ### Sequential Adaptive Phase Composition & Union Bound -/
+
+section SequentialPhases
+
+variable {State Ω : Type*} [Fintype Ω]
+
+/-- State reached after `k` adaptive phases starting from `s₀`. -/
+def runPhases (upd : ℕ → State → Ω → State) (s₀ : State) :
+    (k : ℕ) → (Fin k → Ω) → State
+  | 0, _ => s₀
+  | k + 1, h => upd k (runPhases upd s₀ k (Fin.init h)) (h (Fin.last k))
+
+/-- Adaptive `FiniteProcess` induced by a state-dependent phase kernel `kernel`. -/
+def phaseProcess (kernel : ℕ → State → FiniteDist Ω)
+    (upd : ℕ → State → Ω → State) (s₀ : State) : FiniteProcess Ω where
+  prob k h ω := (kernel k (runPhases upd s₀ k h)).weight ω
+  prob_nonneg k h ω := (kernel k (runPhases upd s₀ k h)).nonneg ω
+  prob_sum_one k h := (kernel k (runPhases upd s₀ k h)).sum_eq_one
+
+/-- **Sequential Adaptive Phase Union Bound:**
+    If `Inv 0 s₀` holds and every phase `k < K` transitions from `Inv k s` to `Inv (k+1) s'`
+    with failure probability `≤ δ_ph`, then `Inv K s_K` holds after `K` phases with probability
+    `≥ 1 - K * δ_ph`. -/
+theorem sequentialPhases_fail_prob_le
+    (kernel : ℕ → State → FiniteDist Ω) (upd : ℕ → State → Ω → State)
+    (s₀ : State) (Inv : ℕ → State → Prop) (δ_ph : ℝ) (K : ℕ)
+    (hδ : 0 ≤ δ_ph)
+    (h0 : Inv 0 s₀)
+    (hstep : ∀ k < K, ∀ s, Inv k s →
+      (kernel k s).prob (fun ω => ¬ Inv (k + 1) (upd k s ω)) ≤ δ_ph) :
+    ((phaseProcess kernel upd s₀).dist K).prob (fun h => ¬ Inv K (runPhases upd s₀ K h)) ≤
+    (K : ℝ) * δ_ph := by
+  classical
+  induction K with
+  | zero =>
+    have hfalse : ∀ h : Fin 0 → Ω, ¬ Inv 0 (runPhases upd s₀ 0 h) ↔ False := by
+      intro h; simp [runPhases, h0]
+    rw [((phaseProcess kernel upd s₀).dist 0).prob_congr hfalse]
+    rw [((phaseProcess kernel upd s₀).dist 0).prob_false]
+    simp
+  | succ K ih =>
+    have hih := ih (fun k hk => hstep k (Nat.lt_succ_of_lt hk))
+    let P := phaseProcess kernel upd s₀
+    have hrewrite :
+        (P.dist (K + 1)).prob (fun h => ¬ Inv (K + 1) (runPhases upd s₀ (K + 1) h)) =
+        (P.dist (K + 1)).expect
+          (fun h => if ¬ Inv (K + 1) (runPhases upd s₀ (K + 1) h) then (1 : ℝ) else 0) := by
+      unfold FiniteDist.prob FiniteDist.expect
+      refine Finset.sum_congr rfl (fun h _ => ?_)
+      by_cases hI : Inv (K + 1) (runPhases upd s₀ (K + 1) h) <;> simp [hI]
+    have hrewriteK :
+        (P.dist K).expect (fun h => if ¬ Inv K (runPhases upd s₀ K h) then (1 : ℝ) else 0) =
+        (P.dist K).prob (fun h => ¬ Inv K (runPhases upd s₀ K h)) := by
+      unfold FiniteDist.prob FiniteDist.expect
+      refine Finset.sum_congr rfl (fun h _ => ?_)
+      by_cases hI : Inv K (runPhases upd s₀ K h) <;> simp [hI]
+    rw [hrewrite, P.expect_succ_eq_condExp]
+    have hpoint : ∀ h : Fin K → Ω,
+        P.condExp K h
+          (fun ω => if ¬ Inv (K + 1) (runPhases upd s₀ (K + 1) (Fin.snoc h ω)) then 1 else 0) ≤
+        (if ¬ Inv K (runPhases upd s₀ K h) then (1 : ℝ) else 0) + δ_ph := by
+      intro h
+      have hcondEq :
+          P.condExp K h
+            (fun ω => if ¬ Inv (K + 1) (runPhases upd s₀ (K + 1) (Fin.snoc h ω))
+                      then (1 : ℝ) else 0) =
+          (kernel K (runPhases upd s₀ K h)).prob
+            (fun ω => ¬ Inv (K + 1) (upd K (runPhases upd s₀ K h) ω)) := by
+        unfold FiniteProcess.condExp FiniteDist.prob
+        dsimp only [P, phaseProcess]
+        refine Finset.sum_congr rfl (fun ω _ => ?_)
+        simp only [runPhases, Fin.init_snoc, Fin.snoc_last]
+        by_cases hI : Inv (K + 1) (upd K (runPhases upd s₀ K h) ω) <;> simp [hI]
+      rw [hcondEq]
+      by_cases hIk : Inv K (runPhases upd s₀ K h)
+      · rw [if_neg (not_not.mpr hIk), zero_add]
+        exact hstep K (Nat.lt_succ_self K) (runPhases upd s₀ K h) hIk
+      · rw [if_pos hIk]
+        linarith [(kernel K (runPhases upd s₀ K h)).prob_le_one
+          (fun ω => ¬ Inv (K + 1) (upd K (runPhases upd s₀ K h) ω))]
+    calc (P.dist K).expect (fun h => P.condExp K h
+            (fun ω => if ¬ Inv (K + 1) (runPhases upd s₀ (K + 1) (Fin.snoc h ω)) then 1 else 0))
+        ≤ (P.dist K).expect
+            (fun h => (if ¬ Inv K (runPhases upd s₀ K h) then (1 : ℝ) else 0) + δ_ph) :=
+          (P.dist K).expect_mono hpoint
+      _ = (P.dist K).expect (fun h => if ¬ Inv K (runPhases upd s₀ K h) then (1 : ℝ) else 0) +
+          (P.dist K).expect (fun _ => δ_ph) := (P.dist K).expect_add _ _
+      _ = (P.dist K).prob (fun h => ¬ Inv K (runPhases upd s₀ K h)) + δ_ph := by
+          rw [hrewriteK, (P.dist K).expect_const]
+      _ ≤ (K : ℝ) * δ_ph + δ_ph := add_le_add hih le_rfl
+      _ = ((K + 1 : ℕ) : ℝ) * δ_ph := by push_cast; ring
+
+/-- Success-probability form of `sequentialPhases_fail_prob_le`. -/
+theorem sequentialPhases_success_prob_ge
+    (kernel : ℕ → State → FiniteDist Ω) (upd : ℕ → State → Ω → State)
+    (s₀ : State) (Inv : ℕ → State → Prop) (δ_ph : ℝ) (K : ℕ)
+    (hδ : 0 ≤ δ_ph)
+    (h0 : Inv 0 s₀)
+    (hstep : ∀ k < K, ∀ s, Inv k s →
+      (kernel k s).prob (fun ω => ¬ Inv (k + 1) (upd k s ω)) ≤ δ_ph) :
+    1 - (K : ℝ) * δ_ph ≤
+    ((phaseProcess kernel upd s₀).dist K).prob (fun h => Inv K (runPhases upd s₀ K h)) := by
+  have hfail := sequentialPhases_fail_prob_le kernel upd s₀ Inv δ_ph K hδ h0 hstep
+  rw [((phaseProcess kernel upd s₀).dist K).prob_not] at hfail
+  linarith
+
+end SequentialPhases
+
+/-- **Boosting via `K_boost` Independent Outer Runs (Minimum-Cost Selection):**
+    Given a single outer-run distribution `μ` producing an exact feasible flow `out ω` on every
+    outcome `ω` and achieving cost `≤ B` with probability `≥ 9/10`, running `K_boost` independent
+    copies (`2 * K_boost ≥ ln(1/δ)`) and picking the minimum-cost output yields an exact feasible
+    flow of cost `≤ B` with probability `≥ 1 - δ`. -/
+theorem boosted_minCost_success_prob {α : Type*} [Fintype α]
+    (μ : FiniteDist α) (cost : α → ℝ) (B δ : ℝ) (K_boost : ℕ)
+    (hKpos : 0 < K_boost) (hδ : 0 < δ)
+    (hK : Real.log (1 / δ) ≤ 2 * (K_boost : ℝ))
+    (hfail : μ.prob (fun a => ¬ (cost a ≤ B)) ≤ 1 / 10) :
+    1 - δ ≤ (μ.iidPower K_boost).prob (fun ω =>
+      Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, hKpos⟩⟩) (fun i => cost (ω i)) ≤ B) := by
+  have hboost := μ.prob_iidPower_boost_tenth K_boost (fun a => cost a ≤ B) hδ hfail hK
+  refine hboost.trans ((μ.iidPower K_boost).prob_mono (fun ω hex => ?_))
+  rcases hex with ⟨i, hi⟩
+  exact (Finset.inf'_le (f := fun j => cost (ω j)) (Finset.mem_univ i)).trans hi
+
+/-! ## Section 2: Directed Incidence Operator & Exact Primal Feasibility Recovery (Lemma 6.2) -/
+
+/-- Directed vertex-edge incidence matrix action
+    `(A x)_v = ∑_{src e = v} x_e - ∑_{dst e = v} x_e`. -/
+def incidenceMul {n N : ℕ} (src dst : Fin N → Fin n) (x : Fin N → ℝ) (v : Fin n) : ℝ :=
+  ∑ e : Fin N, ((if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)) * x e
+
+lemma incidenceMul_zero {n N : ℕ} (src dst : Fin N → Fin n) :
+    incidenceMul src dst (fun _ => 0) = fun _ => 0 := by
+  ext v; simp [incidenceMul]
+
+lemma incidenceMul_add {n N : ℕ} (src dst : Fin N → Fin n) (x y : Fin N → ℝ) (v : Fin n) :
+    incidenceMul src dst (fun e => x e + y e) v =
+    incidenceMul src dst x v + incidenceMul src dst y v := by
+  unfold incidenceMul
+  simp_rw [mul_add, Finset.sum_add_distrib]
+
+lemma incidenceMul_sub {n N : ℕ} (src dst : Fin N → Fin n) (x y : Fin N → ℝ) (v : Fin n) :
+    incidenceMul src dst (fun e => x e - y e) v =
+    incidenceMul src dst x v - incidenceMul src dst y v := by
+  unfold incidenceMul
+  simp_rw [mul_sub, Finset.sum_sub_distrib]
+
+lemma incidenceMul_smul {n N : ℕ} (src dst : Fin N → Fin n) (c : ℝ) (x : Fin N → ℝ) (v : Fin n) :
+    incidenceMul src dst (fun e => c * x e) v = c * incidenceMul src dst x v := by
+  unfold incidenceMul
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl (fun e _ => by ring)
+
+lemma incidenceMul_finset_sum {n N : ℕ} {β : Type*} (src dst : Fin N → Fin n)
+    (s : Finset β) (f : β → Fin N → ℝ) (v : Fin n) :
+    incidenceMul src dst (fun e => ∑ i ∈ s, f i e) v =
+    ∑ i ∈ s, incidenceMul src dst (f i) v := by
+  unfold incidenceMul
+  simp_rw [Finset.mul_sum]
+  exact Finset.sum_comm
+
+/-- Every column of the directed incidence matrix sums to zero, so `∑_v (A x)_v = 0`. -/
+lemma sum_incidenceMul_eq_zero {n N : ℕ} (src dst : Fin N → Fin n) (x : Fin N → ℝ) :
+    ∑ v : Fin n, incidenceMul src dst x v = 0 := by
+  unfold incidenceMul
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero (fun e _ => ?_)
+  rw [← Finset.sum_mul, Finset.sum_sub_distrib]
+  have h1 : ∑ v : Fin n, (if src e = v then (1 : ℝ) else 0) = 1 := by
+    rw [Finset.sum_eq_single (src e)]
+    · simp
+    · intro b _ hne; simp [hne.symm]
+    · simp
+  have h2 : ∑ v : Fin n, (if dst e = v then (1 : ℝ) else 0) = 1 := by
+    rw [Finset.sum_eq_single (dst e)]
+    · simp
+    · intro b _ hne; simp [hne.symm]
+    · simp
+  rw [h1, h2]
+  ring
+
+/-- Every column of `A` has `ℓ₁`-norm at most `2`, so `‖A x‖₁ ≤ 2 ‖x‖₁`. -/
+lemma l1_incidenceMul_le {n N : ℕ} (src dst : Fin N → Fin n) (x : Fin N → ℝ) :
+    ∑ v : Fin n, |incidenceMul src dst x v| ≤ 2 * ∑ e : Fin N, |x e| := by
+  calc ∑ v : Fin n, |incidenceMul src dst x v|
+      ≤ ∑ v : Fin n, ∑ e : Fin N,
+          |((if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)) * x e| :=
+        Finset.sum_le_sum (fun v _ => Finset.abs_sum_le_sum_abs _ _)
+    _ = ∑ e : Fin N, ∑ v : Fin n,
+          |(if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)| * |x e| := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl (fun e _ => Finset.sum_congr rfl (fun v _ => abs_mul _ _))
+    _ ≤ ∑ e : Fin N, (2 : ℝ) * |x e| := by
+        refine Finset.sum_le_sum (fun e _ => ?_)
+        rw [← Finset.sum_mul]
+        refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+        calc ∑ v : Fin n,
+                |(if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)|
+            ≤ ∑ v : Fin n,
+                (|if src e = v then (1 : ℝ) else 0| + |if dst e = v then (1 : ℝ) else 0|) :=
+              Finset.sum_le_sum (fun v _ => abs_sub _ _)
+          _ = (∑ v : Fin n, |if src e = v then (1 : ℝ) else 0|) +
+              (∑ v : Fin n, |if dst e = v then (1 : ℝ) else 0|) := Finset.sum_add_distrib
+          _ = 1 + 1 := by
+              have h1 : ∑ v : Fin n, |if src e = v then (1 : ℝ) else 0| = 1 := by
+                rw [Finset.sum_eq_single (src e)]
+                · simp
+                · intro b _ hne; simp [hne.symm]
+                · simp
+              have h2 : ∑ v : Fin n, |if dst e = v then (1 : ℝ) else 0| = 1 := by
+                rw [Finset.sum_eq_single (dst e)]
+                · simp
+                · intro b _ hne; simp [hne.symm]
+                · simp
+              rw [h1, h2]
+          _ = 2 := by norm_num
+    _ = 2 * ∑ e : Fin N, |x e| := (Finset.mul_sum _ _ _).symm
+
+/-- Elementary scalar bound: if `r > 0` and `r + 1/r - 2 ≤ 1/10`, then `r ∈ [2/3, 3/2]`. -/
+lemma ratio_mem_two_thirds_three_halves {r : ℝ} (hr : 0 < r) (hJ : r + 1 / r - 2 ≤ 1 / 10) :
+    2 / 3 ≤ r ∧ r ≤ 3 / 2 := by
+  have hq : 10 * r ^ 2 - 21 * r + 10 ≤ 0 := by
+    have hmul : (r + 1 / r - 2) * r ≤ (1 / 10) * r := mul_le_mul_of_nonneg_right hJ (le_of_lt hr)
+    have hrne : r ≠ 0 := ne_of_gt hr
+    have hsimp : (r + 1 / r - 2) * r = r ^ 2 - 2 * r + 1 := by field_simp [hrne]; ring
+    linarith
+  have hfac : (2 * r - 3) * (5 * r - 2) ≤ 0 := by nlinarith
+  have hfac2 : (3 * r - 2) * (2 * r - 3) ≤ 0 := by nlinarith
+  constructor
+  · by_contra hlt
+    push Not at hlt
+    have : 0 < (3 * r - 2) * (2 * r - 3) := by nlinarith
+    linarith
+  · by_contra hgt
+    push Not at hgt
+    have : 0 < (3 * r - 2) * (2 * r - 3) := by nlinarith
+    linarith
+
+/-- Symmetrized Bregman control of `ℓ₁` flow error:
+    if `J = ∑_e (x̂_e / x*_e + x*_e / x̂_e - 2) ≤ δ_fin ≤ 1/10` and `0 < x*_e ≤ X_max`, then
+    `∑_e |x̂_e - x*_e| ≤ X_max * √((3/2) * N * δ_fin)`. -/
+theorem symmBregman_to_l1_error {N : ℕ} (x_hat x_star : Fin N → ℝ) (X_max δ_fin : ℝ)
+    (hx_hat : ∀ e, 0 < x_hat e) (hx_star : ∀ e, 0 < x_star e)
+    (hX : ∀ e, x_star e ≤ X_max) (hX0 : 0 ≤ X_max)
+    (hδ10 : δ_fin ≤ 1 / 10)
+    (hJ : ∑ e : Fin N, (x_hat e / x_star e + x_star e / x_hat e - 2) ≤ δ_fin) :
+    ∑ e : Fin N, |x_hat e - x_star e| ≤ X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by
+  have hterm_nonneg : ∀ e : Fin N, 0 ≤ x_hat e / x_star e + x_star e / x_hat e - 2 := by
+    intro e
+    have hr : 0 < x_hat e / x_star e := div_pos (hx_hat e) (hx_star e)
+    have heq : x_hat e / x_star e + x_star e / x_hat e - 2 =
+        (x_hat e / x_star e - 1) ^ 2 / (x_hat e / x_star e) := by
+      have h1 : x_hat e ≠ 0 := ne_of_gt (hx_hat e)
+      have h2 : x_star e ≠ 0 := ne_of_gt (hx_star e)
+      field_simp [h1, h2]; ring
+    rw [heq]
+    positivity
+  have hsq_sum : ∑ e : Fin N, (x_hat e / x_star e - 1) ^ 2 ≤ (3 / 2) * δ_fin := by
+    calc ∑ e : Fin N, (x_hat e / x_star e - 1) ^ 2
+        ≤ ∑ e : Fin N, (3 / 2) * (x_hat e / x_star e + x_star e / x_hat e - 2) := by
+          refine Finset.sum_le_sum (fun e _ => ?_)
+          have hle : x_hat e / x_star e + x_star e / x_hat e - 2 ≤ δ_fin := by
+            calc x_hat e / x_star e + x_star e / x_hat e - 2
+                ≤ ∑ e' : Fin N, (x_hat e' / x_star e' + x_star e' / x_hat e' - 2) :=
+                  Finset.single_le_sum (fun e' _ => hterm_nonneg e') (Finset.mem_univ e)
+              _ ≤ δ_fin := hJ
+          have hr : 0 < x_hat e / x_star e := div_pos (hx_hat e) (hx_star e)
+          have hinv : x_star e / x_hat e = 1 / (x_hat e / x_star e) := by
+            field_simp [ne_of_gt (hx_hat e), ne_of_gt (hx_star e)]
+          have h32 : x_hat e / x_star e ≤ 3 / 2 :=
+            (ratio_mem_two_thirds_three_halves hr (by rw [← hinv]; linarith)).2
+          have hid : (x_hat e / x_star e - 1) ^ 2 =
+              (x_hat e / x_star e) * (x_hat e / x_star e + x_star e / x_hat e - 2) := by
+            field_simp [ne_of_gt (hx_hat e), ne_of_gt (hx_star e)]; ring
+          rw [hid]
+          exact mul_le_mul_of_nonneg_right h32 (hterm_nonneg e)
+      _ = (3 / 2) * ∑ e : Fin N, (x_hat e / x_star e + x_star e / x_hat e - 2) :=
+          (Finset.mul_sum _ _ _).symm
+      _ ≤ (3 / 2) * δ_fin := mul_le_mul_of_nonneg_left hJ (by norm_num)
+  have hl1_ratio :
+      ∑ e : Fin N, |x_hat e / x_star e - 1| ≤ Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by
+    have hcs : (∑ e : Fin N, |x_hat e / x_star e - 1|) ^ 2 ≤
+        (∑ _e : Fin N, (1 : ℝ) ^ 2) * (∑ e : Fin N, |x_hat e / x_star e - 1| ^ 2) := by
+      have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin N))
+        (fun _ => (1 : ℝ)) (fun e => |x_hat e / x_star e - 1|)
+      simpa using h
+    have hcard : ∑ _e : Fin N, (1 : ℝ) ^ 2 = (N : ℝ) := by simp
+    have habs : ∑ e : Fin N, |x_hat e / x_star e - 1| ^ 2 =
+        ∑ e : Fin N, (x_hat e / x_star e - 1) ^ 2 := by
+      refine Finset.sum_congr rfl (fun e _ => sq_abs _)
+    rw [hcard, habs] at hcs
+    have hle_sq : (∑ e : Fin N, |x_hat e / x_star e - 1|) ^ 2 ≤ (3 / 2) * (N : ℝ) * δ_fin := by
+      calc (∑ e : Fin N, |x_hat e / x_star e - 1|) ^ 2
+          ≤ (N : ℝ) * ∑ e : Fin N, (x_hat e / x_star e - 1) ^ 2 := hcs
+        _ ≤ (N : ℝ) * ((3 / 2) * δ_fin) := mul_le_mul_of_nonneg_left hsq_sum (Nat.cast_nonneg N)
+        _ = (3 / 2) * (N : ℝ) * δ_fin := by ring
+    exact Real.le_sqrt_of_sq_le hle_sq
+  calc ∑ e : Fin N, |x_hat e - x_star e|
+      = ∑ e : Fin N, x_star e * |x_hat e / x_star e - 1| := by
+        refine Finset.sum_congr rfl (fun e _ => ?_)
+        have hpos := hx_star e
+        have hne : x_star e ≠ 0 := ne_of_gt hpos
+        calc |x_hat e - x_star e|
+            = |x_star e * (x_hat e / x_star e - 1)| := by
+              congr 1; field_simp [hne]
+          _ = |x_star e| * |x_hat e / x_star e - 1| := abs_mul _ _
+          _ = x_star e * |x_hat e / x_star e - 1| := by rw [abs_of_pos hpos]
+    _ ≤ ∑ e : Fin N, X_max * |x_hat e / x_star e - 1| :=
+        Finset.sum_le_sum (fun e _ => mul_le_mul_of_nonneg_right (hX e) (abs_nonneg _))
+    _ = X_max * ∑ e : Fin N, |x_hat e / x_star e - 1| := (Finset.mul_sum _ _ _).symm
+    _ ≤ X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) :=
+        mul_le_mul_of_nonneg_left hl1_ratio hX0
+
+/-- Unit flow supported on a single arc `a`. -/
+def unitFlow {N : ℕ} (a : Fin N) (e : Fin N) : ℝ :=
+  if e = a then 1 else 0
+
+lemma incidenceMul_unitFlow {n N : ℕ} (src dst : Fin N → Fin n) (a : Fin N) (w : Fin n) :
+    incidenceMul src dst (unitFlow a) w =
+    (if src a = w then (1 : ℝ) else 0) - (if dst a = w then (1 : ℝ) else 0) := by
+  unfold incidenceMul unitFlow
+  rw [Finset.sum_eq_single a]
+  · simp
+  · intro e _ hne; simp [hne]
+  · intro h; exact absurd (Finset.mem_univ a) h
+
+/-- Depth-2 star routing flow that routes a zero-sum demand residual `r` through `v_star`. -/
+def starRouteDelta {n N : ℕ} (v_star : Fin n) (starOut starIn : Fin n → Fin N)
+    (r : Fin n → ℝ) (e : Fin N) : ℝ :=
+  ∑ v ∈ Finset.univ.erase v_star,
+    (max (r v) 0 * unitFlow (starOut v) e + max (-r v) 0 * unitFlow (starIn v) e)
+
+lemma starRouteDelta_nonneg {n N : ℕ} (v_star : Fin n) (starOut starIn : Fin n → Fin N)
+    (r : Fin n → ℝ) (e : Fin N) :
+    0 ≤ starRouteDelta v_star starOut starIn r e := by
+  unfold starRouteDelta unitFlow
+  refine Finset.sum_nonneg (fun v _ => add_nonneg ?_ ?_)
+  · exact mul_nonneg (le_max_right _ _) (by split_ifs <;> norm_num)
+  · exact mul_nonneg (le_max_right _ _) (by split_ifs <;> norm_num)
+
+/-- Exact demand satisfaction of depth-2 star residual routing:
+    `A (starRouteDelta v_star starOut starIn r) = r` whenever `∑_v r_v = 0`. -/
+theorem incidenceMul_starRouteDelta {n N : ℕ} (src dst : Fin N → Fin n)
+    (v_star : Fin n) (starOut starIn : Fin n → Fin N) (r : Fin n → ℝ)
+    (hsum : ∑ v : Fin n, r v = 0)
+    (hout : ∀ v, v ≠ v_star → src (starOut v) = v ∧ dst (starOut v) = v_star)
+    (hin : ∀ v, v ≠ v_star → src (starIn v) = v_star ∧ dst (starIn v) = v)
+    (w : Fin n) :
+    incidenceMul src dst (starRouteDelta v_star starOut starIn r) w = r w := by
+  unfold starRouteDelta
+  rw [incidenceMul_finset_sum]
+  have hterm : ∀ v ∈ Finset.univ.erase v_star,
+      incidenceMul src dst
+        (fun e => max (r v) 0 * unitFlow (starOut v) e + max (-r v) 0 * unitFlow (starIn v) e) w =
+      r v * ((if v = w then (1 : ℝ) else 0) - (if v_star = w then (1 : ℝ) else 0)) := by
+    intro v hv
+    have hne : v ≠ v_star := (Finset.mem_erase.mp hv).1
+    rw [incidenceMul_add, incidenceMul_smul, incidenceMul_smul]
+    rw [incidenceMul_unitFlow, incidenceMul_unitFlow]
+    rw [(hout v hne).1, (hout v hne).2, (hin v hne).1, (hin v hne).2]
+    have hdecomp : max (r v) 0 - max (-r v) 0 = r v := by
+      rcases le_total 0 (r v) with hpos | hneg
+      · rw [max_eq_left hpos, max_eq_right (by linarith)]; ring
+      · rw [max_eq_right hneg, max_eq_left (by linarith)]; ring
+    calc max (r v) 0 * ((if v = w then (1 : ℝ) else 0) - (if v_star = w then 1 else 0)) +
+          max (-r v) 0 * ((if v_star = w then 1 else 0) - (if v = w then 1 else 0))
+        = (max (r v) 0 - max (-r v) 0) *
+          ((if v = w then (1 : ℝ) else 0) - (if v_star = w then 1 else 0)) := by ring
+      _ = r v * ((if v = w then (1 : ℝ) else 0) - (if v_star = w then 1 else 0)) := by
+          rw [hdecomp]
+  rw [Finset.sum_congr rfl hterm]
+  by_cases hw : w = v_star
+  · rw [hw]
+    have hzero : ∀ v ∈ Finset.univ.erase v_star,
+        r v * ((if v = v_star then (1 : ℝ) else 0) -
+               (if v_star = v_star then (1 : ℝ) else 0)) = -r v := by
+      intro v hv
+      have hne : v ≠ v_star := (Finset.mem_erase.mp hv).1
+      simp [hne]
+    rw [Finset.sum_congr rfl hzero, Finset.sum_neg_distrib]
+    have hsplit : ∑ v ∈ Finset.univ.erase v_star, r v + r v_star = ∑ v : Fin n, r v :=
+      Finset.sum_erase_add _ _ (Finset.mem_univ v_star)
+    linarith
+  · have hsing : ∀ v ∈ Finset.univ.erase v_star,
+        r v * ((if v = w then (1 : ℝ) else 0) - (if v_star = w then 1 else 0)) =
+        if v = w then r v else 0 := by
+      intro v _
+      have hvw : v_star ≠ w := Ne.symm hw
+      simp only [hvw, ↓reduceIte, sub_zero]
+      by_cases h : v = w <;> simp [h]
+    rw [Finset.sum_congr rfl hsing, Finset.sum_ite_eq']
+    simp [Finset.mem_erase, hw]
+
+/-- Cost bound for depth-2 star residual routing: `⟨c, Δx⟩ ≤ M_big * ‖r‖₁`. -/
+theorem cost_starRouteDelta_le {n N : ℕ} (v_star : Fin n) (starOut starIn : Fin n → Fin N)
+    (c : Fin N → ℝ) (r : Fin n → ℝ) (M_big : ℝ) (hM : 0 ≤ M_big)
+    (hcout : ∀ v, v ≠ v_star → c (starOut v) ≤ M_big)
+    (hcin : ∀ v, v ≠ v_star → c (starIn v) ≤ M_big) :
+    ∑ e : Fin N, c e * starRouteDelta v_star starOut starIn r e ≤
+    M_big * ∑ v : Fin n, |r v| := by
+  unfold starRouteDelta
+  have hcomm : ∑ e : Fin N, c e * ∑ v ∈ Finset.univ.erase v_star,
+        (max (r v) 0 * unitFlow (starOut v) e + max (-r v) 0 * unitFlow (starIn v) e) =
+      ∑ v ∈ Finset.univ.erase v_star, ∑ e : Fin N,
+        c e * (max (r v) 0 * unitFlow (starOut v) e + max (-r v) 0 * unitFlow (starIn v) e) := by
+    simp_rw [Finset.mul_sum]
+    exact Finset.sum_comm
+  rw [hcomm]
+  calc ∑ v ∈ Finset.univ.erase v_star, ∑ e : Fin N,
+          c e * (max (r v) 0 * unitFlow (starOut v) e + max (-r v) 0 * unitFlow (starIn v) e)
+      = ∑ v ∈ Finset.univ.erase v_star,
+          (c (starOut v) * max (r v) 0 + c (starIn v) * max (-r v) 0) := by
+        refine Finset.sum_congr rfl (fun v _ => ?_)
+        simp_rw [mul_add, Finset.sum_add_distrib]
+        have hu : ∀ a : Fin N, ∀ t : ℝ, ∑ e : Fin N, c e * (t * unitFlow a e) = c a * t := by
+          intro a t
+          rw [Finset.sum_eq_single a]
+          · simp [unitFlow]
+          · intro e _ hne; simp [unitFlow, hne]
+          · intro h; exact absurd (Finset.mem_univ a) h
+        rw [hu (starOut v), hu (starIn v)]
+    _ ≤ ∑ v ∈ Finset.univ.erase v_star, M_big * |r v| := by
+        refine Finset.sum_le_sum (fun v hv => ?_)
+        have hne : v ≠ v_star := (Finset.mem_erase.mp hv).1
+        have h1 : c (starOut v) * max (r v) 0 ≤ M_big * max (r v) 0 :=
+          mul_le_mul_of_nonneg_right (hcout v hne) (le_max_right _ _)
+        have h2 : c (starIn v) * max (-r v) 0 ≤ M_big * max (-r v) 0 :=
+          mul_le_mul_of_nonneg_right (hcin v hne) (le_max_right _ _)
+        have habs : max (r v) 0 + max (-r v) 0 = |r v| := by
+          rcases le_total 0 (r v) with hpos | hneg
+          · rw [max_eq_left hpos, max_eq_right (by linarith), abs_of_nonneg hpos]; ring
+          · rw [max_eq_right hneg, max_eq_left (by linarith), abs_of_nonpos hneg]; ring
+        rw [← habs]
+        linarith
+    _ = M_big * ∑ v ∈ Finset.univ.erase v_star, |r v| := (Finset.mul_sum _ _ _).symm
+    _ ≤ M_big * ∑ v : Fin n, |r v| := by
+        refine mul_le_mul_of_nonneg_left ?_ hM
+        exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
+          (fun _ _ _ => abs_nonneg _)
+
+/-- **Lemma 6.2 (Exact Primal Feasibility Recovery):**
+    Given a central-path optimum `x_star` (`A x_star = b`, `0 < x_star ≤ X_max`,
+    `⟨c, x_star⟩ ≤ OPT + ε/4`) and a primal iterate `x_hat > 0` with
+    `J = ∑ (x̂/x* + x*/x̂ - 2) ≤ δ_fin ≤ 1/10`, adding `starRouteDelta` produces an exact
+    feasible flow `x_out ≥ 0`, `A x_out = b`, with explicit suboptimality bound. -/
+theorem feasibility_recovery_general {n N : ℕ}
+    (src dst : Fin N → Fin n) (v_star : Fin n) (starOut starIn : Fin n → Fin N)
+    (b : Fin n → ℝ) (c x_hat x_star : Fin N → ℝ)
+    (OPT X_max C_max M_big δ_fin gap_cp : ℝ)
+    (hb_sum : ∑ v : Fin n, b v = 0)
+    (hout : ∀ v, v ≠ v_star → src (starOut v) = v ∧ dst (starOut v) = v_star)
+    (hin : ∀ v, v ≠ v_star → src (starIn v) = v_star ∧ dst (starIn v) = v)
+    (hM : 0 ≤ M_big)
+    (hcout : ∀ v, v ≠ v_star → c (starOut v) ≤ M_big)
+    (hcin : ∀ v, v ≠ v_star → c (starIn v) ≤ M_big)
+    (hc_bound : ∀ e, |c e| ≤ C_max)
+    (hx_hat : ∀ e, 0 < x_hat e) (hx_star : ∀ e, 0 < x_star e)
+    (hX : ∀ e, x_star e ≤ X_max) (hX0 : 0 ≤ X_max)
+    (hfeas_star : incidenceMul src dst x_star = b)
+    (hcp : ∑ e : Fin N, c e * x_star e ≤ OPT + gap_cp)
+    (hδ10 : δ_fin ≤ 1 / 10)
+    (hJ : ∑ e : Fin N, (x_hat e / x_star e + x_star e / x_hat e - 2) ≤ δ_fin) :
+    let r := fun v => b v - incidenceMul src dst x_hat v
+    let x_out := fun e => x_hat e + starRouteDelta v_star starOut starIn r e
+    (∀ e, 0 ≤ x_out e) ∧
+    (incidenceMul src dst x_out = b) ∧
+    (∑ e : Fin N, c e * x_out e ≤
+      OPT + gap_cp + (C_max + 2 * M_big) * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin)) := by
+  intro r x_out
+  have hr_sum : ∑ v : Fin n, r v = 0 := by
+    simp only [r, Finset.sum_sub_distrib, hb_sum, sum_incidenceMul_eq_zero, sub_self]
+  have hl1 :
+      ∑ e : Fin N, |x_hat e - x_star e| ≤ X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) :=
+    symmBregman_to_l1_error x_hat x_star X_max δ_fin hx_hat hx_star hX hX0 hδ10 hJ
+  have hr_l1 : ∑ v : Fin n, |r v| ≤ 2 * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by
+    have hreq : ∀ v, r v = incidenceMul src dst (fun e => x_star e - x_hat e) v := by
+      intro v
+      simp only [r, incidenceMul_sub, hfeas_star]
+    have habs : ∀ v, |r v| = |incidenceMul src dst (fun e => x_hat e - x_star e) v| := by
+      intro v
+      rw [hreq v]
+      have hneg : incidenceMul src dst (fun e => x_star e - x_hat e) v =
+          -incidenceMul src dst (fun e => x_hat e - x_star e) v := by
+        have : (fun e => x_star e - x_hat e) = (fun e => (-1 : ℝ) * (x_hat e - x_star e)) := by
+          ext e; ring
+        rw [this, incidenceMul_smul]; ring
+      rw [hneg, abs_neg]
+    simp_rw [habs]
+    calc ∑ v : Fin n, |incidenceMul src dst (fun e => x_hat e - x_star e) v|
+        ≤ 2 * ∑ e : Fin N, |x_hat e - x_star e| := l1_incidenceMul_le src dst _
+      _ ≤ 2 * (X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin)) :=
+          mul_le_mul_of_nonneg_left hl1 (by norm_num)
+      _ = 2 * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by ring
+  have hcost_diff : ∑ e : Fin N, c e * (x_hat e - x_star e) ≤
+      C_max * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by
+    by_cases hN0 : N = 0
+    · subst hN0; simp
+    · have hC0 : 0 ≤ C_max :=
+        (abs_nonneg (c ⟨0, Nat.pos_of_ne_zero hN0⟩)).trans (hc_bound _)
+      calc ∑ e : Fin N, c e * (x_hat e - x_star e)
+          ≤ ∑ e : Fin N, |c e * (x_hat e - x_star e)| :=
+            Finset.sum_le_sum (fun e _ => le_abs_self _)
+        _ = ∑ e : Fin N, |c e| * |x_hat e - x_star e| :=
+            Finset.sum_congr rfl (fun e _ => abs_mul _ _)
+        _ ≤ ∑ e : Fin N, C_max * |x_hat e - x_star e| :=
+            Finset.sum_le_sum (fun e _ => mul_le_mul_of_nonneg_right (hc_bound e) (abs_nonneg _))
+        _ = C_max * ∑ e : Fin N, |x_hat e - x_star e| := (Finset.mul_sum _ _ _).symm
+        _ ≤ C_max * (X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin)) :=
+            mul_le_mul_of_nonneg_left hl1 hC0
+        _ = C_max * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by ring
+  refine ⟨?_, ?_, ?_⟩
+  · intro e
+    exact add_nonneg (le_of_lt (hx_hat e)) (starRouteDelta_nonneg v_star starOut starIn r e)
+  · ext w
+    simp only [x_out]
+    rw [incidenceMul_add,
+      incidenceMul_starRouteDelta src dst v_star starOut starIn r hr_sum hout hin w]
+    dsimp [r]
+    ring
+  · have hstar_cost := cost_starRouteDelta_le v_star starOut starIn c r M_big hM hcout hcin
+    have hsplit : ∑ e : Fin N, c e * x_out e =
+        ∑ e : Fin N, c e * x_star e +
+        ∑ e : Fin N, c e * (x_hat e - x_star e) +
+        ∑ e : Fin N, c e * starRouteDelta v_star starOut starIn r e := by
+      simp only [x_out, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl (fun e _ => by ring)
+    rw [hsplit]
+    have hMstar : ∑ e : Fin N, c e * starRouteDelta v_star starOut starIn r e ≤
+        (2 * M_big) * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by
+      calc ∑ e : Fin N, c e * starRouteDelta v_star starOut starIn r e
+          ≤ M_big * ∑ v : Fin n, |r v| := hstar_cost
+        _ ≤ M_big * (2 * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin)) :=
+            mul_le_mul_of_nonneg_left hr_l1 hM
+        _ = (2 * M_big) * X_max * Real.sqrt ((3 / 2) * (N : ℝ) * δ_fin) := by ring
+    linarith
+
+/-- Instantiation of Lemma 6.2 with `OuterScheduleParams` (`δ_fin = ε² / (16384 N⁵ U⁶)`):
+    when `X_max ≤ 4 N U`, `C_max ≤ M_big ≤ 4 N U²`, and `gap_cp ≤ ε/4`, the recovered flow
+    satisfies `⟨c, x_out⟩ ≤ OPT + ε`. -/
+lemma outer_recovery_error_le_three_quarters_eps (p : OuterScheduleParams)
+    {X_max C_max M_big : ℝ}
+    (hX0 : 0 ≤ X_max) (hX : X_max ≤ 4 * (p.N : ℝ) * p.U)
+    (hM : M_big ≤ 4 * (p.N : ℝ) * p.U ^ 2)
+    (hC : C_max ≤ M_big) :
+    (C_max + 2 * M_big) * X_max * Real.sqrt ((3 / 2) * (p.N : ℝ) * p.δ_fin) ≤ 3 * p.ε / 4 := by
+  have hN := p.N_pos
+  have hU := p.U_pos
+  have hε := p.hε_pos
+  have hprod : (C_max + 2 * M_big) * X_max ≤ 48 * (p.N : ℝ) ^ 2 * p.U ^ 3 := by
+    have hCM : C_max + 2 * M_big ≤ 12 * (p.N : ℝ) * p.U ^ 2 := by linarith
+    have hCM_nonneg : 0 ≤ (12 * (p.N : ℝ) * p.U ^ 2) := by positivity
+    calc (C_max + 2 * M_big) * X_max
+        ≤ (12 * (p.N : ℝ) * p.U ^ 2) * X_max := mul_le_mul_of_nonneg_right hCM hX0
+      _ ≤ (12 * (p.N : ℝ) * p.U ^ 2) * (4 * (p.N : ℝ) * p.U) :=
+          mul_le_mul_of_nonneg_left hX hCM_nonneg
+      _ = 48 * (p.N : ℝ) ^ 2 * p.U ^ 3 := by ring
+  have hsqrt_le : Real.sqrt ((3 / 2) * (p.N : ℝ) * p.δ_fin) ≤
+      (3 * p.ε / 4) / (48 * (p.N : ℝ) ^ 2 * p.U ^ 3) := by
+    rw [Real.sqrt_le_iff]
+    refine ⟨by positivity, ?_⟩
+    unfold OuterScheduleParams.δ_fin
+    have hNne : (p.N : ℝ) ≠ 0 := ne_of_gt hN
+    have hUne : p.U ≠ 0 := ne_of_gt hU
+    have hnum : (3 / 2) * (p.N : ℝ) * (p.ε ^ 2 / (16384 * (p.N : ℝ) ^ 5 * p.U ^ 6)) =
+        (3 / 32768) * (p.ε ^ 2 / ((p.N : ℝ) ^ 4 * p.U ^ 6)) := by
+      field_simp [hNne, hUne]; ring
+    have hrhs : ((3 * p.ε / 4) / (48 * (p.N : ℝ) ^ 2 * p.U ^ 3)) ^ 2 =
+        (1 / 4096) * (p.ε ^ 2 / ((p.N : ℝ) ^ 4 * p.U ^ 6)) := by
+      field_simp [hNne, hUne]; ring
+    rw [hnum, hrhs]
+    have hfac : (0 : ℝ) ≤ p.ε ^ 2 / ((p.N : ℝ) ^ 4 * p.U ^ 6) := by positivity
+    nlinarith
+  have h48pos : 0 < 48 * (p.N : ℝ) ^ 2 * p.U ^ 3 := by positivity
+  calc (C_max + 2 * M_big) * X_max * Real.sqrt ((3 / 2) * (p.N : ℝ) * p.δ_fin)
+      ≤ (48 * (p.N : ℝ) ^ 2 * p.U ^ 3) * Real.sqrt ((3 / 2) * (p.N : ℝ) * p.δ_fin) :=
+        mul_le_mul_of_nonneg_right hprod (Real.sqrt_nonneg _)
+    _ ≤ (48 * (p.N : ℝ) ^ 2 * p.U ^ 3) * ((3 * p.ε / 4) / (48 * (p.N : ℝ) ^ 2 * p.U ^ 3)) :=
+        mul_le_mul_of_nonneg_left hsqrt_le (le_of_lt h48pos)
+    _ = 3 * p.ε / 4 := mul_div_cancel₀ _ (ne_of_gt h48pos)
+
+/-! ## Section 3: Exact Integral Rounding via Fractional Cycle Elimination -/
+
+/-- Predicate asserting that a real value `r` is an integer. -/
+def isIntVal (r : ℝ) : Prop := ∃ k : ℤ, r = (k : ℝ)
+
+lemma isIntVal_of_int (k : ℤ) : isIntVal (k : ℝ) := ⟨k, rfl⟩
+
+lemma isIntVal_add {a b : ℝ} (ha : isIntVal a) (hb : isIntVal b) : isIntVal (a + b) := by
+  rcases ha with ⟨ka, rfl⟩
+  rcases hb with ⟨kb, rfl⟩
+  exact ⟨ka + kb, by push_cast; ring⟩
+
+lemma isIntVal_sub {a b : ℝ} (ha : isIntVal a) (hb : isIntVal b) : isIntVal (a - b) := by
+  rcases ha with ⟨ka, rfl⟩
+  rcases hb with ⟨kb, rfl⟩
+  exact ⟨ka - kb, by push_cast; ring⟩
+
+lemma isIntVal_neg {a : ℝ} (ha : isIntVal a) : isIntVal (-a) := by
+  rcases ha with ⟨ka, rfl⟩
+  exact ⟨-ka, by push_cast; ring⟩
+
+lemma isIntVal_finset_sum {α : Type*} (s : Finset α) (f : α → ℝ)
+    (hf : ∀ i ∈ s, isIntVal (f i)) : isIntVal (∑ i ∈ s, f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨0, by simp⟩
+  | @insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact isIntVal_add (hf a (Finset.mem_insert_self a s))
+      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
+
+/-- If `x` satisfies integer flow conservation and has no fractional self-loops, every
+    fractional edge incident to `v` has another distinct fractional edge incident to `v`. -/
+lemma exists_other_fractional_incident {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (x : Fin m → ℝ)
+    (hcons : ∀ v, incidenceMul src dst x v = (b v : ℝ))
+    (hno_loop : ∀ e, ¬ isIntVal (x e) → src e ≠ dst e)
+    {v : Fin n} {e₀ : Fin m} (he₀ : ¬ isIntVal (x e₀)) (hinc : src e₀ = v ∨ dst e₀ = v) :
+    ∃ e₁ : Fin m, e₁ ≠ e₀ ∧ ¬ isIntVal (x e₁) ∧ (src e₁ = v ∨ dst e₁ = v) := by
+  by_contra hnone
+  push Not at hnone
+  -- Every edge `e ≠ e₀` either is not incident to `v` (contributes 0) or is integral.
+  have hrest : isIntVal (∑ e ∈ Finset.univ.erase e₀,
+      ((if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)) * x e) := by
+    apply isIntVal_finset_sum
+    intro e he
+    have hne : e ≠ e₀ := (Finset.mem_erase.mp he).1
+    by_cases hinc_e : src e = v ∨ dst e = v
+    · have hint : isIntVal (x e) := by
+        by_contra hni
+        rcases hinc_e with hs | hd
+        · exact (hnone e hne hni).1 hs
+        · exact (hnone e hne hni).2 hd
+      rcases hint with ⟨k, hk⟩
+      rw [hk]
+      by_cases hs : src e = v <;> by_cases hd : dst e = v
+      · exact ⟨0, by simp [hs, hd]⟩
+      · exact ⟨k, by simp [hs, hd]⟩
+      · exact ⟨-k, by simp [hs, hd]⟩
+      · exact ⟨0, by simp [hs, hd]⟩
+    · push Not at hinc_e
+      exact ⟨0, by simp [hinc_e.1, hinc_e.2]⟩
+  have hsplit : incidenceMul src dst x v =
+      (∑ e ∈ Finset.univ.erase e₀,
+        ((if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)) * x e) +
+      ((if src e₀ = v then (1 : ℝ) else 0) - (if dst e₀ = v then (1 : ℝ) else 0)) * x e₀ := by
+    unfold incidenceMul
+    exact (Finset.sum_erase_add _ _ (Finset.mem_univ e₀)).symm
+  have hterm_int : isIntVal
+      (((if src e₀ = v then (1 : ℝ) else 0) - (if dst e₀ = v then (1 : ℝ) else 0)) * x e₀) := by
+    have hbv : isIntVal (incidenceMul src dst x v) := ⟨b v, hcons v⟩
+    have hdiff := isIntVal_sub hbv hrest
+    have heq : incidenceMul src dst x v -
+        ∑ e ∈ Finset.univ.erase e₀,
+          ((if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)) * x e =
+        ((if src e₀ = v then (1 : ℝ) else 0) - (if dst e₀ = v then (1 : ℝ) else 0)) * x e₀ := by
+      linarith
+    rwa [heq] at hdiff
+  have hsd : src e₀ ≠ dst e₀ := hno_loop e₀ he₀
+  rcases hinc with hs | hd
+  · have hdn : dst e₀ ≠ v := by intro h; exact hsd (hs.trans h.symm)
+    simp only [hs, ↓reduceIte, hdn, sub_zero, one_mul] at hterm_int
+    exact he₀ hterm_int
+  · have hsn : src e₀ ≠ v := by intro h; exact hsd (h.trans hd.symm)
+    simp only [hsn, ↓reduceIte, hd, zero_sub, neg_mul, one_mul] at hterm_int
+    have hneg := isIntVal_neg hterm_int
+    simp only [neg_neg] at hneg
+    exact he₀ hneg
+
+/-- **Existence of a `{-1, 0, 1}` circulation supported on fractional edges:**
+    whenever `x` satisfies integer flow conservation and has at least one fractional edge,
+    there exists a nonzero `χ : Fin m → ℝ` in `{-1, 0, 1}` supported on fractional edges
+    with `incidenceMul src dst χ = 0`. -/
+theorem exists_fractional_circulation {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (x : Fin m → ℝ)
+    (hcons : ∀ v, incidenceMul src dst x v = (b v : ℝ))
+    (hfrac : ∃ e : Fin m, ¬ isIntVal (x e)) :
+    ∃ χ : Fin m → ℝ,
+      (∀ e, χ e = -1 ∨ χ e = 0 ∨ χ e = 1) ∧
+      (∀ e, χ e ≠ 0 → ¬ isIntVal (x e)) ∧
+      (∃ e, χ e ≠ 0) ∧
+      (∀ v, incidenceMul src dst χ v = 0) := by
+  classical
+  -- Case 1: there is a fractional self-loop.
+  by_cases hloop : ∃ e : Fin m, ¬ isIntVal (x e) ∧ src e = dst e
+  · rcases hloop with ⟨e₀, he₀, hsd⟩
+    refine ⟨unitFlow e₀, ?_, ?_, ?_, ?_⟩
+    · intro e; unfold unitFlow; split_ifs <;> simp
+    · intro e hne
+      unfold unitFlow at hne
+      split_ifs at hne with heq
+      · rwa [heq]
+      · exact absurd rfl hne
+    · exact ⟨e₀, by simp [unitFlow]⟩
+    · intro v
+      rw [incidenceMul_unitFlow, hsd, sub_self]
+  -- Case 2: no fractional self-loops; build a greedy non-backtracking walk in fractional edges.
+  · push Not at hloop
+    rcases hfrac with ⟨e_init, he_init⟩
+    -- Next-edge selector given current vertex `v` and previous edge `e_prev`.
+    let otherEnd : Fin m → Fin n → Fin n := fun e v => if src e = v then dst e else src e
+    have hstep_ex : ∀ (st : Fin n × Fin m),
+        ¬ isIntVal (x st.2) ∧ (src st.2 = st.1 ∨ dst st.2 = st.1) →
+        ∃ st' : Fin n × Fin m,
+          st'.2 ≠ st.2 ∧ ¬ isIntVal (x st'.2) ∧
+          ((src st'.2 = st.1 ∧ dst st'.2 = st'.1) ∨ (src st'.2 = st'.1 ∧ dst st'.2 = st.1)) ∧
+          st'.1 ≠ st.1 := by
+      rintro ⟨v, e_prev⟩ ⟨hni, hinc⟩
+      rcases exists_other_fractional_incident src dst b x hcons hloop hni hinc with
+        ⟨e_next, hne, hni', hinc'⟩
+      refine ⟨(otherEnd e_next v, e_next), hne, hni', ?_, ?_⟩
+      · rcases hinc' with hs | hd
+        · left; simp [otherEnd, hs]
+        · right
+          have hsn : src e_next ≠ v := by intro h; exact hloop e_next hni' (h.trans hd.symm)
+          simp [otherEnd, hsn, hd]
+      · have hsd := hloop e_next hni'
+        rcases hinc' with hs | hd
+        · simp only [otherEnd, hs, ↓reduceIte]
+          intro h; exact hsd (hs.trans h.symm)
+        · have hsn : src e_next ≠ v := by intro h; exact hsd (h.trans hd.symm)
+          simp only [otherEnd, hsn, ↓reduceIte]
+          exact hsn
+    -- Define walk recursively on subtype of valid states `(v, e_prev)` where `e_prev` is fractional
+    -- and incident to `v`.
+    let ValidState :=
+      { st : Fin n × Fin m // ¬ isIntVal (x st.2) ∧ (src st.2 = st.1 ∨ dst st.2 = st.1) }
+    let initState : ValidState := ⟨(dst e_init, e_init), he_init, Or.inr rfl⟩
+    let nextState : ValidState → ValidState := fun s =>
+      let hex := hstep_ex s.1 s.2
+      let st' := Classical.choose hex
+      let hspec := Classical.choose_spec hex
+      ⟨st', hspec.2.1, by
+        rcases hspec.2.2.1 with ⟨_, hd⟩ | ⟨hs, _⟩
+        · exact Or.inr hd
+        · exact Or.inl hs⟩
+    let walk : ℕ → ValidState := fun k => Nat.iterate nextState k initState
+    let vert : ℕ → Fin n := fun k => (walk k).1.1
+    let edge : ℕ → Fin m := fun k => (walk (k + 1)).1.2
+    have hedge_prop : ∀ k : ℕ,
+        edge (k + 1) ≠ edge k ∧
+        ¬ isIntVal (x (edge k)) ∧
+        ((src (edge k) = vert k ∧ dst (edge k) = vert (k + 1)) ∨
+         (src (edge k) = vert (k + 1) ∧ dst (edge k) = vert k)) ∧
+        vert (k + 1) ≠ vert k := by
+      intro k
+      have hk1 : walk (k + 1) = nextState (walk k) :=
+        Function.iterate_succ_apply' nextState k initState
+      have hk2 : walk (k + 2) = nextState (walk (k + 1)) :=
+        Function.iterate_succ_apply' nextState (k + 1) initState
+      have hspec1 := Classical.choose_spec (hstep_ex (walk k).1 (walk k).2)
+      have hspec2 := Classical.choose_spec (hstep_ex (walk (k + 1)).1 (walk (k + 1)).2)
+      have hv1 : vert (k + 1) = (Classical.choose (hstep_ex (walk k).1 (walk k).2)).1 := by
+        simp [vert, hk1, nextState]
+      have he0 : edge k = (Classical.choose (hstep_ex (walk k).1 (walk k).2)).2 := by
+        simp [edge, hk1, nextState]
+      have he1 : edge (k + 1) =
+          (Classical.choose (hstep_ex (walk (k + 1)).1 (walk (k + 1)).2)).2 := by
+        simp [edge, hk2, nextState]
+      have he0_eq : (walk (k + 1)).1.2 = edge k := rfl
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · rw [he1, ← he0_eq]; exact hspec2.1
+      · rw [he0]; exact hspec1.2.1
+      · rw [he0, hv1]; exact hspec1.2.2.1
+      · rw [hv1]; exact hspec1.2.2.2
+    -- By Pigeonhole Principle on `Fin (n + 1) → Fin n`, some two indices have the same vertex.
+    have hrepeat : ∃ d : ℕ, 0 < d ∧ ∃ i : ℕ, vert i = vert (i + d) := by
+      have hcard : Fintype.card (Fin n) < Fintype.card (Fin (n + 1)) := by simp
+      rcases Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (n + 1) => vert k.1) hcard with
+        ⟨a, b, hab, hveq⟩
+      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with hlt | hgt
+      · refine ⟨b.1 - a.1, by omega, a.1, ?_⟩
+        have : a.1 + (b.1 - a.1) = b.1 := by omega
+        rw [this]; exact hveq
+      · refine ⟨a.1 - b.1, by omega, b.1, ?_⟩
+        have : b.1 + (a.1 - b.1) = a.1 := by omega
+        rw [this]; exact hveq.symm
+    -- Pick the minimal positive cycle length `d`.
+    let d := Nat.find hrepeat
+    have hd_spec := Nat.find_spec hrepeat
+    have hd_pos : 0 < d := hd_spec.1
+    rcases hd_spec.2 with ⟨i, hi_eq⟩
+    change vert i = vert (i + d) at hi_eq
+    have hd_min : ∀ d' < d, 0 < d' → ∀ a : ℕ, vert a ≠ vert (a + d') := by
+      intro d' hd' hpos' a heq
+      exact Nat.find_min hrepeat hd' ⟨hpos', a, heq⟩
+    -- All `d` edges `edge (i + t)` for `t : Fin d` are pairwise distinct!
+    have hedge_lt_false : ∀ (t₁ t₂ : Fin d),
+        edge (i + t₁.1) = edge (i + t₂.1) → t₁.1 < t₂.1 → False := by
+      intro t₁ t₂ heq hlt
+      have h1 := (hedge_prop (i + t₁.1)).2.2.1
+      have h2 := (hedge_prop (i + t₂.1)).2.2.1
+      rw [heq] at h1
+      have hdiff1 : t₂.1 - t₁.1 < d := by omega
+      have hdiff1_pos : 0 < t₂.1 - t₁.1 := by omega
+      have hne_same : vert (i + t₁.1) ≠ vert (i + t₂.1) := by
+        have : i + t₂.1 = (i + t₁.1) + (t₂.1 - t₁.1) := by omega
+        rw [this]; exact hd_min (t₂.1 - t₁.1) hdiff1 hdiff1_pos (i + t₁.1)
+      have hne_cross : t₁.1 + 1 < t₂.1 → vert (i + t₁.1 + 1) ≠ vert (i + t₂.1) := by
+        intro hgap
+        have : i + t₂.1 = (i + t₁.1 + 1) + (t₂.1 - (t₁.1 + 1)) := by omega
+        rw [this]
+        exact hd_min (t₂.1 - (t₁.1 + 1)) (by omega) (by omega) (i + t₁.1 + 1)
+      rcases h1 with ⟨hs1, hd1⟩ | ⟨hs1, hd1⟩ <;> rcases h2 with ⟨hs2, hd2⟩ | ⟨hs2, hd2⟩
+      · exact hne_same (hs1.symm.trans hs2)
+      · rcases Nat.eq_or_lt_of_le (Nat.succ_le_of_lt hlt) with heq1 | hgap
+        · have he_adj : edge (i + t₁.1 + 1) ≠ edge (i + t₁.1) := (hedge_prop (i + t₁.1)).1
+          have hidx : i + t₂.1 = i + t₁.1 + 1 := by omega
+          rw [hidx] at heq
+          exact he_adj heq.symm
+        · exact hne_cross hgap (hd1.symm.trans hd2)
+      · rcases Nat.eq_or_lt_of_le (Nat.succ_le_of_lt hlt) with heq1 | hgap
+        · have he_adj : edge (i + t₁.1 + 1) ≠ edge (i + t₁.1) := (hedge_prop (i + t₁.1)).1
+          have hidx : i + t₂.1 = i + t₁.1 + 1 := by omega
+          rw [hidx] at heq
+          exact he_adj heq.symm
+        · exact hne_cross hgap (hs1.symm.trans hs2)
+      · exact hne_same (hd1.symm.trans hd2)
+    have hedge_inj : Function.Injective (fun t : Fin d => edge (i + t.1)) := by
+      intro t₁ t₂ heq
+      dsimp only at heq
+      by_contra hne
+      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
+      · exact hedge_lt_false t₁ t₂ heq hlt
+      · exact hedge_lt_false t₂ t₁ heq.symm hgt
+    -- Define the signed cycle indicator `χ` as the sum of oriented unit flows along `t : Fin d`.
+    let dir : Fin d → ℝ := fun t => if src (edge (i + t.1)) = vert (i + t.1) then 1 else -1
+    let χ : Fin m → ℝ := fun e => ∑ t : Fin d, dir t * unitFlow (edge (i + t.1)) e
+    refine ⟨χ, ?_, ?_, ?_, ?_⟩
+    · intro e
+      by_cases hex : ∃ t : Fin d, edge (i + t.1) = e
+      · rcases hex with ⟨t₀, ht₀⟩
+        have hval : χ e = dir t₀ := by
+          dsimp [χ]
+          rw [Finset.sum_eq_single t₀]
+          · simp [unitFlow, ht₀]
+          · intro t _ hne
+            have hne_e : edge (i + t.1) ≠ e := by
+              intro h; exact hne (hedge_inj (h.trans ht₀.symm))
+            simp [unitFlow, hne_e.symm]
+          · intro h; exact absurd (Finset.mem_univ t₀) h
+        rw [hval]
+        dsimp [dir]
+        split_ifs <;> simp
+      · push Not at hex
+        have hval : χ e = 0 := by
+          dsimp [χ]
+          refine Finset.sum_eq_zero (fun t _ => ?_)
+          simp [unitFlow, (hex t).symm]
+        simp [hval]
+    · intro e hne
+      by_contra hint
+      have hzero : χ e = 0 := by
+        dsimp [χ]
+        refine Finset.sum_eq_zero (fun t _ => ?_)
+        have hne_e : e ≠ edge (i + t.1) := by
+          intro h
+          rw [h] at hint
+          exact (hedge_prop (i + t.1)).2.1 hint
+        simp [unitFlow, hne_e]
+      exact hne hzero
+    · refine ⟨edge (i + 0), ?_⟩
+      let t₀ : Fin d := ⟨0, hd_pos⟩
+      have hval : χ (edge (i + 0)) = dir t₀ := by
+        dsimp [χ]
+        rw [Finset.sum_eq_single t₀]
+        · simp [unitFlow, t₀]
+        · intro t _ hne
+          have hne_e : edge i ≠ edge (i + t.1) := by
+            intro h
+            have h0 : edge (i + t₀.1) = edge (i + t.1) := by simpa [t₀] using h
+            exact hne (hedge_inj h0.symm)
+          simp [unitFlow, hne_e]
+        · intro h; exact absurd (Finset.mem_univ t₀) h
+      rw [hval]
+      dsimp [dir]
+      split_ifs <;> norm_num
+    · intro v
+      dsimp [χ]
+      rw [incidenceMul_finset_sum]
+      have hterm : ∀ t : Fin d,
+          incidenceMul src dst (fun e => dir t * unitFlow (edge (i + t.1)) e) v =
+          (if vert (i + t.1) = v then (1 : ℝ) else 0) -
+          (if vert (i + t.1 + 1) = v then (1 : ℝ) else 0) := by
+        intro t
+        rw [incidenceMul_smul, incidenceMul_unitFlow]
+        have hcon := (hedge_prop (i + t.1)).2.2.1
+        have hne := (hedge_prop (i + t.1)).2.2.2
+        dsimp [dir]
+        rcases hcon with ⟨hs, hd⟩ | ⟨hs, hd⟩
+        · rw [if_pos hs, hs, hd]; ring
+        · have hsn : src (edge (i + t.1)) ≠ vert (i + t.1) := by rw [hs]; exact hne
+          rw [if_neg hsn, hs, hd]; ring
+      simp_rw [hterm]
+      have hrange :
+          ∑ t : Fin d, ((if vert (i + t.1) = v then (1 : ℝ) else 0) -
+                        (if vert (i + t.1 + 1) = v then (1 : ℝ) else 0)) =
+          ∑ t ∈ Finset.range d, ((if vert (i + t) = v then (1 : ℝ) else 0) -
+                                 (if vert (i + t + 1) = v then (1 : ℝ) else 0)) :=
+        Fin.sum_univ_eq_sum_range
+          (fun t => (if vert (i + t) = v then (1 : ℝ) else 0) -
+                    (if vert (i + t + 1) = v then (1 : ℝ) else 0)) d
+      rw [hrange]
+      have htele :
+          ∑ t ∈ Finset.range d, ((if vert (i + t) = v then (1 : ℝ) else 0) -
+                                 (if vert (i + (t + 1)) = v then (1 : ℝ) else 0)) =
+          (if vert (i + 0) = v then (1 : ℝ) else 0) -
+          (if vert (i + d) = v then (1 : ℝ) else 0) := by
+        have hsub := Finset.sum_range_sub' (fun t => if vert (i + t) = v then (1 : ℝ) else 0) d
+        exact hsub
+      have hidx : ∀ t ∈ Finset.range d,
+          (if vert (i + t) = v then (1 : ℝ) else 0) -
+            (if vert (i + t + 1) = v then (1 : ℝ) else 0) =
+          (if vert (i + t) = v then (1 : ℝ) else 0) -
+            (if vert (i + (t + 1)) = v then (1 : ℝ) else 0) := by
+        intro t _
+        rw [Nat.add_assoc]
+      rw [Finset.sum_congr rfl hidx, htele]
+      simp [hi_eq]
+
+/-- Number of strictly fractional edges of `x`. -/
+noncomputable def fracCount {m : ℕ} (x : Fin m → ℝ) : ℕ := by
+  classical
+  exact (Finset.univ.filter (fun e : Fin m => ¬ isIntVal (x e))).card
+
+/-- Helper: one cycle-canceling push step decreases `fracCount` strictly while preserving
+    flow conservation, nonnegativity, optional upper bounds `u`, and non-increasing cost. -/
+lemma fractional_cycle_push_step {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (c : Fin m → ℤ) (x : Fin m → ℝ)
+    (hasUpper : Bool) (u : Fin m → ℕ)
+    (hcons : ∀ v, incidenceMul src dst x v = (b v : ℝ))
+    (hnn : ∀ e, 0 ≤ x e)
+    (hup : hasUpper = true → ∀ e, x e ≤ (u e : ℝ))
+    (hfrac : ∃ e : Fin m, ¬ isIntVal (x e)) :
+    ∃ x' : Fin m → ℝ,
+      (∀ v, incidenceMul src dst x' v = (b v : ℝ)) ∧
+      (∀ e, 0 ≤ x' e) ∧
+      (hasUpper = true → ∀ e, x' e ≤ (u e : ℝ)) ∧
+      (∑ e : Fin m, (c e : ℝ) * x' e ≤ ∑ e : Fin m, (c e : ℝ) * x e) ∧
+      fracCount x' < fracCount x := by
+  classical
+  rcases exists_fractional_circulation src dst b x hcons hfrac with
+    ⟨χ₀, hχ₀_val, hχ₀_supp, hχ₀_nz, hχ₀_cons⟩
+  -- Orient `χ` so that `∑ c_e χ_e ≤ 0`.
+  let χ : Fin m → ℝ :=
+    if ∑ e : Fin m, (c e : ℝ) * χ₀ e ≤ 0 then χ₀ else fun e => -χ₀ e
+  have hχ_val : ∀ e, χ e = -1 ∨ χ e = 0 ∨ χ e = 1 := by
+    intro e; dsimp [χ]; split_ifs
+    · exact hχ₀_val e
+    · rcases hχ₀_val e with h | h | h <;> simp [h]
+  have hχ_supp : ∀ e, χ e ≠ 0 → ¬ isIntVal (x e) := by
+    intro e hne; dsimp [χ] at hne; split_ifs at hne
+    · exact hχ₀_supp e hne
+    · exact hχ₀_supp e (by intro h; apply hne; simp [h])
+  have hχ_nz : ∃ e, χ e ≠ 0 := by
+    rcases hχ₀_nz with ⟨e, he⟩
+    refine ⟨e, ?_⟩
+    dsimp [χ]; split_ifs
+    · exact he
+    · exact neg_ne_zero.mpr he
+  have hχ_cons : ∀ v, incidenceMul src dst χ v = 0 := by
+    intro v; dsimp [χ]; split_ifs
+    · exact hχ₀_cons v
+    · have : (fun e => -χ₀ e) = (fun e => (-1 : ℝ) * χ₀ e) := by ext e; ring
+      rw [this, incidenceMul_smul, hχ₀_cons v, mul_zero]
+  have hχ_cost : ∑ e : Fin m, (c e : ℝ) * χ e ≤ 0 := by
+    dsimp [χ]; split_ifs with hle
+    · exact hle
+    · push Not at hle
+      have : ∑ e : Fin m, (c e : ℝ) * (-χ₀ e) = -(∑ e : Fin m, (c e : ℝ) * χ₀ e) := by
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl (fun e _ => by ring)
+      linarith
+  -- Step length `θ` to the nearest integer boundary along `χ`.
+  let supp : Finset (Fin m) := Finset.univ.filter (fun e => χ e ≠ 0)
+  have hsupp_ne : supp.Nonempty := by
+    rcases hχ_nz with ⟨e, he⟩
+    exact ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, he⟩⟩
+  let dist : Fin m → ℝ := fun e =>
+    if χ e = 1 then (⌈x e⌉ : ℝ) - x e else x e - (⌊x e⌋ : ℝ)
+  have hdist_pos : ∀ e ∈ supp, 0 < dist e := by
+    intro e he
+    have hne : χ e ≠ 0 := (Finset.mem_filter.mp he).2
+    have hni : ¬ isIntVal (x e) := hχ_supp e hne
+    dsimp [dist]
+    split_ifs
+    · have hle : x e ≤ (⌈x e⌉ : ℝ) := Int.le_ceil (x e)
+      have hne' : x e ≠ (⌈x e⌉ : ℝ) := fun h => hni ⟨⌈x e⌉, h⟩
+      exact sub_pos.mpr (lt_of_le_of_ne hle hne')
+    · have hle : (⌊x e⌋ : ℝ) ≤ x e := Int.floor_le (x e)
+      have hne' : (⌊x e⌋ : ℝ) ≠ x e := fun h => hni ⟨⌊x e⌋, h.symm⟩
+      exact sub_pos.mpr (lt_of_le_of_ne hle hne')
+  let θ : ℝ := supp.inf' hsupp_ne dist
+  have hθ_pos : 0 < θ := by
+    rcases Finset.exists_mem_eq_inf' hsupp_ne dist with ⟨e₀, he₀, hmin⟩
+    dsimp [θ]
+    rw [hmin]
+    exact hdist_pos e₀ he₀
+  rcases Finset.exists_mem_eq_inf' hsupp_ne dist with ⟨e_hit, he_hit, hθ_hit⟩
+  have hθ_le : ∀ e ∈ supp, θ ≤ dist e := fun e he => Finset.inf'_le dist he
+  let x' : Fin m → ℝ := fun e => x e + θ * χ e
+  refine ⟨x', ?_, ?_, ?_, ?_, ?_⟩
+  · intro v
+    simp only [x', incidenceMul_add, incidenceMul_smul, hcons v, hχ_cons v, mul_zero, add_zero]
+  · intro e
+    rcases hχ_val e with hneg | hzero | hpos
+    · have hmem : e ∈ supp := Finset.mem_filter.mpr ⟨Finset.mem_univ e, by linarith⟩
+      have hle := hθ_le e hmem
+      have hdist_eq : dist e = x e - (⌊x e⌋ : ℝ) := by
+        dsimp [dist]; rw [if_neg (by linarith)]
+      have hfl : (0 : ℝ) ≤ (⌊x e⌋ : ℝ) := by
+        exact_mod_cast Int.floor_nonneg.mpr (hnn e)
+      dsimp [x']
+      rw [hneg]
+      linarith
+    · dsimp [x']; rw [hzero]; linarith [hnn e]
+    · dsimp [x']; rw [hpos]; linarith [hnn e]
+  · intro hU e
+    rcases hχ_val e with hneg | hzero | hpos
+    · dsimp [x']; rw [hneg]; linarith [hup hU e]
+    · dsimp [x']; rw [hzero]; linarith [hup hU e]
+    · have hmem : e ∈ supp := Finset.mem_filter.mpr ⟨Finset.mem_univ e, by linarith⟩
+      have hle := hθ_le e hmem
+      have hdist_eq : dist e = (⌈x e⌉ : ℝ) - x e := by
+        dsimp [dist]; rw [if_pos hpos]
+      have hceil : (⌈x e⌉ : ℝ) ≤ (u e : ℝ) := by
+        have h1 : ⌈x e⌉ ≤ (u e : ℤ) := Int.ceil_le.mpr (by exact_mod_cast hup hU e)
+        exact_mod_cast h1
+      dsimp [x']
+      rw [hpos]
+      linarith
+  · have hdiff : ∑ e : Fin m, (c e : ℝ) * x' e =
+        ∑ e : Fin m, (c e : ℝ) * x e + θ * ∑ e : Fin m, (c e : ℝ) * χ e := by
+      simp only [x', mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+      congr 1
+      refine Finset.sum_congr rfl (fun e _ => by ring)
+    rw [hdiff]
+    nlinarith
+  · -- Show `fracSet x' ⊂ fracSet x` because `e_hit` becomes an integer!
+    unfold fracCount
+    refine Finset.card_lt_card ?_
+    rw [Finset.ssubset_iff_of_subset]
+    · refine ⟨e_hit, ?_, ?_⟩
+      · exact Finset.mem_filter.mpr
+          ⟨Finset.mem_univ e_hit, hχ_supp e_hit (Finset.mem_filter.mp he_hit).2⟩
+      · intro hmem
+        have hni' : ¬ isIntVal (x' e_hit) := (Finset.mem_filter.mp hmem).2
+        have hne : χ e_hit ≠ 0 := (Finset.mem_filter.mp he_hit).2
+        rcases hχ_val e_hit with hneg | hzero | hpos
+        · have hdist_eq : dist e_hit = x e_hit - (⌊x e_hit⌋ : ℝ) := by
+            dsimp [dist]; rw [if_neg (by linarith)]
+          have hx' : x' e_hit = (⌊x e_hit⌋ : ℝ) := by
+            dsimp [x', θ]; rw [hneg, hθ_hit, hdist_eq]; ring
+          exact hni' ⟨⌊x e_hit⌋, hx'⟩
+        · exact hne hzero
+        · have hdist_eq : dist e_hit = (⌈x e_hit⌉ : ℝ) - x e_hit := by
+            dsimp [dist]; rw [if_pos hpos]
+          have hx' : x' e_hit = (⌈x e_hit⌉ : ℝ) := by
+            dsimp [x', θ]; rw [hpos, hθ_hit, hdist_eq]; ring
+          exact hni' ⟨⌈x e_hit⌉, hx'⟩
+    · intro e he
+      have hni' : ¬ isIntVal (x' e) := (Finset.mem_filter.mp he).2
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ e, ?_⟩
+      intro hint
+      have hzero : χ e = 0 := by
+        by_contra hne
+        exact hχ_supp e hne hint
+      have heq : x' e = x e := by dsimp [x']; rw [hzero]; ring
+      rw [heq] at hni'
+      exact hni' hint
+
+/-- General integral rounding by strong induction on `fracCount x`. -/
+lemma round_flow_general {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (c : Fin m → ℤ) (hasUpper : Bool) (u : Fin m → ℕ) :
+    ∀ k : ℕ, ∀ x : Fin m → ℝ,
+      fracCount x = k →
+      (∀ v, incidenceMul src dst x v = (b v : ℝ)) →
+      (∀ e, 0 ≤ x e) →
+      (hasUpper = true → ∀ e, x e ≤ (u e : ℝ)) →
+      ∃ f : Fin m → ℤ,
+        (∀ v, incidenceMul src dst (fun e => (f e : ℝ)) v = (b v : ℝ)) ∧
+        (∀ e, 0 ≤ f e) ∧
+        (hasUpper = true → ∀ e, f e ≤ (u e : ℤ)) ∧
+        (∑ e : Fin m, (c e : ℝ) * (f e : ℝ) ≤ ∑ e : Fin m, (c e : ℝ) * x e) := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro x hcount hcons hnn hup
+    by_cases hfrac : ∃ e : Fin m, ¬ isIntVal (x e)
+    · rcases fractional_cycle_push_step src dst b c x hasUpper u hcons hnn hup hfrac with
+        ⟨x', hcons', hnn', hup', hcost', hlt⟩
+      rw [hcount] at hlt
+      rcases ih (fracCount x') hlt x' rfl hcons' hnn' hup' with
+        ⟨f, hf_cons, hf_nn, hf_up, hf_cost⟩
+      exact ⟨f, hf_cons, hf_nn, hf_up, hf_cost.trans hcost'⟩
+    · push Not at hfrac
+      classical
+      let f : Fin m → ℤ := fun e => Classical.choose (hfrac e)
+      have hf_eq : ∀ e, (f e : ℝ) = x e := fun e => (Classical.choose_spec (hfrac e)).symm
+      refine ⟨f, ?_, ?_, ?_, ?_⟩
+      · intro v
+        have : (fun e => (f e : ℝ)) = x := funext hf_eq
+        rw [this]; exact hcons v
+      · intro e
+        exact_mod_cast (hf_eq e).symm ▸ hnn e
+      · intro hU e
+        have hle : (f e : ℝ) ≤ (u e : ℝ) := by rw [hf_eq e]; exact hup hU e
+        exact_mod_cast hle
+      · have : (fun e => (f e : ℝ)) = x := funext hf_eq
+        simp_rw [hf_eq]
+        exact le_rfl
+
+/-- **Exact Capacitated Integral Flow Rounding:**
+    Any fractional feasible capacitated flow `0 ≤ x ≤ u`, `A x = b` with integer `b, u, c`
+    rounds to an integral feasible flow `0 ≤ f ≤ u`, `A f = b` with `⟨c, f⟩ ≤ ⟨c, x⟩`. -/
+theorem round_capacitated_flow {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (u : Fin m → ℕ) (c : Fin m → ℤ) (x : Fin m → ℝ)
+    (hcons : ∀ v, incidenceMul src dst x v = (b v : ℝ))
+    (hnn : ∀ e, 0 ≤ x e)
+    (hup : ∀ e, x e ≤ (u e : ℝ)) :
+    ∃ f : Fin m → ℤ,
+      (∀ v, incidenceMul src dst (fun e => (f e : ℝ)) v = (b v : ℝ)) ∧
+      (∀ e, 0 ≤ f e ∧ f e ≤ (u e : ℤ)) ∧
+      (∑ e : Fin m, (c e : ℝ) * (f e : ℝ) ≤ ∑ e : Fin m, (c e : ℝ) * x e) := by
+  rcases round_flow_general src dst b c true u (fracCount x) x rfl hcons hnn (fun _ => hup) with
+    ⟨f, hf_cons, hf_nn, hf_up, hf_cost⟩
+  exact ⟨f, hf_cons, fun e => ⟨hf_nn e, hf_up rfl e⟩, hf_cost⟩
+
+/-- **Exact Uncapacitated Integral Flow Rounding:**
+    Any fractional feasible uncapacitated flow `0 ≤ x`, `A x = b` with integer `b, c`
+    rounds to an integral feasible flow `0 ≤ f`, `A f = b` with `⟨c, f⟩ ≤ ⟨c, x⟩`. -/
+theorem round_uncapacitated_flow {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (c : Fin m → ℤ) (x : Fin m → ℝ)
+    (hcons : ∀ v, incidenceMul src dst x v = (b v : ℝ))
+    (hnn : ∀ e, 0 ≤ x e) :
+    ∃ f : Fin m → ℤ,
+      (∀ v, incidenceMul src dst (fun e => (f e : ℝ)) v = (b v : ℝ)) ∧
+      (∀ e, 0 ≤ f e) ∧
+      (∑ e : Fin m, (c e : ℝ) * (f e : ℝ) ≤ ∑ e : Fin m, (c e : ℝ) * x e) := by
+  rcases round_flow_general src dst b c false (fun _ => 0) (fracCount x) x rfl hcons hnn
+    (fun h => by cases h) with ⟨f, hf_cons, hf_nn, _, hf_cost⟩
+  exact ⟨f, hf_cons, hf_nn, hf_cost⟩
+
+/-- **Exact Optimal Integral Flow Corollary:**
+    If an integer-cost fractional feasible flow has cost `< OPT_int + 1` (in particular,
+    `≤ OPT_int + 1 / (4N)` with `N ≥ 1`), rounding yields an integral feasible flow with
+    exact integer cost `≤ OPT_int`. -/
+theorem exact_optimal_integral_flow_of_subopt {n m : ℕ} (src dst : Fin m → Fin n)
+    (b : Fin n → ℤ) (u : Fin m → ℕ) (c : Fin m → ℤ) (x : Fin m → ℝ) (OPT_int : ℤ)
+    (hcons : ∀ v, incidenceMul src dst x v = (b v : ℝ))
+    (hnn : ∀ e, 0 ≤ x e)
+    (hup : ∀ e, x e ≤ (u e : ℝ))
+    (hsubopt : ∑ e : Fin m, (c e : ℝ) * x e < (OPT_int : ℝ) + 1) :
+    ∃ f : Fin m → ℤ,
+      (∀ v, incidenceMul src dst (fun e => (f e : ℝ)) v = (b v : ℝ)) ∧
+      (∀ e, 0 ≤ f e ∧ f e ≤ (u e : ℤ)) ∧
+      (∑ e : Fin m, c e * f e ≤ OPT_int) := by
+  rcases round_capacitated_flow src dst b u c x hcons hnn hup with
+    ⟨f, hf_cons, hf_bnd, hf_cost⟩
+  refine ⟨f, hf_cons, hf_bnd, ?_⟩
+  have hcast : ((∑ e : Fin m, c e * f e : ℤ) : ℝ) < ((OPT_int + 1 : ℤ) : ℝ) := by
+    push_cast
+    exact lt_of_le_of_lt hf_cost hsubopt
+  have hlt : ∑ e : Fin m, c e * f e < OPT_int + 1 := by exact_mod_cast hcast
+  omega
+
+end Formalgo.Algorithms.MaxFlow.LLMUnchecked.NearLinearSPDHG

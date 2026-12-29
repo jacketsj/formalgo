@@ -1,0 +1,19 @@
+import Engine.Prove
+import Engine.RuleCompiler
+open Engine
+
+def impl : Sweep := fun i s => (i - 1, s.set i (s i / 8))
+
+def P (i : ℕ) (s : Cells) (j y : ℕ) : Prop :=
+  i < s.size → if 0 < j ∧ j ≤ i then 8*y ≤ s j ∧ s j ≤ 8*y+7 else y = s j
+
+theorem correct : impl.Ensures P := by
+  intro i s j
+  unfold P
+  intro hi
+  maintain (fun k t => k ≤ i ∧ t.size = s.size ∧
+    (if 0 < j ∧ j ≤ k then t j = s j else if 0 < j ∧ j ≤ i then 8*(t j) ≤ s j ∧ s j ≤ 8*(t j)+7 else t j = s j))
+    decreasing_by (fun k _ => k)
+  all_goals establish [impl]
+
+derive_machine fast from correct.refines

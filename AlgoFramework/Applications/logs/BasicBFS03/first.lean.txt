@@ -1,0 +1,106 @@
+import Engine.Basic
+open Engine
+
+abbrev I := List (List Nat) × Nat
+abbrev S := List (Option Nat)
+abbrev A := Nat × Nat
+
+def routing (i : I) : Routing Nat Nat Nat :=
+  { seeds := [(i.2, 0)]
+    rules := fun k => (i.1[k]?).getD []
+    fire := fun v e => (e, v + 1) }
+
+def valid (i : I) : Prop :=
+  i.2 < i.1.length ∧
+  ∀ k : Nat, ∀ y ∈ (routing i).rules k, y < i.1.length
+
+def sample : Subtype valid :=
+  ⟨([[]], 0), by
+    constructor
+    · decide
+    · intro k y hy
+      cases k <;> simp [routing] at hy⟩
+
+def result (i : I) (s : S) : Prop :=
+  s.length = i.1.length ∧
+  Optimum (routing i).Derives (· ≤ ·) (PartialMap.cells s)
+
+def start (i : I) : Charged (S × List A) :=
+  ⟨(List.replicate i.1.length none, (routing i).seeds), i.1.length + 1⟩
+
+def step (i : I) (s : S) (a : A) (q : List A) : Charged (S × List A) :=
+  if PartialMap.cells s a.1 = none then
+    ⟨(s.set a.1 (some a.2), q ++ ((routing i).rules a.1).map ((routing i).fire a.2)),
+      ((routing i).rules a.1).length⟩
+  else Charged.free (s, q)
+
+def finish (s : S) : S := s
+
+def inv (i : I) (s : S) (q : List A) : Prop :=
+  s.length = i.1.length ∧
+  (routing i).Pending id (PartialMap.cells s) q ∧
+  Band Prod.snd 1 q ∧
+  ∀ a ∈ q, a.1 < i.1.length
+
+def credit (i : I) (s : S) (q : List A) : Nat :=
+  2 * unspent i.1 List.length s + q.length
+
+def work (i : I) : Nat := i.1.length + i.1.flatten.length
+def timeBound (i : I) : Nat := 2 * work i + 2
+
+theorem ok : (consume start step finish).RunsOn (.subtype valid sample)
+    (fun i => result i.val) timeBound := by
+  refine consume.assuming inv credit ?_ ?_ ?_
+  · intro i hi
+    change inv i (List.replicate i.1.length none) (routing i).seeds ∧
+      i.1.length + 1 + credit i (List.replicate i.1.length none) (routing i).seeds ≤ timeBound i
+    constructor
+    · refine ⟨by simp, Routing.Pending.blank (routing i) id i.1.length, ?_, ?_⟩
+      · exact Band.single Prod.snd 1 (i.2, 0)
+      · simpa [routing] using hi.1
+    · unfold credit timeBound work
+      rw [unspent_rows_blank]
+      simp [routing]
+      omega
+  · intro i hi s a rest h
+    rcases h with ⟨hlen, hp, hb, hr⟩
+    have inside : a.1 < s.length := by
+      rw [hlen]
+      exact hr a (by simp)
+    by_cases fresh : PartialMap.cells s a.1 = none
+    · simp only [step, if_pos fresh]
+      constructor
+      · refine ⟨by simpa only [List.length_set] using hlen, ?_, ?_, ?_⟩
+        · apply hp.write inside fresh
+          · intro y hy
+            exact (Band.bounds hb (List.mem_cons_of_mem a hy)).1
+          · intro e he
+            simp [routing]
+        · apply Band.advanceMap hb
+          intro e he
+          rfl
+        · intro y hy
+          rcases List.mem_append.mp hy with hy | hy
+          · exact hr y (List.mem_cons_of_mem a hy)
+          · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
+            exact hi.2 a.1 e he
+      · unfold credit
+        have u := unspent_row i.1 s a.1 a.2 inside fresh
+        change unspent i.1 List.length s =
+          ((routing i).rules a.1).length +
+            unspent i.1 List.length (s.set a.1 (some a.2)) at u
+        simp only [List.length_append, List.length_map, List.length_cons]
+        omega
+    · simp only [step, if_neg fresh, Charged.free]
+      constructor
+      · exact ⟨hlen, hp.discard fresh, Band.tail hb,
+          fun y hy => hr y (List.mem_cons_of_mem a hy)⟩
+      · simp only [credit, List.length_cons]
+        omega
+  · intro i hi s h
+    refine ⟨h.1, h.2.1.optimum ?_⟩
+    intro a b e hab
+    simp [routing]
+    omega
+
+-- build_all verified within work from ok

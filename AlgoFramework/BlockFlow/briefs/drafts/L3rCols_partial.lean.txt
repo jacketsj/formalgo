@@ -1,0 +1,312 @@
+import BlockFlow.Impl.BuildSpec
+
+/-!
+# Correctness of `buildDataM`: columns (task L3r-Cols)
+
+Frozen (manager-written).
+-/
+
+namespace BlockFlow.Impl
+
+open Engine BlockFlow.Spec BlockFlow.Rbcd BlockFlow.Ipm.Saddle Finset
+
+private lemma l3r_exact_ensures (q : OpQ ℝ) (P : OpRet ℝ q → Prop)
+    (h : (exact q).Ensures P) : P (evalOp q) := by
+  cases q with
+  | const c =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨(c : ℝ), rfl⟩ : OpR (OpQ.const c))
+  | add a b =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨a + b, rfl⟩ : OpR (OpQ.add a b))
+  | sub a b =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨a - b, rfl⟩ : OpR (OpQ.sub a b))
+  | mul a b =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨a * b, rfl⟩ : OpR (OpQ.mul a b))
+  | div a b =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨a / b, rfl⟩ : OpR (OpQ.div a b))
+  | abs a =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨|a|, rfl⟩ : OpR (OpQ.abs a))
+  | le a b =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨decide (a ≤ b), rfl⟩ : OpR (OpQ.le a b))
+  | H a =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨H a, rfl⟩ : OpR (OpQ.H a))
+  | Hinv a =>
+      simp only [exact, Method.ensures_bind, Method.ensures_ask, Method.ensures_pure] at h
+      simpa [evalOp] using h (⟨Hinv a, rfl⟩ : OpR (OpQ.Hinv a))
+
+private lemma l3r_ensures_evalExact {A : Type} {p : Method (OpRet ℝ) A} {P : A → Prop}
+    (h : (p.link exact).Ensures P) : P (evalExact p) := by
+  induction p with
+  | done a => exact h
+  | call q k ih =>
+      rw [evalExact]
+      let f : OpRet ℝ q → Method OpR A := fun x => (k x).link exact
+      have hb : (exact q).Ensures (fun x => (f x).Ensures P) := by
+        change (exact q >>= f).Ensures P at h
+        exact (Method.ensures_bind (exact q) f P).mp h
+      have hq := l3r_exact_ensures q (fun x => (f x).Ensures P) hb
+      exact ih (evalOp q) hq
+
+private lemma l3r_eval_const (q : ℚ) : evalExact (l3a_const (V := ℝ) q) = (q : ℝ) := by
+  unfold l3a_const; simp [evalExact_bind, evalExact_ask, evalOp]
+
+private lemma l3r_eval_mul (a b : ℝ) : evalExact (l3a_mul (V := ℝ) a b) = a * b := by
+  unfold l3a_mul; simp [evalExact_bind, evalExact_ask, evalOp]
+
+private lemma l3r_eval_add (a b : ℝ) : evalExact (l3a_add (V := ℝ) a b) = a + b := by
+  unfold l3a_add; simp [evalExact_bind, evalExact_ask, evalOp]
+
+private lemma l3r_eval_sub (a b : ℝ) : evalExact (l3a_sub (V := ℝ) a b) = a - b := by
+  unfold l3a_sub; simp [evalExact_bind, evalExact_ask, evalOp]
+
+private lemma l3r_eval_div (a b : ℝ) : evalExact (l3a_div (V := ℝ) a b) = a / b := by
+  unfold l3a_div; simp [evalExact_bind, evalExact_ask, evalOp]
+
+private lemma l3r_eval_abs (a : ℝ) : evalExact (l3a_abs (V := ℝ) a) = |a| := by
+  unfold l3a_abs; simp [evalExact_bind, evalExact_ask, evalOp]
+
+private lemma l3r_eval_buildFinArray {A : Type} {N : ℕ}
+    (f : Fin N → Method (OpRet ℝ) A) (F : Fin N → A) (init : Fin N → A)
+    (hf : ∀ i, evalExact (f i) = F i) :
+    ∀ l : List (Fin N), l.Nodup →
+      (∀ i, i ∈ l → evalExact (l3a_buildFinArray f init l) i = F i) ∧
+      (∀ i, i ∉ l → evalExact (l3a_buildFinArray f init l) i = init i) := by
+  intro l
+  induction l generalizing init with
+  | nil =>
+      intro _
+      constructor
+      · intro i hi; simp at hi
+      · intro i _; rfl
+  | cons a as ih =>
+      intro hnd
+      rw [List.nodup_cons] at hnd
+      unfold l3a_buildFinArray
+      simp only [evalExact_bind]
+      rw [hf a]
+      have hrec := ih (Function.update init a (F a)) hnd.2
+      constructor
+      · intro i hi
+        rcases List.mem_cons.mp hi with heq | hmem
+        · subst i
+          simpa using hrec.2 a hnd.1
+        · exact hrec.1 i hmem
+      · intro i hi
+        simp only [List.mem_cons, not_or] at hi
+        have hne : i ≠ a := fun h => hi.1 h
+        rw [hrec.2 i hi.2]
+        exact Function.update_of_ne hne (F a) init
+
+private lemma l3r_eval_buildFinArray_mem {A : Type} {N : ℕ}
+    (f : Fin N → Method (OpRet ℝ) A) (F : Fin N → A) (init : Fin N → A)
+    (hf : ∀ i, evalExact (f i) = F i)
+    (l : List (Fin N)) (hnd : l.Nodup) (i : Fin N) (hi : i ∈ l) :
+    evalExact (l3a_buildFinArray f init l) i = F i :=
+  (l3r_eval_buildFinArray f F init hf l hnd).1 i hi
+
+private lemma l3r_eval_cutLoop {n m J L K : ℕ}
+    (x : IpmIn ℝ n m J L K) (resBal : Fin n → ℝ) (resCap : Fin m → ℝ)
+    (zero : ℝ) (hzero : zero = 0) :
+    ∀ (ks : List (Fin L))
+      (rows : Fin (m + (m + J)) → List (Fin (L + J) × ℝ × ℝ))
+      (cols : Fin (L + J) → List (Fin (m + (m + K)) × ℝ))
+      (gc : Fin (L + J) → ℝ),
+      evalExact (l3a_cutLoop x resBal resCap zero ks rows cols gc) =
+        List.foldl (l3a_cutStep x resBal resCap) (rows, (cols, gc)) ks := by
+  intro ks rows cols gc
+  have h := l3r_ensures_evalExact
+    (l3a_cutLoop_spec x resBal resCap zero hzero ks rows cols gc)
+  let out := evalExact (l3a_cutLoop x resBal resCap zero ks rows cols gc)
+  have hout : (out.1, (out.2.1, out.2.2)) =
+      List.foldl (l3a_cutStep x resBal resCap) (rows, (cols, gc)) ks := h
+  simpa [out] using hout
+
+private lemma l3r_eval_flowLoadLoop {n m J L K : ℕ}
+    (x : IpmIn ℝ n m J L K) (zero four : ℝ) :
+    ∀ (es : List (Fin m))
+      (rows : Fin (m + (m + J)) → List (Fin (L + J) × ℝ × ℝ))
+      (cols : Fin (L + J) → List (Fin (m + (m + K)) × ℝ)),
+      evalExact (l3a_flowLoadLoop x zero four es rows cols) =
+        (List.foldl (l3a_flowStepRow x zero four) rows es,
+         List.foldl (l3a_flowStepCol x zero four) cols es) := by
+  intro es rows cols
+  have h := l3r_ensures_evalExact
+    (l3a_flowLoadLoop_spec x zero four es rows cols)
+  rcases h with ⟨h1, h2⟩
+  apply Prod.ext
+  · exact h1
+  · exact h2
+
+private lemma l3r_eval_loadLoop {n m J L K : ℕ}
+    (x : IpmIn ℝ n m J L K) (four quarter : ℝ) (resLoad : Fin J → ℝ) :
+    ∀ (js : List (Fin J))
+      (rows : Fin (m + (m + J)) → List (Fin (L + J) × ℝ × ℝ))
+      (cols : Fin (L + J) → List (Fin (m + (m + K)) × ℝ))
+      (gc : Fin (L + J) → ℝ),
+      evalExact (l3a_loadLoop x four quarter resLoad js rows cols gc) =
+        (List.foldl (l3a_loadStepRow x quarter) rows js,
+         (List.foldl (l3a_loadStepCol x quarter) cols js,
+          List.foldl (l3a_loadStepG x four resLoad) gc js)) := by
+  intro js rows cols gc
+  have h := l3r_ensures_evalExact
+    (l3a_loadLoop_spec x four quarter resLoad js rows cols gc)
+  rcases h with ⟨h1, h2, h3⟩
+  apply Prod.ext
+  · exact h1
+  · apply Prod.ext
+    · exact h2
+    · exact h3
+
+private noncomputable def l3r_prefixVals : List ℝ → List ℝ
+  | [] => []
+  | v :: vs => v :: l3r_prefixVals vs
+
+-- just check prefix eval statement
+private noncomputable def l3r_prefixSums (acc : ℝ) : List ℝ → List ℝ
+  | [] => [acc]
+  | v :: vs => acc :: l3r_prefixSums (acc + v) vs
+
+private lemma l3r_eval_prefixLoopM (acc : ℝ) :
+    ∀ vals : List ℝ,
+      evalExact (l3a_prefixLoopM acc vals) =
+        (⟨l3r_prefixSums acc vals, by induction vals generalizing acc with
+          | nil => rfl
+          | cons v vs ih => simp [l3r_prefixSums, ih]⟩ :
+          {pre : List ℝ // pre.length = vals.length + 1}) := by
+  intro vals
+  induction vals generalizing acc with
+  | nil =>
+      unfold l3a_prefixLoopM
+      rfl
+  | cons v vs ih =>
+      unfold l3a_prefixLoopM
+      simp only [evalExact_bind, evalExact_pure]
+      rw [l3r_eval_add]
+      rw [ih (acc + v)]
+      simp [l3r_prefixSums]
+
+
+private lemma l3r_eval_cutLoop0 {n m J L K : ℕ}
+    (x : IpmIn ℝ n m J L K) (resBal : Fin n → ℝ) (resCap : Fin m → ℝ) :
+    ∀ (ks : List (Fin L))
+      (rows : Fin (m + (m + J)) → List (Fin (L + J) × ℝ × ℝ))
+      (cols : Fin (L + J) → List (Fin (m + (m + K)) × ℝ))
+      (gc : Fin (L + J) → ℝ),
+      evalExact (l3a_cutLoop x resBal resCap 0 ks rows cols gc) =
+        List.foldl (l3a_cutStep x resBal resCap) (rows, (cols, gc)) ks :=
+  fun ks rows cols gc => l3r_eval_cutLoop x resBal resCap 0 rfl ks rows cols gc
+
+
+private noncomputable def l3rResBal {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    Fin n → ℝ :=
+  evalExact (l3a_buildFinArray (fun v => l3a_resBalVertex x 0 v) (fun _ => 0) (List.finRange n))
+
+private noncomputable def l3rResCap {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    Fin m → ℝ :=
+  evalExact (l3a_buildFinArray (fun e => l3a_resCap x e) (fun _ => 0) (List.finRange m))
+
+private noncomputable def l3rCutCols {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    Fin (L + J) → List (Fin (m + (m + K)) × ℝ) :=
+  (List.foldl (l3a_cutStep x (l3rResBal x) (l3rResCap x))
+    ((fun _ => [] : Fin (m + (m + J)) → List (Fin (L + J) × ℝ × ℝ)),
+     ((fun _ => [] : Fin (L + J) → List (Fin (m + (m + K)) × ℝ)),
+      (fun _ => (0 : ℝ))))
+    (List.finRange L)).2.1
+
+private noncomputable def l3rFlowCols {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    Fin (L + J) → List (Fin (m + (m + K)) × ℝ) :=
+  List.foldl (l3a_flowStepCol x 0 4) (l3rCutCols x) (List.finRange m)
+
+private noncomputable def l3rFinalCols {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    Fin (L + J) → List (Fin (m + (m + K)) × ℝ) :=
+  List.foldl (l3a_loadStepCol x (1 / 4)) (l3rFlowCols x) (List.finRange J)
+
+private noncomputable def l3rSorted {n m J L K : ℕ} (x : IpmIn ℝ n m J L K)
+    (j : Fin (L + J)) : List (Fin (m + (m + K)) × ℝ) :=
+  List.mergeSort (l3rFinalCols x j) (fun a b => decide (a.1 ≤ b.1))
+
+private lemma l3r_buildVal_colLen {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    (evalExact (l3a_buildDataM x)).1.colLen = fun j => (l3rSorted x j).length := by
+  dsimp only [l3rSorted, l3rFinalCols, l3rFlowCols, l3rCutCols, l3rResBal, l3rResCap]
+  conv_lhs =>
+    unfold buildDataM
+    simp only [l3a_buildDataM, evalExact_bind, evalExact_pure, l3a_mkOut]
+    simp only [evalExact_bind]
+  simp only [l3r_eval_const]
+  norm_num
+  simp only [l3r_eval_cutLoop0, l3r_eval_flowLoadLoop, l3r_eval_loadLoop]
+
+private lemma l3r_eval_buildFinArray_finRange {A : Type} {N : ℕ}
+    (f : Fin N → Method (OpRet ℝ) A) (init : Fin N → A) :
+    evalExact (l3a_buildFinArray f init (List.finRange N)) =
+      fun i => evalExact (f i) := by
+  funext i
+  exact l3r_eval_buildFinArray_mem f (fun i => evalExact (f i)) init (fun _ => rfl)
+    (List.finRange N) (List.nodup_finRange N) i (List.mem_finRange i)
+
+private lemma l3r_eval_preArray {p q : ℕ}
+    (sorted : Fin p → List (Fin q × ℝ)) :
+    evalExact (l3a_buildFinArray
+      (fun j => do
+        let a ← l3a_prefixLoopM (0 : ℝ) ((sorted j).map Prod.snd)
+        pure a.val)
+      (fun _ => ([] : List ℝ)) (List.finRange p)) =
+      fun j => l3r_prefixSums (0 : ℝ) ((sorted j).map Prod.snd) := by
+  rw [l3r_eval_buildFinArray_finRange]
+  funext j
+  simp only [evalExact_bind, evalExact_pure]
+  rw [l3r_eval_prefixLoopM (0 : ℝ)]
+
+private lemma l3r_buildVal_decomp {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    ∃ (loVal : ℝ)
+      (coefs : Fin (m + (m + J)) → ℝ × ℝ × ℝ)
+      (f0 : Fin (m + (m + K)) → ℝ)
+      (gc : Fin (L + J) → ℝ)
+      (rows : Fin (m + (m + J)) → List (Fin (L + J) × ℝ × ℝ)),
+      evalExact (l3a_buildDataM x) =
+        l3a_mkOut x 0 loVal coefs f0 gc rows (l3rSorted x)
+          (fun j => l3r_prefixSums (0 : ℝ) ((l3rSorted x j).map Prod.snd)) := by
+  dsimp only [l3rSorted, l3rFinalCols, l3rFlowCols, l3rCutCols, l3rResBal, l3rResCap]
+  conv_lhs =>
+    unfold buildDataM
+    simp only [l3a_buildDataM, evalExact_bind, evalExact_pure, l3a_mkOut]
+    simp only [evalExact_bind]
+  simp only [l3r_eval_const]
+  norm_num
+  simp only [l3r_eval_cutLoop0, l3r_eval_flowLoadLoop, l3r_eval_loadLoop]
+  rw [l3r_eval_preArray]
+  exact ⟨_, _, _, _, _, rfl⟩
+
+private lemma l3r_buildVal_colBlk {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    ∀ (j : Fin (L + J)) (i : Fin ((evalExact (l3a_buildDataM x)).1.colLen j)),
+      (evalExact (l3a_buildDataM x)).1.colBlk j i =
+      ((l3rSorted x j).get ⟨i.val, by
+        have hi := i.isLt
+        have h := congrFun (l3r_buildVal_colLen x) j
+        exact h ▸ hi⟩).1 := by
+  obtain ⟨loVal, coefs, f0, gc, rows, hd⟩ := l3r_buildVal_decomp x
+  rw [hd]
+  intro j i
+  dsimp only [l3a_mkOut, Prod.fst]
+  rfl
+
+private lemma l3r_buildVal_colPre {n m J L K : ℕ} (x : IpmIn ℝ n m J L K) :
+    ∀ (j : Fin (L + J)) (i : Fin ((evalExact (l3a_buildDataM x)).1.colLen j + 1)),
+      (evalExact (l3a_buildDataM x)).1.colPre j i =
+      (l3r_prefixSums (0 : ℝ) ((l3rSorted x j).map Prod.snd)).getD i.val 0 := by
+  obtain ⟨loVal, coefs, f0, gc, rows, hd⟩ := l3r_buildVal_decomp x
+  rw [hd]
+  intro j i
+  dsimp only [l3a_mkOut, Prod.fst]
+  rfl
+
+-- MAIN_THEOREM_HERE
+
+end BlockFlow.Impl

@@ -1,0 +1,6 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Breadth.lean:43:2: error: Type mismatch: After simplification, term
+  hc
+ has type
+  d + 1 ≤ n
+but is expected to have type
+  d < n

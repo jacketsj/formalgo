@@ -1,0 +1,4 @@
+/home/jacketsj/proj/formalgo-setup/Trials/Counter.lean:71:44: error: Expected type must not contain free variables
+  (model x✝¹ x✝).work ≤ 2
+
+Hint: Use the `+revert` option to automatically clean up and revert free variables

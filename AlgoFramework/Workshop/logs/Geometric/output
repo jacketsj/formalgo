@@ -1,0 +1,8 @@
+lifted with Engine.Registers.compile
+Workshop.Geometric.fast
+  ∃ C, (tdWordRAM (operations (Registers.code euclid))).SolvableWithin spec fun x => C * (2 * x.2.size + 1)
+lifted with Engine.Registers.Batch.compile
+Workshop.Geometric.many
+  ∃ C,
+    (tdWordRAM (operations (Registers.Batch.code euclid))).SolvableWithin (Registers.Batch.each spec) fun xs =>
+      C * Registers.Batch.cost (fun s => 2 * s.2.size) xs

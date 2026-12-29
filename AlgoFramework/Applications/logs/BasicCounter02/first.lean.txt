@@ -1,0 +1,104 @@
+import Engine.Basic
+open Engine
+
+def bitValue : List Bool → Nat
+  | [] => 0
+  | b :: xs => (if b then 1 else 0) + 2 * bitValue xs
+
+def bitCredit : List Bool → Nat
+  | [] => 0
+  | b :: xs => (if b then 1 else 0) + bitCredit xs
+
+def bitVisit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  if b then (false, 1, true) else (true, 0, false)
+
+def advance (xs : List Bool) (c : Nat) : Charged (List Bool × Nat) :=
+  if c = 0 then .free (xs, 0) else editPrefix bitVisit 1 xs
+
+theorem value_bound (xs : List Bool) : bitValue xs < 2 ^ xs.length := by
+  induction xs with
+  | nil => simp [bitValue]
+  | cons b xs ih =>
+    cases b <;> simp [bitValue, pow_succ] <;> omega
+
+theorem edit_facts (xs : List Bool) :
+    let r := editPrefix bitVisit 1 xs
+    r.value.2 ≤ 1 ∧
+    bitValue xs + 1 = bitValue r.value.1 +
+      (if r.value.2 = 0 then 0 else 2 ^ xs.length) ∧
+    r.cost + bitCredit r.value.1 ≤ 2 + bitCredit xs := by
+  induction xs with
+  | nil => simp [editPrefix, bitValue, bitCredit]
+  | cons b xs ih =>
+    cases b
+    · simp [editPrefix.cons, bitVisit, bitValue, bitCredit]
+    · dsimp only at ih ⊢
+      by_cases h : (editPrefix bitVisit 1 xs).value.2 = 0
+      all_goals
+        simp [editPrefix.cons, bitVisit, bitValue, bitCredit, pow_succ, h] at *
+        omega
+
+theorem carry_correct (xs : List Bool) (c : Nat) (hc : c ≤ 1) :
+    let r := advance xs c
+    r.value.1.length = xs.length ∧ r.value.2 ≤ 1 ∧
+      bitValue xs + c = bitValue r.value.1 +
+        (if r.value.2 = 0 then 0 else 2 ^ xs.length) := by
+  by_cases h : c = 0
+  · simp [advance, h]
+  · have h1 : c = 1 := by omega
+    subst c
+    have hf := edit_facts xs
+    dsimp only at hf
+    simp [advance]
+    exact ⟨hf.1, hf.2.1⟩
+
+theorem zeros (p : Nat) :
+    bitValue (List.replicate p false) = 0 ∧ bitCredit (List.replicate p false) = 0 := by
+  induction p with
+  | zero => simp [bitValue, bitCredit]
+  | succ p ih => simp [List.replicate_succ, bitValue, bitCredit, ih]
+
+def spec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n :=
+    o ≤ 1 ∧ n < 2 ^ p ∧
+    m + 1 = n + (if o = 0 then 0 else 2 ^ p)
+
+def start (p : Nat) : Charged (List Bool) :=
+  .pay p (List.replicate p false)
+
+def step (s : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  advance s 1
+
+def view (_ : Nat) (s : List Bool) : Nat := bitValue s
+def inv (p : Nat) (s : List Bool) : Prop := s.length = p
+def credit (_ : Nat) (s : List Bool) : Nat := bitCredit s
+
+def work (x : List Nat × Nat) : Nat := x.2 + x.1.length
+
+theorem ok : (service start step).batch.RunsIn
+    (fun x ys => (spec x.2).accepts x.1 ys) work := by
+  refine service.linear (size := id) (spec := spec) 2 view inv credit ?_ ?_
+  · intro p
+    simp [start, inv, view, credit, spec, zeros]
+  · intro p s i hs
+    change s.length = p at hs
+    let r := editPrefix bitVisit 1 s
+    have hl : r.value.1.length = s.length := by
+      dsimp [r]
+      simp
+    have hf : r.value.2 ≤ 1 ∧
+        bitValue s + 1 = bitValue r.value.1 +
+          (if r.value.2 = 0 then 0 else 2 ^ s.length) ∧
+        r.cost + bitCredit r.value.1 ≤ 2 + bitCredit s :=
+      edit_facts s
+    change r.value.1.length = p ∧
+      (r.value.2 ≤ 1 ∧ bitValue r.value.1 < 2 ^ p ∧
+        bitValue s + 1 = bitValue r.value.1 +
+          (if r.value.2 = 0 then 0 else 2 ^ p)) ∧
+      r.cost + bitCredit r.value.1 ≤ 2 + bitCredit s
+    refine ⟨hl.trans hs, hf.1, ?_, ?_, hf.2.2⟩
+    · simpa only [hl, hs] using value_bound r.value.1
+    · simpa only [hs] using hf.2.1
+
+-- build_all verified within work from ok

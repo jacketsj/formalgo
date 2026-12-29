@@ -1,0 +1,374 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:65:75: warning: This simp argument is unused:
+  hne
+
+Hint: Omit it from the simp argument list.
+  simp [put, atCell, Array.setIfInBounds, hi, h̵n̵e̵,̵ ̵Ne.symm hne]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:91:6: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  (?m % ?n + ?k) % ?n
+in the target expression
+  (if (h + k) % slots n < n then (h + k) % slots n + 1 else (h + k) % slots n) % slots n = (h + (k + 1)) % slots n
+
+n h k : ℕ
+hn : 2 < n
+hb : pos n h k < n
+⊢ (if (h + k) % slots n < n then (h + k) % slots n + 1 else (h + k) % slots n) % slots n = (h + (k + 1)) % slots n
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:90:28: warning: This simp argument is unused:
+  if_pos hb
+
+Hint: Omit it from the simp argument list.
+  simp only [bump, advance, i̵f̵_̵p̵o̵s̵ ̵h̵b̵,̵ ̵pos]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:143:20: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:34: error: Ambiguous term
+  read
+Possible interpretations:
+  Engine.Access.read : ℕ → Txn ℕ
+  
+  MonadReader.read : ?m.330 ?m.329
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:148:12: error: unsolved goals
+case pos.nil
+n i x : ℕ
+a : Array ℕ
+hn : 2 < n
+hs : a.size = n
+h : ℕ := atCell a 0
+t : ℕ := atCell a 1
+hh : h < slots n
+h0 : 0 < a.size
+h1 : 1 < a.size
+htb : t < slots n
+hi : i = 0
+ha : rep n a []
+hl : [].length < slots n
+ht : t = pos n h [].length
+hd : ∀ k < [].length, [][k]? = some (atCell a (2 + pos n h k))
+hb : bump n t = pos n h ([].length + 1)
+hfull : bump n t = h ↔ [].length = slots n - 1
+hempty : h = t ↔ [] = []
+he : h = t
+⊢ ((Engine.Access.read 0 >>= fun h => do
+            let t ← Engine.Access.read 1
+            if h = t then pure 0
+              else do
+                let y ← Engine.Access.read (address n h)
+                (fun a => y) <$> write 0 (bump n h))
+          a).1 =
+      0 ∧
+    rep n
+      ((Engine.Access.read 0 >>= fun h => do
+            let t ← Engine.Access.read 1
+            if h = t then pure 0
+              else do
+                let y ← Engine.Access.read (address n h)
+                (fun a => y) <$> write 0 (bump n h))
+          a).2
+      []
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:152:36: error: Type mismatch
+  List.noConfusion ?m.351
+has type
+  ?m.346 ≍ ?m.348 → List.noConfusionType ?m.344 ?m.346 ?m.348
+but is expected to have type
+  False
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:169:34: error: Ambiguous term
+  read
+Possible interpretations:
+  Engine.Access.read : ℕ → Txn ℕ
+  
+  MonadReader.read : ?m.372 ?m.371
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:168:6: error: unsolved goals
+case pos
+n i x : ℕ
+a : Array ℕ
+s : List ℕ
+ha : rep n a s
+hn : 2 < n
+hs : a.size = n
+hl : s.length < slots n
+h : ℕ := atCell a 0
+t : ℕ := atCell a 1
+hh : h < slots n
+ht : t = pos n h s.length
+hd : ∀ k < s.length, s[k]? = some (atCell a (2 + pos n h k))
+h0 : 0 < a.size
+h1 : 1 < a.size
+htb : t < slots n
+hb : bump n t = pos n h (s.length + 1)
+hfull : bump n t = h ↔ s.length = slots n - 1
+hempty : h = t ↔ s = []
+hi : ¬i = 0
+hf : bump n t = h
+hlen : s.length = slots n - 1
+⊢ ((Engine.Access.read 0 >>= fun h => do
+            let t ← Engine.Access.read 1
+            if bump n t = h then pure 0
+              else do
+                write (address n t) x
+                (fun a => 0) <$> write 1 (bump n t))
+          a).1 =
+      0 ∧
+    rep n
+      ((Engine.Access.read 0 >>= fun h => do
+            let t ← Engine.Access.read 1
+            if bump n t = h then pure 0
+              else do
+                write (address n t) x
+                (fun a => 0) <$> write 1 (bump n t))
+          a).2
+      s
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:179:18: error: Application type mismatch: The argument
+  hh
+has type
+  h < slots n
+but is expected to have type
+  True
+in the application
+  And.intro hh
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:179:32: error: Application type mismatch: The argument
+  hb
+has type
+  bump n t = pos n h (s.length + 1)
+but is expected to have type
+  s.length + 1 < slots n
+in the application
+  And.intro hb
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:180:16: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce
+
+n i x : ℕ
+a : Array ℕ
+s : List ℕ
+ha : rep n a s
+hn : 2 < n
+hs : a.size = n
+hl : s.length < slots n
+h : ℕ := atCell a 0
+t : ℕ := atCell a 1
+hh : h < slots n
+ht : t = pos n h s.length
+hd : ∀ k < s.length, s[k]? = some (atCell a (2 + pos n h k))
+h0 : 0 < a.size
+h1 : 1 < a.size
+htb : t < slots n
+hb : bump n t = pos n h (s.length + 1)
+hfull : bump n t = h ↔ s.length = slots n - 1
+hempty : h = t ↔ s = []
+hi : ¬i = 0
+hf : ¬bump n t = h
+hlen : s.length < slots n - 1
+haddr : address n t = 2 + t
+ha' : 2 + t < a.size
+h1' : 1 < (put a (2 + t) x).size
+⊢ bump n t = pos n (atCell a 0) (s.length + 1) ∧
+    ∀ k < s.length + 1, (s ++ [x])[k]? = some (atCell (put (put a (2 + t) x) 1 (bump n t)) (2 + pos n (atCell a 0) k))
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:194:34: error: Ambiguous term
+  read
+Possible interpretations:
+  Engine.Access.read : ℕ → Txn ℕ
+  
+  MonadReader.read : ?m.461 ?m.460
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:196:8: error: Type mismatch
+  hnew
+has type
+  rep n ((a.setIfInBounds (2 + a[1]?.getD 0) x).setIfInBounds 1 (bump n (a[1]?.getD 0))) (s ++ [x])
+but is expected to have type
+  ((Engine.Access.read 0 >>= fun h => do
+            let t ← Engine.Access.read 1
+            if bump n t = h then pure 0
+              else do
+                write (address n t) x
+                (fun a => 0) <$> write 1 (bump n t))
+          a).1 =
+      0 ∧
+    rep n
+      ((Engine.Access.read 0 >>= fun h => do
+            let t ← Engine.Access.read 1
+            if bump n t = h then pure 0
+              else do
+                write (address n t) x
+                (fun a => 0) <$> write 1 (bump n t))
+          a).2
+      (s ++ [x])
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:197:2: error: unsolved goals
+case pos
+n i x : ℕ
+a : Array ℕ
+hn : ¬2 < n
+ha : rep n a []
+hz : slots n - 1 = 0
+hi : i = 0
+⊢ (pure 0 a).1 = 0 ∧ rep n (pure 0 a).2 []
+
+case neg
+n i x : ℕ
+a : Array ℕ
+hn : ¬2 < n
+ha : rep n a []
+hz : slots n - 1 = 0
+hi : ¬i = 0
+⊢ (pure 0 a).1 = 0 ∧ rep n (pure 0 a).2 []
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:40: warning: This simp argument is unused:
+  atCell
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, a̵t̵C̵e̵l̵l̵,̵ ̵h, t, StateT.run, StateT.bind, StateT.pure, he, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:51: warning: This simp argument is unused:
+  t
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t̵,̵ ̵StateT.run, StateT.bind, StateT.pure, he, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:66: warning: This simp argument is unused:
+  StateT.bind
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.b̵i̵n̵d̵,̵ ̵S̵t̵a̵t̵e̵T̵.̵pure, he, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:79: warning: This simp argument is unused:
+  StateT.pure
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.bind, S̵t̵a̵t̵e̵T̵.̵p̵u̵r̵e̵,̵ ̵he, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:92: warning: This simp argument is unused:
+  he
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.bind, StateT.pure, he̵,̵ ̵h̵a]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:150:96: warning: This simp argument is unused:
+  ha
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.bind, StateT.pure, he,̵ ̵h̵a̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:169:40: warning: This simp argument is unused:
+  atCell
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, a̵t̵C̵e̵l̵l̵,̵ ̵h, t, StateT.run, StateT.bind, StateT.pure, hf, hlen, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:169:48: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h̵,̵ ̵t, StateT.run, StateT.bind, StateT.pure, hf, hlen,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:169:51: warning: This simp argument is unused:
+  t
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t̵,̵ ̵StateT.run, StateT.bind, StateT.pure, hf, hlen,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:169:66: warning: This simp argument is unused:
+  StateT.bind
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.b̵i̵n̵d̵,̵
+  ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵S̵t̵a̵t̵e̵T̵.̵pure, hf, hlen, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:170:10: warning: This simp argument is unused:
+  StateT.pure
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.bind, S̵t̵a̵t̵e̵T̵.̵p̵u̵r̵e̵,̵ ̵hf, hlen, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:170:23: warning: This simp argument is unused:
+  hf
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.bind, StateT.pure, h̵f̵,̵ ̵hlen,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:170:33: warning: This simp argument is unused:
+  ha
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, atCell, h, t, StateT.run, StateT.bind, StateT.pure, hf,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲h̵l̵e̵n̵,̵ ̵h̵a̵]̵h̲l̲e̲n̲]̲
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:194:40: warning: This simp argument is unused:
+  write
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, w̵r̵i̵t̵e̵,̵ ̵atCell, put, h, t, StateT.run, StateT.bind, StateT.pure, hf,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲hlen, haddr] at hnew ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:194:60: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, write, atCell, put, h̵,̵ ̵t, StateT.run,
+  ̵  ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵StateT.bind, StateT.pure,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲hf, hlen, haddr] at hnew ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:195:10: warning: This simp argument is unused:
+  StateT.bind
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, write, atCell, put, h, t, StateT.run, S̵t̵a̵t̵e̵T̵.̵b̵i̵n̵d̵,̵ ̵StateT.pure, hf, hlen,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲haddr] at hnew ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:195:23: warning: This simp argument is unused:
+  StateT.pure
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, write, atCell, put, h, t, StateT.run, StateT.bind, S̵t̵a̵t̵e̵T̵.̵p̵u̵r̵e̵,̵ ̵hf, hlen,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲haddr] at hnew ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:195:36: warning: This simp argument is unused:
+  hf
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, write, atCell, put, h, t, StateT.run,
+  ̵  ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵StateT.bind,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲StateT.pure, hf̵,̵ ̵h̵len, haddr] at hnew ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:195:46: warning: This simp argument is unused:
+  haddr
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, read, write, atCell, put, h, t, StateT.run, StateT.bind,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲StateT.pure, hf, h̵l̵e̵n̵,̵ ̵h̵a̵d̵d̵r̵]̵h̲l̲e̲n̲]̲ at hnew ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:200:70: warning: This simp argument is unused:
+  StateT.pure
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, hz, StateT.run, S̵t̵a̵t̵e̵T̵.̵p̵u̵r̵e̵,̵ ̵ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:200:83: warning: This simp argument is unused:
+  ha
+
+Hint: Omit it from the simp argument list.
+  simp [impl, step, hn, hi, hz, StateT.run, StateT.pure,̵ ̵h̵a̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Fifo.lean:205:0: error: unsupported transaction value 2

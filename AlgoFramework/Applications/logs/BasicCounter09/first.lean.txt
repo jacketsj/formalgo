@@ -1,0 +1,84 @@
+import Engine.Basic
+open Engine
+
+def bitWeight : Bool → Nat
+  | false => 0
+  | true => 1
+
+def view (xs : List Bool) : Nat := weighted 2 bitWeight xs
+
+def spec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n :=
+    o ≤ 1 ∧ n < 2 ^ p ∧ n + (if o = 1 then 2 ^ p else 0) = m + 1
+
+def visit (_ : Nat) (a : Bool) : Bool × Nat × Bool :=
+  if a then (false, 1, true) else (true, 0, false)
+
+def start (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def step (xs : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  editPrefix visit 1 xs
+
+def credit (xs : List Bool) : Nat := (xs.map bitWeight).sum
+
+theorem arithmetic (xs : List Bool) :
+    (editPrefix visit 1 xs).value.2 ≤ 1 ∧
+    view (editPrefix visit 1 xs).value.1 +
+      (if (editPrefix visit 1 xs).value.2 = 1 then 2 ^ xs.length else 0)
+      = view xs + 1 := by
+  induction xs with
+  | nil => simp [editPrefix, view]
+  | cons a xs ih =>
+    cases a with
+    | false => simp [editPrefix.cons, visit, view, bitWeight] <;> omega
+    | true =>
+      by_cases h : (editPrefix visit 1 xs).value.2 = 1 <;>
+        simp [editPrefix.cons, visit, view, bitWeight, pow_succ, h] at * <;> omega
+
+theorem smallWeight (a : Bool) : bitWeight a < 2 := by
+  cases a <;> decide
+
+theorem different (s : Nat) (a : Bool) : (visit s a).1 ≠ a := by
+  cases a <;> simp [visit]
+
+theorem flips (xs : List Bool) (i : Nat) :
+    changes xs (step xs i).value.1 = (step xs i).cost := by
+  exact editPrefix.changes_eq visit different 1 xs
+
+theorem payment (s : Nat) (a : Bool) :
+    let t := visit s a
+    1 + bitWeight t.1 + (if t.2.2 then 2 else 0) ≤ 2 + bitWeight a := by
+  cases a <;> simp [visit, bitWeight]
+
+theorem amortized (xs : List Bool) (i : Nat) :
+    (step xs i).cost + credit (step xs i).value.1 ≤ 2 + credit xs := by
+  simpa [step, credit] using
+    editPrefix.amortized visit bitWeight (fun _ => 2) payment 1 xs
+
+theorem localProof : (service start step).Provides spec
+    (fun p => p + 1) (fun _ _ => 2 + 1) := by
+  refine service.indexed (size := id) 2 List.length view credit ?_ ?_ ?_ ?_
+  · intro p
+    simp [start, view, spec, credit, List.map_replicate, List.sum_replicate_nat,
+      bitWeight, weighted.replicate_zero 2 bitWeight false (by rfl)]
+  · intro s i
+    simp [step]
+  · intro s i
+    exact amortized s i
+  · intro s i
+    have h := arithmetic s
+    have bound := weighted.lt_pow 2 bitWeight smallWeight (step s i).value.1
+    change (step s i).value.2 ≤ 1 ∧
+      view (step s i).value.1 < 2 ^ s.length ∧
+      view (step s i).value.1 +
+        (if (step s i).value.2 = 1 then 2 ^ s.length else 0) = view s + 1
+    exact ⟨h.1, by simpa [step, view] using bound, h.2⟩
+
+def work (x : List Nat × Nat) := x.2 + x.1.length
+
+theorem ok : (service start step).batch.RunsIn
+    (fun x ys => (spec x.2).accepts x.1 ys) work :=
+  localProof.linear
+-- build_all verified from ok

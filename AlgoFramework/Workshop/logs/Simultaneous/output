@@ -1,0 +1,6 @@
+/home/jacketsj/proj/formalgo-setup/Workshop/Simultaneous.lean:10:8: warning: automatically included section variable(s) unused in theorem `_private.Workshop.Simultaneous.0.Workshop.Simultaneous.miss_prod`:
+  [Fintype Ω]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Fintype Ω] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`

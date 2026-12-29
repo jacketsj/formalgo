@@ -1,0 +1,88 @@
+import Engine.Basic
+open Engine PartialMap
+
+abbrev I := List (List Nat) × Nat
+abbrev S := List (Option Nat)
+abbrev A := Nat × Nat
+
+def row (i : I) (k : Nat) : List Nat := (i.1[k]?).getD []
+def spec (i : I) : Evidence Nat Nat :=
+  ⟨[(i.2,i.2)], fun k => (row i k).map (fun w => (w,k))⟩
+def edge (i : I) (a b : Nat) : Prop := b ∈ row i a
+def valid (i : I) : Prop :=
+  (spec i).Preserves (fun k => k < i.1.length) ∧
+    ∀ ⦃a b : Nat⦄, edge i a b → edge i b a
+def sample : Subtype valid := ⟨([[]],0), by
+  constructor
+  · constructor
+    · simp [spec]
+    · intro k hk y hy
+      have hk' : k = 0 := by simp at hk; exact hk
+      subst k
+      simp [spec,row] at hy
+  · intro a b h
+    have ha : a = 0 ∨ a ≥ 1 := by omega
+    rcases ha with rfl | ha
+    · simp [edge,row] at h
+    · have hn : ¬ a < ([[]] : List (List Nat)).length := by simp; omega
+      simp [edge,row,List.getElem?_eq_none hn] at h⟩
+
+def start (i : I) : Charged (S × List A) :=
+  ⟨(List.replicate i.1.length none, (spec i).seeds), i.1.length⟩
+def step (i : I) (s : S) (x : A) (rest : List A) : Charged (S × List A) :=
+  if cells s x.1 = none then
+    ⟨(s.set x.1 (some x.2), (spec i).issue x.1 ++ rest), (row i x.1).length⟩
+  else .free (s,rest)
+def finish (s : S) : S := s
+def result (i : I) (s : S) : Prop :=
+  s.length = i.1.length ∧ (spec i).Complete (cells s) ∧ ComparableOn (edge i) (cells s)
+def inv (i : I) (s : S) (q : List A) : Prop :=
+  s.length = i.1.length ∧ (spec i).Pending (cells s) q ∧
+  ComparableOn (edge i) (cells s) ∧
+  OrderedBy Prod.snd (fun a b => Above (cells s) b a) q
+def bank (i : I) (s : S) : Nat := unspent i.1 List.length s
+def allowance (i : I) : Nat := i.1.flatten.length
+def work (i : I) : Nat := i.1.length + 1 + i.1.flatten.length
+
+theorem ok : (consume start step finish).RunsOn (.subtype valid sample)
+    (fun i => result i.val) (consume.estimate start allowance) := by
+  refine consume.funded inv bank ?_ ?_ ?_
+  · intro i hi
+    constructor
+    · refine ⟨by simp [start], Evidence.Pending.blank (spec i) i.1.length,
+        ComparableOn.blank (edge i) i.1.length, ?_⟩
+      exact OrderedBy.single Prod.snd (fun a b => Above (cells (List.replicate i.1.length (none : Option Nat))) b a) (i.2,i.2)
+    · simp [start, bank, allowance, unspent_rows_blank]
+  · intro i hi s x xs h
+    obtain ⟨hlen,hp,hc,ho⟩ := h
+    by_cases fresh : cells s x.1 = none
+    · simp only [step, if_pos fresh]
+      have inside : x.1 < s.length := by
+        rw [hlen]
+        exact Evidence.Preserves.key hi.1 hp.head
+      let put := cells_insert s x.1 x.2 inside fresh
+      constructor
+      · refine ⟨by simpa using hlen, hp.prepend put, hc.attach hi.2 put ?_, ?_⟩
+        · intro a live rel
+          have hr : (x.1,a) ∈ (spec i).issue a :=
+            List.mem_map.mpr ⟨x.1,rel,rfl⟩
+          have hm := hp.required live hr fresh
+          exact ho.first (fun k => Above.refl _ k) hm
+        · change OrderedBy Prod.snd (fun a b => Above (cells (s.set x.1 (some x.2))) b a)
+            ((row i x.1).map (fun w => (w,x.1)) ++ xs)
+          refine ho.prependMap (row i x.1) (fun w => (w,x.1)) x.1 ?_ ?_ ?_ ?_
+          · intro w hw
+            rfl
+          · exact Above.refl _ _
+          · intro a b hab
+            exact hab.mono put.extendsMap
+          · intro b hb
+            exact put.lift hb
+      · have paid : bank i s = (row i x.1).length + bank i (s.set x.1 (some x.2)) :=
+          unspent_row i.1 s x.1 x.2 inside fresh
+        exact Funded.prependMap paid
+    · simp only [step, if_neg fresh, Charged.free]
+      exact ⟨⟨hlen,hp.discard fresh,hc,ho.tail⟩, Funded.keep⟩
+  · intro i hi s h
+    exact ⟨h.1,h.2.1.complete,h.2.2.1⟩
+-- build_all verified within work from ok

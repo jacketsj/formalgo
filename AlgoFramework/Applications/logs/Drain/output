@@ -1,0 +1,42 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Drain.lean:39:24: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type
+  totalWeight weight (a.setIfInBounds i x) + 0 = totalWeight weight a + 1
+of `hw`
+
+Hint: Use `set_option trace.split.failure true` to display additional diagnostic information
+
+case pos.isTrue
+n i x : ℕ
+a : Array ℕ
+h✝¹ : ¬x = 0
+hi : i < a.size
+h✝ : cell a i = 0
+hw : totalWeight weight (a.setIfInBounds i x) + 0 = totalWeight weight a + 1
+⊢ totalWeight weight (a.setIfInBounds i x) ≤ totalWeight weight a + 1
+/home/jacketsj/proj/formalgo-setup/Applications/Drain.lean:39:24: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type
+  totalWeight weight (a.setIfInBounds i x) + 1 = totalWeight weight a + 1
+of `hw`
+
+Hint: Use `set_option trace.split.failure true` to display additional diagnostic information
+
+case pos.isFalse
+n i x : ℕ
+a : Array ℕ
+h✝¹ : ¬x = 0
+hi : i < a.size
+h✝ : ¬cell a i = 0
+hw : totalWeight weight (a.setIfInBounds i x) + 1 = totalWeight weight a + 1
+⊢ totalWeight weight (a.setIfInBounds i x) ≤ totalWeight weight a + 1
+/home/jacketsj/proj/formalgo-setup/Applications/Drain.lean:51:2: error: unsolved goals
+case finish
+n i x : ℕ
+a : Array ℕ
+⊢ potential (pure (i, a)).2 ≤ potential a + 1
+/home/jacketsj/proj/formalgo-setup/Applications/Drain.lean:53:18: warning: This simp argument is unused:
+  pure_end
+
+Hint: Omit it from the simp argument list.
+  simp [finish,̵ ̵p̵u̵r̵e̵_̵e̵n̵d̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+compiled with Engine.Access.Traversal.amortized
+/home/jacketsj/proj/formalgo-setup/Applications/Drain.lean:55:0: error: Drain.fast depends on extra axioms [sorryAx]

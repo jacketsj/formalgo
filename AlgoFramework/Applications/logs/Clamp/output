@@ -1,0 +1,17 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Clamp.lean:11:51: error: unsolved goals
+case step
+i : ℕ
+s : Cells
+j : ℕ
+hi : i < s.size
+j✝ : ℕ
+t✝ : Cells
+a✝¹ : ¬j✝ = 0
+a✝ : j✝ ≤ i ∧ j✝ < s.size ∧ t✝.size = s.size ∧ t✝.get j = if 1 ≤ j ∧ j ≤ i ∧ j✝ < j then min (s.get j) 9 else s.get j
+⊢ j✝ ≤ i + 1 ∧
+    j✝ - 1 < s.size ∧
+      (if 9 < t✝.get j✝ then t✝.set j✝ 9 else t✝).size = s.size ∧
+        (if 9 < t✝.get j✝ then t✝.set j✝ 9 else t✝).get j =
+          if 1 ≤ j ∧ j ≤ i ∧ j✝ - 1 < j then min (s.get j) 9 else s.get j
+compiled with Engine.RuleQuote.compileSweep
+/home/jacketsj/proj/formalgo-setup/Applications/Clamp.lean:20:0: error: clampMachine depends on extra axioms [sorryAx]

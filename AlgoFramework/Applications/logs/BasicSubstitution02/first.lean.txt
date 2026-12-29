@@ -1,0 +1,92 @@
+import Engine.Basic
+open Engine
+
+def zeros : List Nat → Nat
+  | [] => 0
+  | i :: xs => if i = 0 then zeros xs + 1 else zeros xs
+
+def answer (_ : Nat) (xs : List Nat) (r : Nat) : Prop :=
+  r = zeros xs
+
+def port := Interface.history answer
+
+def initStore (_ : Nat) : Nat := 0
+
+def handle (q : Nat × Nat) : Nat × Nat :=
+  let r := if q.2 = 0 then q.1 + 1 else q.1
+  (r, r)
+
+def provider := Component.simple initStore handle
+
+theorem impl : port.Accepts provider := by
+  refine Interface.summary (fun _ xs => zeros xs) ?_ ?_
+  · intro p
+    rfl
+  · intro p xs i
+    constructor <;> rfl
+
+theorem substitute {A B : Type} (c : Client port.Accepts A B)
+    (goal : A → B → Prop) (time : A → Nat)
+    (h : c.RunsIn goal time) : (c.link provider).RunsIn goal time :=
+  h.link impl
+
+structure CallState where
+  left : Nat
+  cutoff : Nat
+  last : Nat
+
+def init (x : Nat × Nat) : CallState := ⟨x.1, x.2, 0⟩
+
+def more (c : CallState) : Prop := 0 < c.left
+
+def ask (c : CallState) : Nat := if c.last < c.cutoff then 0 else 1
+
+def update (c : CallState) (r : Nat) : CallState :=
+  ⟨c.left - 1, c.cutoff, r⟩
+
+def finish (c : CallState) : Nat := c.last
+
+def client := port.drive (fun _ => 0) init more ask update finish
+
+def goal (x : Nat × Nat) (r : Nat) : Prop := r = min x.1 x.2
+
+def time (x : Nat × Nat) : Nat := x.1
+
+def inv (x : Nat × Nat) (c : CallState) (m : List Nat) : Prop :=
+  c.left ≤ x.1 ∧ c.cutoff = x.2 ∧
+    c.last = min (x.1 - c.left) x.2 ∧ zeros m = c.last
+
+def rank (_ : Nat × Nat) (c : CallState) (_ : List Nat) : Nat := c.left
+
+theorem correct : client.RunsIn goal time := by
+  refine Interface.drive.ranked inv rank ?_ ?_ ?_
+  · intro x
+    change (x.1 ≤ x.1 ∧ x.2 = x.2 ∧
+      0 = min (x.1 - x.1) x.2 ∧ zeros [] = 0) ∧ x.1 ≤ x.1
+    simp [zeros]
+  · intro x c m o n ih active step
+    rcases ih with ⟨hle, hk, hl, hist⟩
+    change 0 < c.left at active
+    change answer 0 (ask c :: m) o ∧ n = ask c :: m at step
+    rcases step with ⟨hreply, rfl⟩
+    change o = zeros (ask c :: m) at hreply
+    constructor
+    · change c.left - 1 ≤ x.1 ∧ c.cutoff = x.2 ∧
+        o = min (x.1 - (c.left - 1)) x.2 ∧ zeros (ask c :: m) = o
+      refine ⟨by omega, hk, ?_, hreply.symm⟩
+      by_cases small : c.last < c.cutoff
+      · simp [ask, small, zeros, hist] at hreply
+        omega
+      · simp [ask, small, zeros, hist] at hreply
+        omega
+    · change c.left - 1 < c.left
+      omega
+  · intro x c m ih done
+    rcases ih with ⟨hle, hk, hl, hist⟩
+    change ¬ 0 < c.left at done
+    change c.last = min x.1 x.2
+    have hz : c.left = 0 := by omega
+    simpa [hz] using hl
+
+def installed := correct.link impl
+-- build_all verified from installed

@@ -1,0 +1,8 @@
+Source.lean:50:45: error: Application type mismatch: The argument
+  h
+has type
+  ℕ
+of sort `Type` but is expected to have type
+  edge i ?m.175 ?m.176
+of sort `Prop` in the application
+  hi.right ?m.175 ?m.176 h

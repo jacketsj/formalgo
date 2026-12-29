@@ -1,0 +1,7 @@
+BlockFlow.Applications.Circuit.degree_le_max	theorem	1031524530	-
+BlockFlow.Applications.Circuit.maxDegree	def	753562362	3274660248
+BlockFlow.Applications.Circuit.maxDegree_le_pow	theorem	4024444739	-
+BlockFlow.Applications.Circuit.maxDegree_pos	theorem	2255624961	-
+BlockFlow.Applications.Circuit.maxSize	def	753562362	211647470
+BlockFlow.Applications.Circuit.size_le_max	theorem	1245283549	-
+BlockFlow.Applications.Circuit.smooth	theorem	2418355040	-

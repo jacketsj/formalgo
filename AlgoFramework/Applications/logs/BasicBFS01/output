@@ -1,0 +1,154 @@
+Source.lean:30:33: error: Invalid `←` modifier: `push` is a declaration name to be unfolded
+
+Hint: The simplifier cannot "refold" definitions by name. Use `rw` for this instead,
+                      or use the `←` simp modifier with an equational lemma for `push`.
+Source.lean:29:16: error: unsolved goals
+case cons
+v : ℕ
+r : List ℕ
+ih : ∀ (q : List ℕ), push q r = q ++ r
+q : List ℕ
+⊢ (List.map (fun x2 => [x2]) r).flatten = r
+Source.lean:30:41: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  simp [push, List.foldl_cons, ← push, i̵h̵,̵ ̵List.append_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:53:70: error: unsolved goals
+case pos
+a : List (Option ℕ)
+u v d : ℕ
+h : u < a.length
+e : u = v
+⊢ some d = (if v < a.length then some (some d) else none).getD none
+Source.lean:54:59: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [cell, List.getElem?_set, e, h̵,̵ ̵eq_comm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:114:36: error(lean.unknownIdentifier): Unknown constant `List.length_pos.mpr`
+Source.lean:121:17: error: Application type mismatch: The argument
+  lift x.2 0 hs
+has type
+  avail (next s) x.2 0
+but is expected to have type
+  avail { g := s.g, a := s.a, cur := s.nxt, nxt := [], d := s.d + 1 } x.2 0
+in the application
+  And.intro (lift x.2 0 hs)
+Source.lean:121:47: error: Type mismatch
+  lift v (k + 1) (he u k h v hv)
+has type
+  avail (next s) v (k + 1)
+but is expected to have type
+  avail { g := s.g, a := s.a, cur := s.nxt, nxt := [], d := s.d + 1 } v (k + 1)
+Source.lean:120:50: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 2
+  b ≥ 1
+  a ≥ 0
+where
+ a := ↑s.g.length
+ b := ↑s.nxt.length
+ c := ↑k
+ d := ↑s.d
+Source.lean:128:29: error(lean.unknownIdentifier): Unknown constant `Bool.and_eq_true.mp`
+Source.lean:130:37: error(lean.unknownIdentifier): Unknown constant `Bool.and_eq_true.mp`
+Source.lean:145:31: error: Application type mismatch: The argument
+  lift x.2 0 hs
+has type
+  avail (next s) x.2 0
+but is expected to have type
+  avail { g := s.g, a := s.a.set u (some s.d), cur := us, nxt := s.nxt ++ row s.g u, d := s.d } x.2 0
+in the application
+  And.intro (lift x.2 0 hs)
+Source.lean:169:12: error: Type mismatch
+  lift w (k + 1) (he v k hv w hw)
+has type
+  avail (next s) w (k + 1)
+but is expected to have type
+  avail { g := s.g, a := s.a.set u (some s.d), cur := us, nxt := s.nxt ++ row s.g u, d := s.d } w (k + 1)
+Source.lean:182:35: error(lean.unknownIdentifier): Unknown identifier `u`
+Source.lean:184:40: error: Application type mismatch: The argument
+  rfl
+has type
+  ?m.735 = ?m.735
+but is expected to have type
+  cell s.a v = some j
+in the application
+  And.intro rfl
+Source.lean:191:29: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  c ≥ 0
+  b ≥ 0
+  a ≥ 0
+  a - b ≤ 0
+  a - c ≤ 0
+where
+ a := ↑s.g.length
+ b := ↑x.2
+ c := ↑u
+Source.lean:193:29: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  c ≥ 0
+  b ≥ 0
+  a ≥ 0
+  a - b ≤ 0
+  a - c ≤ 0
+where
+ a := ↑s.g.length
+ b := ↑w
+ c := ↑u
+Source.lean:194:35: error: No goals to be solved
+Source.lean:168:24: warning: This simp argument is unused:
+  next
+
+Hint: Omit it from the simp argument list.
+  simp [̵a̵v̵a̵i̵l̵,̵n̵e̵x̵t̵,̵h̵c̵u̵r̵,̵h̵f̵,̵p̵u̵s̵h̵_̵e̵q̵,̵h̵w̵]̵[̲a̲v̲a̲i̲l̲,̲ ̲h̲c̲u̲r̲,̲ ̲h̲f̲,̲ ̲p̲u̲s̲h̲_̲e̲q̲,̲ ̲h̲w̲]̲
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:168:29: warning: This simp argument is unused:
+  hcur
+
+Hint: Omit it from the simp argument list.
+  simp [̵a̵v̵a̵i̵l̵,̵n̵e̵x̵t̵,̵h̵c̵u̵r̵,̵h̵f̵,̵p̵u̵s̵h̵_̵e̵q̵,̵h̵w̵]̵[̲a̲v̲a̲i̲l̲,̲ ̲n̲e̲x̲t̲,̲ ̲h̲f̲,̲ ̲p̲u̲s̲h̲_̲e̲q̲,̲ ̲h̲w̲]̲
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:168:34: warning: This simp argument is unused:
+  hf
+
+Hint: Omit it from the simp argument list.
+  simp [avail, ̲next, ̲hcur,h̵f̵,̵ ̲push_eq, ̲hw]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:168:37: warning: This simp argument is unused:
+  push_eq
+
+Hint: Omit it from the simp argument list.
+  simp [̵a̵v̵a̵i̵l̵,̵n̵e̵x̵t̵,̵h̵c̵u̵r̵,̵h̵f̵,̵p̵u̵s̵h̵_̵e̵q̵,̵h̵w̵]̵[̲a̲v̲a̲i̲l̲,̲ ̲n̲e̲x̲t̲,̲ ̲h̲c̲u̲r̲,̲ ̲h̲f̲,̲ ̲h̲w̲]̲
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:203:2: error: Tactic `subst` failed: invalid equality proof, it is not of the form (x = t) or (t = x)
+  s.g = x.1
+
+x : Input
+s : State
+hm : ¬more s
+hg : s.g = x.1
+hl : s.a.length = s.g.length
+ha : ∀ (v k : ℕ), cell s.a v = some k → Walk s.g x.2 v k ∧ k ≤ s.d
+hc : ∀ v ∈ s.cur, Walk s.g x.2 v s.d
+hn : ∀ v ∈ s.nxt, Walk s.g x.2 v (s.d + 1)
+hs : avail s x.2 0
+he : ∀ (u k : ℕ), cell s.a u = some k → ∀ v ∈ row s.g u, avail s v (k + 1)
+hb : x.2 < x.1.length
+hv : ∀ u < x.1.length, ∀ v ∈ row x.1 u, v < x.1.length
+⊢ (answer s).length = x.1.length ∧
+    ∀ v < x.1.length,
+      (∀ (k : ℕ), cell (answer s) v = some k → Walk x.1 x.2 v k ∧ ∀ (l : ℕ), Walk x.1 x.2 v l → k ≤ l) ∧
+        (cell (answer s) v = none ↔ ∀ (k : ℕ), ¬Walk x.1 x.2 v k)

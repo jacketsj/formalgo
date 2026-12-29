@@ -1,0 +1,13 @@
+Source.lean:104:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  g ≥ 0
+  f ≥ 0
+  f - g ≥ 1
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+where
+ c := ↑(id b)
+ d := ↑(id a)
+ f := ↑a
+ g := ↑b

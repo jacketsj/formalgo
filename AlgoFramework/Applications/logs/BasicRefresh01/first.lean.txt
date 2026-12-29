@@ -1,0 +1,95 @@
+import Engine.Basic
+
+open Engine
+
+abbrev RefreshI := Nat × Nat
+abbrev RefreshO := Nat × Nat × Nat
+abbrev RefreshState := Nat × Nat
+
+def refreshDist (a b : Nat) : Nat := (a - b) + (b - a)
+
+theorem refreshDist_self (a : Nat) : refreshDist a a = 0 := by
+  simp [refreshDist]
+
+theorem refreshDist_triangle (a b c : Nat) :
+    refreshDist a c ≤ refreshDist a b + refreshDist b c := by
+  unfold refreshDist
+  omega
+
+def refreshLaw (i : RefreshI) (m : RefreshState)
+    (o : RefreshO) (n : RefreshState) : Prop :=
+  n = (i.1, o.1) ∧
+  o.2.1 = refreshDist i.1 m.1 ∧
+  (if i.2 + 1 ≤ refreshDist i.1 m.2 then
+    o.1 = i.1 ∧ o.2.2 = i.2 + 1
+   else
+    o.1 = m.2 ∧ o.2.2 = 0) ∧
+  refreshDist n.1 n.2 < i.2 + 1
+
+def refreshSpec : Protocol RefreshI RefreshO RefreshState where
+  initial := (0, 0)
+  step := refreshLaw
+
+def refreshHandle (x : RefreshState × RefreshI) :
+    RefreshState × RefreshO :=
+  let m := x.1
+  let i := x.2
+  let movement := refreshDist i.1 m.1
+  if i.2 + 1 ≤ refreshDist i.1 m.2 then
+    ((i.1, i.1), (i.1, movement, i.2 + 1))
+  else
+    ((i.1, m.2), (m.2, movement, 0))
+
+theorem refreshLocal (i : RefreshI) (m : RefreshState) :
+    refreshLaw i m (refreshHandle (m, i)).2 (refreshHandle (m, i)).1 := by
+  by_cases h : i.2 + 1 ≤ refreshDist i.1 m.2
+  · simp [refreshHandle, refreshLaw, h, refreshDist_self]
+  · simp [refreshHandle, refreshLaw, h]
+    all_goals omega
+
+theorem refreshBalance (i : RefreshI) (m : RefreshState)
+    (o : RefreshO) (n : RefreshState) (hs : refreshLaw i m o n) :
+    o.2.2 + refreshDist n.1 n.2 ≤ o.2.1 + refreshDist m.1 m.2 := by
+  rcases hs with ⟨hn, hm, hb, he⟩
+  subst n
+  change o.2.2 + refreshDist i.1 o.1 ≤ o.2.1 + refreshDist m.1 m.2
+  rw [hm]
+  have ht := refreshDist_triangle i.1 m.1 m.2
+  by_cases h : i.2 + 1 ≤ refreshDist i.1 m.2
+  · rw [if_pos h] at hb
+    rcases hb with ⟨hc, hq⟩
+    rw [hc, hq, refreshDist_self]
+    omega
+  · rw [if_neg h] at hb
+    rcases hb with ⟨hc, hq⟩
+    rw [hc, hq, Nat.zero_add]
+    exact ht
+
+theorem refreshOne : (Protocol.action default refreshHandle).Refines refreshSpec := by
+  refine Protocol.represents Eq ?_ ?_
+  · rfl
+  · rintro m _ i rfl
+    exact ⟨(refreshHandle (m, i)).1, refreshLocal i m, rfl⟩
+
+def refreshAll := Protocol.each (fun _ : Nat => refreshSpec)
+
+abbrev RefreshInput := List (Nat × RefreshI) × Nat
+
+def refreshGoal (x : RefreshInput) (ys : List RefreshO) : Prop :=
+  refreshAll.accepts x.1 ys ∧
+  (ys.map (fun o => o.2.2)).sum ≤ (ys.map (fun o => o.2.1)).sum
+
+theorem ok : (Protocol.replicas refreshHandle).batch.RunsFor
+    Protocol.within refreshGoal Protocol.volume := by
+  refine refreshOne.replicated.refine ?_
+  intro x ys valid trace
+  refine ⟨trace, ?_⟩
+  refine Protocol.each_account (s := fun _ : Nat => refreshSpec) trace
+    (fun o => o.2.2) (fun o => o.2.1)
+    (fun _ m => refreshDist m.1 m.2) ?_ ?_
+  · intro k
+    rfl
+  · intro k i m o n hs
+    exact refreshBalance i m o n hs
+
+-- build_all verified from ok

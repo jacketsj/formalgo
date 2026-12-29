@@ -1,0 +1,23 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Descent.lean:46:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  -?b / ?a
+in the target expression
+  Real.log (axisRatio (p + 1)) ≤ -(1 / (2 * (↑(p + 1) + 1)))
+
+E : Type u_1
+inst✝⁵ : NormedAddCommGroup E
+inst✝⁴ : InnerProductSpace ℝ E
+K : Set E
+inst✝³ : FiniteDimensional ℝ E
+inst✝² : MeasurableSpace E
+inst✝¹ : BorelSpace E
+μ : Measure E
+inst✝ : μ.IsAddHaarMeasure
+p : ℕ
+hdim : Module.finrank ℝ E = p + 1
+hp : 1 ≤ p
+r : ℝ
+hr : 0 < r
+z : E
+innerBall : Metric.closedBall z r ⊆ K
+Success : Chart E → Prop
+⊢ Real.log (axisRatio (p + 1)) ≤ -(1 / (2 * (↑(p + 1) + 1)))

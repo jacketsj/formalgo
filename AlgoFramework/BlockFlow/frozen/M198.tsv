@@ -1,0 +1,4 @@
+Engine.Library.FlatRuns.CSR.encodeRows_sorted	theorem	4180578541	-
+Engine.Library.FlatRuns.singleton_spec	theorem	371163788	-
+BlockFlow.Impl.Finite.Outer.singletonTrim_machine_cost	theorem	3794222298	-
+BlockFlow.Impl.Finite.Outer.singletonTrim_word	theorem	505937647	-

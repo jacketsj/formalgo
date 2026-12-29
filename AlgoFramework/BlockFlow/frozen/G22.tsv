@@ -1,0 +1,7 @@
+BlockFlow.Gen.dyadicScale	def	3468892319	2508557153
+BlockFlow.Gen.dyadicScale_lt_twice	theorem	1213899050	-
+BlockFlow.Gen.dyadicScale_pow	theorem	3095645709	-
+BlockFlow.Gen.le_dyadicScale	theorem	4024830754	-
+BlockFlow.Gen.scaleBits	def	2919446184	184718052
+BlockFlow.Gen.scaleBits_log	theorem	350021337	-
+BlockFlow.Gen.scaleBits_pos	theorem	758224789	-

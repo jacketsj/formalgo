@@ -1,0 +1,42 @@
+/home/jacketsj/proj/formalgo-setup/Trials/Ellipsoid.lean:75:29: error: Expected type must not contain free variables
+  (step rows (State.found x)).work ≤ 1
+
+Hint: Use the `+revert` option to automatically clean up and revert free variables
+/home/jacketsj/proj/formalgo-setup/Trials/Ellipsoid.lean:136:4: error: Type mismatch
+  hinv
+has type
+  Invariant rows (width (hi - lo) fuel) (State.found x)
+but is expected to have type
+  match
+    (have run := Job.iterate (step rows) fuel (State.searching lo hi);
+      {
+        result :=
+          match run.result with
+          | State.found x => some x
+          | State.searching lo hi => none,
+        work := run.work }).result with
+  | some x => Feasible rows x
+  | none => ¬∃ x, Feasible rows x
+/home/jacketsj/proj/formalgo-setup/Trials/Ellipsoid.lean:139:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce
+
+case searching
+rows : List Row
+lo hi gap : ℚ
+fuel : ℕ
+initial : ∀ (x : ℚ), Feasible rows x → lo ≤ x ∧ x ≤ hi
+separation : (∃ x, Feasible rows x) → ∃ a b, Feasible rows a ∧ Feasible rows b ∧ gap ≤ b - a
+small : width (hi - lo) fuel < gap
+hwork : (Job.iterate (step rows) fuel (State.searching lo hi)).work ≤ fuel * 1
+l u : ℚ
+hinv : Invariant rows (width (hi - lo) fuel) (State.searching l u)
+he : (Job.iterate (step rows) fuel (State.searching lo hi)).result = State.searching l u
+⊢ match
+    (have run := Job.iterate (step rows) fuel (State.searching lo hi);
+      {
+        result :=
+          match run.result with
+          | State.found x => some x
+          | State.searching lo hi => none,
+        work := run.work }).result with
+  | some x => Feasible rows x
+  | none => ¬∃ x, Feasible rows x

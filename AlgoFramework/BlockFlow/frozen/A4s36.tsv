@@ -1,0 +1,7 @@
+BlockFlow.MaxFlow.Input.ProviderFamily.public_contract	theorem	628171771	-
+BlockFlow.MaxFlow.Input.PublicContract	def	2628208040	501030193
+BlockFlow.MaxFlow.Input.core_budget	theorem	2001698340	-
+BlockFlow.MaxFlow.Input.publicAnswer	def	2504684110	3503985235
+BlockFlow.MaxFlow.Input.publicCharge	def	674309302	4053253553
+BlockFlow.MaxFlow.Input.publicCharge_le	theorem	3592195159	-
+BlockFlow.MaxFlow.Input.guarded_public_flow	theorem	303197079	-

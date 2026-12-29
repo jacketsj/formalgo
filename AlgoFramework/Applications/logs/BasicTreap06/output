@@ -1,0 +1,161 @@
+Source.lean:49:4: error: No goals to be solved
+Source.lean:64:26: error: Invalid argument name `hv` for function `Selection.omit_left`
+
+Hint: Perhaps you meant one of the following parameter names:
+  • `α`: h̵v̵α̲
+  • `L`: h̵v̵L̲
+  • `R`: h̵v̵R̲
+  • `P`: h̵v̵P̲
+  • `x`: h̵v̵x̲
+  • `l`: h̵v̵l̲
+  • `r`: h̵v̵r̲
+  • `r'`: h̵v̵r̲'̲
+  • `hr`: hv̵r̲
+  • `hx`: hv̵x̲
+  • `allL`: h̵v̵a̲l̲l̲L̲
+Source.lean:73:27: error: Application type mismatch: The argument
+  ht
+has type
+  Good (BinaryTree.node a l r)
+but is expected to have type
+  ¬?m.227.1 < (l, k).2
+in the application
+  Selection.omit_right hb ht
+Source.lean:48:10: warning: This simp argument is unused:
+  splitTree
+
+Hint: Omit it from the simp argument list.
+  simp [splitT̵r̵e̵e̵,̵ ̵s̵p̵l̵i̵t̵Post]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:53:12: warning: This simp argument is unused:
+  splitTree
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵T̵r̵e̵e̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:65:12: warning: This simp argument is unused:
+  splitTree
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵T̵r̵e̵e̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:90:14: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≥ 0
+  a ≥ 0
+  a - b ≥ 0
+where
+ a := ↑value✝.2
+ b := ↑value✝¹.2
+Source.lean:90:14: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≥ 0
+  a ≥ 0
+  a - b ≥ 1
+where
+ a := ↑value✝¹.2
+ b := ↑value✝.2
+Source.lean:114:10: warning: This simp argument is unused:
+  joinTree
+
+Hint: Omit it from the simp argument list.
+  simp ̵[̵j̵o̵i̵n̵T̵r̵e̵e̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:119:12: warning: This simp argument is unused:
+  joinTree
+
+Hint: Omit it from the simp argument list.
+  simp ̵[̵j̵o̵i̵n̵T̵r̵e̵e̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:123:14: warning: This simp argument is unused:
+  joinTree
+
+Hint: Omit it from the simp argument list.
+  simp [j̵o̵i̵n̵T̵r̵e̵e̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:131:14: warning: This simp argument is unused:
+  joinTree
+
+Hint: Omit it from the simp argument list.
+  simp [j̵o̵i̵n̵T̵r̵e̵e̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:202:12: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  h ≥ 0
+  g ≥ 0
+  f ≥ 0
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  b ≥ 0
+  a ≥ 0
+  a - b ≥ 0
+  a - c ≥ 0
+  3*a - f - g - h ≤ -1
+where
+ a := ↑(BinaryTree.height s)
+ b := ↑(BinaryTree.height (l, m).1)
+ c := ↑(BinaryTree.height (l, m).2)
+ d := ↑(BinaryTree.height (e, r).2)
+ f := ↑(BinaryTree.height m)
+ g := ↑(BinaryTree.height l)
+ h := ↑(BinaryTree.height r)
+Source.lean:235:14: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  i ≥ 0
+  h ≥ 0
+  g ≥ 0
+  f ≥ 0
+  f - g ≥ -1
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  b ≥ 0
+  a ≥ 0
+  a - b ≥ 0
+  a - c ≥ 0
+  4*a - f - g - h - i ≤ -2
+where
+ a := ↑(BinaryTree.height s)
+ b := ↑(BinaryTree.height (l, m).1)
+ c := ↑(BinaryTree.height (l, m).2)
+ d := ↑(BinaryTree.height (e, r).2)
+ f := ↑(BinaryTree.height l)
+ g := ↑(BinaryTree.height t)
+ h := ↑(BinaryTree.height m)
+ i := ↑(BinaryTree.height r)
+Source.lean:201:18: warning: This simp argument is unused:
+  splitTree
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵T̵r̵e̵e̵,̵ ̵joinTree, heightBudget]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:201:29: warning: This simp argument is unused:
+  joinTree
+
+Hint: Omit it from the simp argument list.
+  simp [splitTree, j̵o̵i̵n̵T̵r̵e̵e̵,̵ ̵heightBudget]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:234:20: warning: This simp argument is unused:
+  splitTree
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵T̵r̵e̵e̵,̵ ̵joinTree, heightBudget, BinaryTree.height]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:234:31: warning: This simp argument is unused:
+  joinTree
+
+Hint: Omit it from the simp argument list.
+  simp [splitTree, j̵o̵i̵n̵T̵r̵e̵e̵,̵ ̵heightBudget, BinaryTree.height]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
