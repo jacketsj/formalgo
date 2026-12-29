@@ -9,6 +9,8 @@ import Formalgo.Core.RealRAM
 import Formalgo.Core.WordRAM
 import Formalgo.Core.TDWordRAM
 import Formalgo.Core.TDAlgorithm
+import Formalgo.Core.Channel
+import Formalgo.Core.Randomized
 import Formalgo.Core.IOSpec
 import Formalgo.Core.Runnable
 import Formalgo.Core.Algorithm
