@@ -1,0 +1,10 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Marginals.lean:19:25: error(lean.unknownIdentifier): Unknown identifier `factor`
+/home/jacketsj/proj/formalgo-setup/Applications/Marginals.lean:26:30: error(lean.unknownIdentifier): Unknown identifier `marginal`
+/home/jacketsj/proj/formalgo-setup/Applications/Marginals.lean:30:3: error: Function expected at
+  decay miss law q
+but this term has type
+  Decay (process miss) law q fun s => ↑s.card
+
+Note: Expected a function because this term is being applied to the argument
+  factor
+/home/jacketsj/proj/formalgo-setup/Applications/Marginals.lean:36:14: error(lean.unknownIdentifier): Unknown identifier `law`

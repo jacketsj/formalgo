@@ -1,0 +1,6 @@
+/home/jacketsj/proj/formalgo-setup/Applications/AssistedB.lean:13:2: warning: 'all_goals split <;> simp_all <;> omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo-setup/Applications/AssistedB.lean:13:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`

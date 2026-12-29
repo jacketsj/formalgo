@@ -1,0 +1,306 @@
+\section{Partitioning Algorithm}\label{sec:construct-next-partition}
+
+The partitioning algorithm starts with the partition $\mathcal P_1=\{\{v\}:v\in V\}$ of singleton clusters. The algorithm then iteratively constructs partition $\mathcal P_{i+1}$ given the current partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_i$. The lemma below establishes this iterative algorithm, where we substitute $L$ for $i$.
+
+\begin{theorem}\label{thm:cut-approx-next-level}
+Consider a capacitated graph $G=(V,E)$, and let $\alpha\ge1$ be a parameter. Suppose there exist partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ that satisfy the three properties in \Cref{lem:cut-approx}, i.e.,
+ \begin{enumerate}
+ \item $\mathcal P_1$ is the partition $\{\{v\}:v\in V\}$ of singleton clusters.
+ \item For each $i\in[L-1]$, the collection of vertex weightings $\{\mathrm{deg}_{\partial\mathcal P_i\cup\partial C}|_C\in\mathbb R^V_{\ge0}:C\in\mathcal P_{i+1}\}$ mixes simultaneously in $G$ with congestion $\alpha=O(\log^5(nW))$.\label{item:algo-2}
+ \item For each $i\in[L-1]$, there is a flow in $G$ with congestion $\beta=O(\log^3(nW))$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{i+1}}(v)$ flow and receives at most $\frac12\deg_{\partial\mathcal P_i}(v)$ flow. \label{item:algo-3}
+ \end{enumerate}
+Then, there is an algorithm that constructs partition $\mathcal P_{L+1}$ such that properties~(\ref{item:algo-2}) and~(\ref{item:algo-3}) hold for $i=L$ as well. The algorithm runs in $\tilde O(m)$ time.
+\end{theorem}
+
+We remark that the parameters $\alpha=O(\log^5(nW))$ and $\beta=O(\log^3(nW))$, which result in an overall quality of $O(\log^{10}(nW))$, are far from optimized. We aim for a clean and modular exposition over the optimization of logarithmic factors, leaving the latter open for future work.
+
+Before we describe the algorithm, we first show that $O(\log(nW))$ iterations suffice to obtain a congestion-approximator.
+
+\begin{claim}\label{clm:L}
+After $L=O(\log(nW))$ iterations, we have $\mathcal P_L=\{V\}$, and $\mathcal C$ is a congestion-approximator with quality $O(\log^{10}(nW))$.
+\end{claim}
+\begin{proof}
+We first claim that $\delta\mathcal P_{i+1}\le\delta\mathcal P_i/2$ for all $i\in[L]$. By property~(\ref{item:algo-3}), there is a flow that sends a total of $\deg_{\partial\mathcal P_{i+1}}(V)$ flow among the vertices, and receives a total of at most $\frac12\deg_{\partial\mathcal P_i}(V)$ flow among the vertices. Since the total flow sent equals the total flow received, we have $\deg_{\partial\mathcal P_{i+1}}(V)\le\frac12\deg_{\partial\mathcal P_i}(V)$, or equivalently, $\delta\mathcal P_{i+1}\le\frac12\delta\mathcal P_i$.
+
+The guarantee $\delta\mathcal P_{i+1}\le\frac12\delta\mathcal P_i$ ensures that for $L=O(\log(nW))$, we must have $\delta\mathcal P_L<1$. Since all edge capacities are assumed to be at least $1$, we conclude that $\delta\mathcal P_L=0$ and $\mathcal P_L=\{V\}$, fulfilling property~(\ref{item:cut-approx-1}) of \Cref{thm:cut-approx}. By \Cref{thm:cut-approx}, we obtain a congestion-approximator with quality $16L^2\alpha\beta=O(\log^{10}(nW))$.
+\end{proof}
+
+The rest of this section is dedicated to proving \Cref{thm:cut-approx-next-level}.
+Throughout the section, we fix the input graph $G=(V,E)$ as well as the current partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$. We also define $\mathcal R_{\ge 1},\ldots,\mathcal R_{\ge L}$ and $\mathcal C=\bigcup_{i\in[L]}\mathcal R_{\ge i}$ according to \Cref{lem:cut-approx}.
+
+At a high level, our algorithm proceeds similarly to expander decomposition algorithms like \cite{SW19}, where expanders are defined with respect to the vertex weighting $\deg_{\partial\mathcal P_L}$ of partition $\mathcal P_L$. We iteratively decompose the graph using the cut-matching game of \cite{KRV09}: for each cluster of the decomposition, we either compute a low-conductance cut or certify that the current cluster is mixing (or in \cite{SW19} terms, a nearly expander). The matching step of the cut-matching game requires a call to approximate min-cut/max-flow, but recall that the partitions $\mathcal P_1,\ldots,\mathcal P_L$ only form a pseudo-congestion-approximator. Luckily, we can modify the graph in a way that the pseudo-congestion-approximator can be adapted to an actual congestion-approximator for the new graph. We then black-box a cut/flow algorithm on this new graph, and then modify the cut and flow to fit the old graph in a way that suffices for the cut-matching game.
+
+In more detail, we break down this section as follows:
+\begin{enumerate}
+\item In \Cref{sec:cut-approximator}, we show that $\mathcal C$ can be used to construct a congestion-approximator for slightly modified graphs.
+\item In \Cref{sec:cut-flow-algo}, we cite the (approximate) \emph{fair cut/flow} algorithm of~\cite{LNPS23}, which computes a cut/flow pair with desirable properties given a congestion-approximator.
+\item In \Cref{sec:CMG-trimming}, we introduce the cut-matching game as well as a trimming procedure similar to~\cite{SW19}. Both the cut-matching game and the trimming step use the fair cut/flow algorithm (\Cref{sec:cut-flow-algo}) on the modified graphs for which we have a congestion-approximator (\Cref{sec:cut-approximator}).
+\item Finally, in \Cref{sec:clustering-algo}, we establish \Cref{thm:cut-approx-next-level}. We present the recursive clustering algorithm that computes the next partition $\mathcal P_{L+1}$ given the current partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$. It uses the cut-matching game and trimming procedures of \Cref{sec:CMG-trimming}.
+\end{enumerate}
+
+
+\subsection{Congestion-approximator}\label{sec:cut-approximator}
+
+We first show how to build a congestion-approximator on certain graph instances that show up in our algorithm. We define these graph instances below.
+\begin{definition}[{$G[A,\gamma,\mathbf s,\mathbf t]$}]\label{def:H}
+For given vertex set $A\subseteq V$, parameter $\gamma\in(0,1]$, and vertex weightings $\mathbf s,\mathbf t\in\mathbb R^A_{\ge0}$, define the graph $G[A,\gamma,\mathbf s,\mathbf t]$ as follows:
+ \begin{itemize}
+ \item Start with the graph $G[A]$.
+ \item Add new vertices $x$, $s$, and $t$.
+ \item For each vertex $v\in A$, add an edge $(x,v)$ with capacity $\gamma\deg_{\partial_G\mathcal P_L\cup\partial_GA}(v)$.
+ \item For each vertex $v\in A$, add an edge $(s,v)$ with capacity $\mathbf s(v)$.
+ \item For each vertex $v\in A$, add an edge $(t,v)$ with capacity $\mathbf t(v)$.
+ \end{itemize}
+\end{definition}
+
+To understand these instances, recall a fact about $\mathcal C$ that follows from \Cref{lem:cut-approx}.
+
+\begin{fact}\label{fact:C}
+For any demand $\mathbf b\in\mathbb R^V$ satisfying $|\mathbf b(C)|\le\delta C$ for all $C\in\mathcal C$, there exists a demand $\mathbf b'\in\mathbb R^V$ satisfying $|\mathbf b'|\le\deg_{\partial\mathcal P_L}$ and a flow in $G$ routing demand $\mathbf b-\mathbf b'$ with congestion $\kappa$, where we define $\kappa=16L^2\alpha\beta$.
+\end{fact}
+
+Suppose we start with the entire graph $G$, and then add a vertex $x$ connected to each vertex $v\in V$ with an edge of capacity $\deg_{\partial\mathcal P_L}(v)$. In the setting of \Cref{fact:C}, suppose we wish to route the demand $\mathbf b$. We start with the flow routing demand $\mathbf b-\mathbf b'$ as promised by \Cref{fact:C}. To route the remaining demand $\mathbf b'$, we simply use the new edges incident to $x$: for each vertex $v\in V$, send $|\mathbf b'(v)|\le\deg_{\partial\mathcal P_L}$ flow along the edge $(x,v)$ in the proper direction, which is a flow with congestion $1$. Overall, we obtain a flow routing demand $\mathbf b$ with congestion $\kappa+1$, and with some more work, we can show that $\mathcal C$ is a congestion approximator of the new graph.
+
+For our algorithm, we actually work with graphs as described in \Cref{def:H}. In particular, the base graphs are induced subgraphs, and there are additional vertices $s$ and $t$. One issue is that the newly added edges may also contribute to the values of $\delta C$ for $C\in\mathcal C$.\footnote{This issue is also present in the example with the entire graph, but can be resolved by investigating the structure of $\mathcal C$.} Nevertheless, we show in the lemma below that as long as $A,\mathbf s,\mathbf t$ are ``well-behaved'', we can modify $\mathcal C$ into a congestion approximator for $G[A,\gamma,\mathbf s,\mathbf t]$.
+
+\begin{lemma}\label{lem:cut-approx-A}
+Consider partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ for a graph $G=(V,E)$ that satisfy the three properties in \Cref{lem:cut-approx}, and define the partitions $\mathcal R_{\ge 1},\ldots,\mathcal R_{\ge L}$ and $\mathcal C=\bigcup_{i\in[L]}\mathcal R_{\ge i}$ according to \Cref{lem:cut-approx}. Fix vertex set $A\subseteq V$, parameter $\gamma\in(0,1]$, and vertex weightings $\mathbf s,\mathbf t\in\mathbb R^A_{\ge0}$ on $A$, and denote the graph $G[A,\gamma,\mathbf s,\mathbf t]$ by $H=(V_H,E_H)$. Consider a parameter $\beta\ge1$ such that the following assumption holds:
+\begin{enumerate}[\ensuremath{(\star)}]
+\item $\mathbf s(C\cap A)+\mathbf t(C\cap A)+\gamma\cdot \delta_G(C\cap A)\le\beta\cdot \delta_GC$ for all $C\in\mathcal C$. \label{item:property-Ast1}
+\end{enumerate}
+Let $\mathcal C|_A$ be the collection $\{C\cap A:C\in\mathcal C\}$.
+Then, $\mathcal C|_A\cup\{\{x\},\{s\},\{t\}\}$ is a congestion-approximator of $H$ with quality $O(\beta\gamma^{-1}\kappa)$.
+\end{lemma}
+
+For the rest of \Cref{sec:cut-approximator}, we prove \Cref{lem:cut-approx-A}. Consider a demand $\mathbf b\in\mathbb R^{A\cup\{x,s,t\}}$ satisfying $|\mathbf b(C\cap A)|\le\delta_H(C\cap A)$ for all $C\in\mathcal C$ as well as $|\mathbf b(v)|\le\delta_H\{v\}$ for $v\in\{x,s,t\}$. We want to establish a flow on $H$ routing demand $\mathbf b$ with congestion $O(\beta\gamma^{-1}\kappa)$.
+
+We first handle the demand at $x$, $s$, and $t$. For each edge $(x,v)$ where $v\in A$, route $\mathbf b(x)/\deg_H(x)\cdot c_H(x,v)$ flow from $x$ to $v$ (or $-\mathbf b(x)/\deg_H(x)\cdot c_H(x,v)$ flow from $v$ to $x$, whichever is nonnegative). Since $|\mathbf b(x)|=|\mathbf b(\{x\})|\le\delta_H\{x\}=\deg_H(x)$, we route at most $c_H(x,v)$ flow along each edge $(x,v)$. Analogously, for each edge $(s,v)$ where $v\in A$, route $\mathbf b(s)/\deg_H(s)\cdot c_H(s,v)$ flow from $s$ to $v$, and for each edge $(t,v)$ where $v\in A$, route $\mathbf b(t)/\deg_H(t)\cdot c_H(t,v)$ flow from $t$ to $v$. By the same argument, we route at most $c_H(s,v)$ and $c_H(t,v)$ flow along each edge $(s,v)$ and $(t,v)$, respectively. In other words, the routing so far has congestion $1$.
+
+After this initial routing, vertices $x$, $s$, and $t$ no longer have any demand, and each vertex $v\in S$ receives at most $c_H(x,v)+c_H(s,v)+c_H(t,v)=c(\{x,s,t\},v)$ additional demand in absolute value. In other words, if $\widetilde{\mathbf b}$ is the new demand that must be routed, we have $\widetilde{\mathbf b}(x)=\widetilde{\mathbf b}(s)=\widetilde{\mathbf b}(t)=0$ and $|\mathbf b(v)-\tilde{\mathbf  b}(v)|\le c_H(\{x,s,t\},v)$.
+
+In order to invoke \Cref{fact:C}, our next goal is to show the following.
+\begin{claim}\label{clm:claim-b}
+$|\widetilde{\mathbf b}(C\cap A)|\le (1+2\beta+2\gamma)\delta_GC$ for all $C\in\mathcal C$.
+\end{claim}
+\begin{proof}
+We first bound $|\mathbf b(C\cap A)-\widetilde{\mathbf b}(C\cap A)|$ as
+\begin{align*}
+|\mathbf b(C\cap A)-\widetilde{\mathbf b}(C\cap A)|\le\sum_{v\in C\cap A}|\mathbf b(v)-\widetilde{\mathbf b}(v)|\le\sum_{v\in C\cap A}c_H(\{x,s,t\},v)=c_H(\{x,s,t\},C\cap A).
+\end{align*}
+Next, we bound $|\mathbf b(C\cap A)|$ as follows. By assumption, we have $|\mathbf b(C\cap A)|\le\delta_H(C\cap A)$. By construction of $H$, we have
+\begin{align*}
+\delta_H(C\cap A)=c_G(C\cap A,A\setminus C)+c_H(\{x,s,t\},C\cap A)\le\delta_GC+c_H(\{x,s,t\},C\cap A).
+\end{align*}
+Putting everything together, we obtain
+\begin{gather}
+|\widetilde{\mathbf b}(C\cap A)|\le|\mathbf b(C\cap A)-\widetilde{\mathbf b}(C\cap A)|+|\mathbf b(C\cap A)|\le\delta_GC+2c_H(\{x,s,t\},C\cap A).\label{eq:tilde-b}
+\end{gather}
+It remains to bound $c_H(\{x,s,t\},C\cap A)$, which we split into $c_H(\{s,t\},C\cap A)+c_H(\{x\},C\cap A)$. By construction of $H=G[A,\gamma,\mathbf s,\mathbf t]$, we have
+\[ c_H(\{s,t\},C\cap A)=\mathbf s(C\cap A)+\mathbf t(C\cap A) \]
+and
+\[ c_H(\{x\},C\cap A)=\gamma\cdot\deg_{\partial_G\mathcal P_L\cup\partial_G A}(C\cap A)\le\gamma\cdot\deg_{\partial_G\mathcal P_L}(C\cap A)+\gamma\cdot\deg_{\partial_G A}(C\cap A) .\]
+We now bound the individual terms $\deg_{\partial_G\mathcal P_L}(C\cap A)$ and $\deg_{\partial_G A}(C\cap A)$ above. For $\deg_{\partial_G A}(C\cap A)$, we claim the bound $\deg_{\partial_G A}(C\cap A)\le\delta_G(C\cap A)$: any edge in $\partial_G A$ with an endpoint in $C\cap A$ has its other endpoint outside $C\cap A$, so the edge must be in $\partial_G(C\cap A)$, and the claimed bound holds. For $\deg_{\partial_G\mathcal P_L}(C\cap A)$, we claim the bound $\deg_{\partial_G\mathcal P_L}(C\cap A)\le\deg_{\partial_G\mathcal P_L}(C)\le\delta_GC$. The first inequality is trivial, and for the second inequality, observe that by construction of $\mathcal C$, each set $C\in\mathcal C$ is a subset of some cluster in the partition $\mathcal P_L$. It follows that any edge in $\partial_G\mathcal P_L$ with an endpoint in $C$ has its other endpoint outside $C$, so the edge must be in $\partial_GC$, and we conclude that $\deg_{\partial_G\mathcal P_L}(C)\le\delta_GC$.
+
+Continuing from (\ref{eq:tilde-b}), we conclude that
+\begin{align*}
+|\widetilde{\mathbf b}(C\cap A)|&\le\delta_GC+2c_H(\{x,s,t\},C\cap A)
+\\&=\delta_GC+2c_H(\{s,t\},C\cap A)+2c_H(\{x\},C\cap A)
+\\&\le\delta_GC+2(\mathbf s(C\cap A)+\mathbf t(C\cap A))+2(\gamma\cdot\deg_{\partial_G\mathcal P_L}(C\cap A)+\gamma\cdot\deg_{\partial_G A}(C\cap A))
+\\&\le\delta_GC+2(\mathbf s(C\cap A)+\mathbf t(C\cap A))+2(\gamma\cdot\delta_GC+\gamma\cdot\delta_G(C\cap A))
+\\&\stackrel{\mathclap{\ref{item:property-Ast1}}}\le\delta_GC+2\beta\cdot\delta_GC+2\gamma\cdot\delta_GC,
+\end{align*}
+finishing the proof.
+\end{proof}
+
+ Let $\widetilde{\mathbf b}'\in\mathbb R^V$ be the vector $\widetilde{\mathbf b}\in\mathbb R^{A\cup\{x,s,t\}}$ without entries $\widetilde{\mathbf b}(x),\widetilde{\mathbf b}(s),\widetilde{\mathbf b}(t)$ and with new entries $\widetilde{\mathbf b}'(v)=0$ for all $v\in V\setminus A$. Since $\widetilde{\mathbf b}$ is a demand with $\widetilde{\mathbf b}(x)=\widetilde{\mathbf b}(s)=\widetilde{\mathbf b}(t)=0$, we have that $\widetilde{\mathbf b}'$ is also a demand, i.e., the coordinates sum to $0$. By \Cref{clm:claim-b}, we have
+\[ |\widetilde{\mathbf b}'(C)|=|\widetilde{\mathbf b}(C\cap A)|\le(1+2\beta+2\gamma)\delta_GC ,\]
+so we can apply \Cref{fact:C} on demand $\widetilde{\mathbf b}'/(1+2\beta+2\gamma)$ to obtain a demand $\mathbf b'\in\mathbb R^V$ satisfying $|\mathbf b'|\le\deg_{\partial_G\mathcal P_L}$ and a flow on $G$ routing demand $\widetilde{\mathbf b}'/(1+2\beta+2\gamma)-\mathbf b'$ with congestion $\kappa$. Scaling this flow by factor $(1+2\beta+2\gamma)$, we obtain a flow $f'$ on $G$ routing demand $\widetilde{\mathbf b}'-(1+2\beta+2\gamma) \mathbf b'$ with congestion $(1+2\beta+2\gamma)\kappa$.
+
+Next, imagine contracting $V\setminus A$ into a single vertex labeled $x$, so that each edge $(v,x)$ has capacity $\deg_{\partial_G A}(v)$. Consider the corresponding flow $f'$ on this contracted graph, which sends at most $(1+2\beta+2\gamma)\kappa\deg_{\partial_G A}(v)$ flow on each edge $(v,x)$. Now consider the exact same flow on $H$, whose edges $(v,x)$ have capacities $\gamma\deg_{\partial_G\mathcal P_L\cup\partial_G A}(v)$ instead of $\deg_{\partial_G A}(v)$. These capacities are at least $\gamma$ times the capacities of the contracted graph, so the corresponding flow has congestion at most a factor $1/\gamma$ larger. We have established a flow on $H$ routing demand $\widetilde{\mathbf b}'-(1+2\beta+2\gamma) \mathbf b'$ with congestion $\gamma^{-1}(1+2\beta+2\gamma)\kappa$.
+
+Finally, since demand $(1+2\beta+2\gamma)\mathbf b'$ satisfies $|(1+2\beta+2\gamma)\mathbf b'|\le(1+2\beta+2\gamma)\deg_{\partial_G\mathcal P_L}$, we can directly route the demand along the edges $(v,x)$ of capacity $\gamma\deg_{\partial_G\mathcal P_L\cup\partial_G A}(v)$, which is a routing with congestion $\gamma^{-1}(1+2\beta+2\gamma)$.
+
+Adding up all three routings, we have routed the initial demand $\mathbf b$ with congestion $1+\gamma^{-1}(1+2\beta+2\gamma)\kappa+\gamma^{-1}(1+2\beta+2\gamma)=O(\beta\gamma^{-1}\kappa)$, concluding the proof.
+
+\subsection{Fair Cut/Flow Algorithm}\label{sec:cut-flow-algo}
+
+Given a congestion-approximator, the most convenient min-cut/max-flow algorithm is the \emph{fair cut/flow} algorithm of~\cite{LNPS23}. We state the definition of a fair cut/flow and then cite the main result of~\cite{LNPS23}.
+
+\begin{definition}[Fair cut/flow]
+Let $G=(V,E)$ be an undirected graph with edge capacities $c\in\mathbb{R}_{>0}^{E}$.
+Let $s,t$ be two vertices in $V$. For any parameter $\alpha\ge 1$,
+we say that an $(s,t)$ cut $S\subseteq V$ and a feasible flow $f$ is an \emph{$\alpha$-fair $(s,t)$-cut/flow pair}
+if for each edge $(u,v)\in\partial S$ with $u\in S$ and $v\in T$, the flow $f$ sends at least $\frac{1}{\alpha}\cdot c(u,v)$ flow along the edge in the direction from $u$ to $v$.
+\end{definition}
+
+\begin{fact}\label{fact:fair-cut}
+For any $\alpha$-fair $(s,t)$-cut/flow pair $(S,f)$, the cut $\partial S$ is an $\alpha$-approximate minimum $(s,t)$-cut.
+\end{fact}
+
+\begin{theorem}[Fair cut/flow algorithm~\cite{LNPS23}]\label{thm:fair-cut-LNPS}
+Consider a graph $G=(V,E)$, two vertices $s,t\in V$, and error parameter $\epsilon\in(0,1]$. Given a congestion-approximator $\mathcal C$ with quality $\kappa$, there is an algorithm that outputs a $(1+\epsilon)$-fair $(s,t)$-cut/flow pair in $\tilde{O}((\kappa/\epsilon)^{O(1)}(K+m))$ time where $K=\sum_{C\in\mathcal C}|C|$.
+\end{theorem}
+
+%We remark that the algorithm of \thm{fair-cut-LNPS} as described in~\cite{LNPS23} actually uses congestion-approximators for \emph{induced subgraphs with boundary vertices} $G\{U\}$ defined as follows: start with induced subgraph $G[U]$, and for each edge $e=(u,v)\in \pt U$ with endpoint $u$ in $U$, create a new vertex $x_{e}$ and add the edge $(x_{e},u)$ to $G\{U\}$ of the same capacity as $e$. On the other hand, we only assume a congestion-approximator for the entire graph $G$, so we have to convert this congestion-approximator to one for $G\{U\}$ for any $U\s V$. Here is one way to do so: for each edge $e=(u,v)\in\pt U$ with endpoint $u$ in $U$, subdivide the edge by adding a middle vertex $x_e$, and lower the capacity of edge $(v,x_e)$ to $\be$ times the original capacity. The algorithm of \thm{fair-cut-LNPS} uses the Almost-Fair Cut subroutine from Theorem~4.1 of~\cite{LNPS23}, and then removes all 
+
+We remark that the fair cut/flow algorithm above is not the fastest available algorithm. However, it is conceptually the easiest for our purposes, and we believe that future work may improve the running time of fair cut/flow algorithms to approach those of standard approximate cut/flow algorithms. Hence, we decide to black-box a fair cut/flow algorithm rather than starting with a standard cut/flow algorithm and massaging it to work in our setting.
+
+To apply \Cref{thm:fair-cut-LNPS} to the graph $H=G[A,\gamma,\mathbf s,\mathbf t]$ with the congestion-approximator of \Cref{lem:cut-approx-A}, we need to bound $K$ for the congestion-approximator $\mathcal C|_A\cup\{\{x\},\{s\},\{t\}\}$. %by a matrix. Each row is indexed by a set $C\in\mathcal C|_A\cup\{\{x\},\{s\},\{t\}\}$, each column is indexed by a vertex $v\in A\cup\{x,s,t\}$, and entry $(C,v)$ equals $1/\delta_HC$ if $v\in C$ and $0$ otherwise.
+Recall that $\mathcal C=\bigcup_{i\in[L]}\mathcal R_{\ge i}$ is the union of $L$ partitions of $V$, so $\mathcal C|_A$ is the union of $L$ partitions of $A$. So $K=L|A|+3$, where the $+3$ comes from the singletons in $\{\{x\},\{s\},\{t\}\}$. %The values $\delta_HC$ for all $C\in\mathcal C|_A\cup\{\{x\},\{s\},\{t\}\}$ can be computed in $O(L|E_H|)=O(L(|A|+m'))$ time, where $m'$ is the number of edges in $G$ incident to vertices in $A$, and the matrix can also be computed in this time.
+It follows that \Cref{thm:fair-cut-LNPS} runs in time $\tilde O((\kappa/\epsilon)^{O(1)}(K+|E(H)|))=\tilde O((\kappa/\epsilon)^{O(1)}(L|A|+m'))$ where $m'$ is the number of edges in $G$ incident to vertices in $A$.
+
+We conclude this section with the main subroutine that we use to construct partition $\mathcal P_{L+1}$. Note that the assumption~\ref{item:property-Ast2} below remains unchanged.
+
+\begin{theorem}[Flow/cut subroutine]\label{thm:fair-cut}
+Consider partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ for a graph $G=(V,E)$ that satisfy the three properties in \Cref{lem:cut-approx}, and define the partitions $\mathcal R_{\ge 1},\ldots,\mathcal R_{\ge L}$ and $\mathcal C=\bigcup_{i\in[L]}\mathcal R_{\ge i}$ according to \Cref{lem:cut-approx}. Fix vertex set $A\subseteq V$, parameter $\gamma\in(0,1]$, and vertex weightings $\mathbf s,\mathbf t\in\mathbb R^A_{\ge0}$ on $A$, and denote the graph $G[A,\gamma,\mathbf s,\mathbf t]$ by $H=(V_H,E_H)$. Consider a parameter $\beta\ge1$ such that the following assumption holds:
+\begin{enumerate}[\ensuremath{(\star)}]
+\item $\mathbf s(C\cap A)+\mathbf t(C\cap A)+\gamma\cdot \delta_G(C\cap A)\le\beta\cdot \delta_GC$ for all $C\in\mathcal C$. \label{item:property-Ast2}
+\end{enumerate}
+Let $\mathcal C|_A$ be the collection $\{C\cap A:C\in\mathcal C\}$.
+Then, given two vertices $s,t\in V$ and error parameter $\epsilon\in(0,1]$, there is an algorithm that outputs a $(1+\epsilon)$-fair $(s,t)$-cut/flow pair in $\tilde{O}((L\alpha\beta/\epsilon)^{O(1)}(|A|+m'))$ time, where $m'$ is the number of edges in $G$ incident to vertices in $A$.
+\end{theorem}
+
+\subsection{Cut-Matching Game and Trimming}\label{sec:CMG-trimming}
+
+We follow the cut-matching game treatment in \cite{SW19}: either find a ``balanced'' cut of small capacity, or ensure that a ``large'' part of the graph mixes with low congestion. The following lemma is similar to Theorem~2.2 of~\cite{SW19} with one key difference: there is no built-in flow subroutine, so the algorithm makes black-box calls to the fair cut/flow algorithm of~\Cref{thm:fair-cut}.
+
+In past work~\cite{RST14,AKL24}, the analysis of the cut-matching game for capacitated graphs has only been sketched, referencing the fact that a capacitated graph can be modelled by an uncapacitated graph with parallel edges (at a cost). For completeness, we provide a full proof of this capacitated case in \Cref{sec:CMG}.
+
+\begin{restatable}[Cut-Matching]{theorem}{CMG}\label{thm:CMG}
+Consider a graph $G=(V,E)$ with integral edge capacities in the range $[1,W]$. Let $A\subseteq V$ be a vertex subset, let $\phi,\eta>0$ be parameters, and define $\mathbf d\in\mathbb R^A_{\ge0}$ as $\mathbf d=\textup{deg}_{\partial\mathcal P_L\cup\partial A}|_A$. Suppose that the following assumption holds:
+ \begin{enumerate}[\ensuremath{(\diamond)}]
+ \item There is a flow on $G$ with congestion $\kappa$ such that each vertex $v\in A$ is the source of $c_G(\{v\},V\setminus A)$ flow and each vertex $v\in V$ is the sink of at most $\deg_{\partial\mathcal P_L}(v)$ flow.\label{item:assumption-CMG}
+ \end{enumerate}
+
+There exists parameter $T=O(\log^2(nW))$ and a randomized, Monte Carlo algorithm that outputs a (potentially empty) set $R\subseteq V$ such that
+ \begin{enumerate}
+ \item $\delta_{G[A]}R\le\phi\mathbf d(R)+\frac\phi{6 T}\mathbf d(A)$,\label{item:CMG-property-1}
+ \item $\mathbf d(R)\le\frac23\mathbf d(A)$, and\label{item:CMG-property-2}
+ \item Either $\mathbf d(R)\ge\mathbf d(A)/(6 T)$, or the vertex weighting $\mathbf d|_{A\setminus R}$ mixes in $G[A]$ with congestion $5 T/\phi$ with high probability.\label{item:CMG-property-3}
+ \end{enumerate}
+The algorithm makes at most $T$ calls to \Cref{thm:fair-cut} with parameters \[A\gets A,\,\epsilon\gets\frac1{18 T^2},\,\gamma\gets\frac{\epsilon\phi}2,\,\beta\gets\max\{1,(24\phi+\epsilon\gamma)(\kappa+2)\} .\]
+Outside these calls, the algorithm takes an additional $O((|A|+m')\log^4(nW))$ time, where $m'$ is the number of edges in $G$ incident to vertices in $A$.
+\end{restatable}
+
+Property~(\ref{item:CMG-property-3}) asserts that either an approximately balanced cut is found, or the vertex weighting $\mathbf d|_{A\setminus R}$ mixes with low congestion (with high probability). In our algorithm for \Cref{thm:cut-approx-next-level}, we actually want the weighting $\mathbf d_{A\setminus R}+\deg_{\partial R}$ to mix in the second case. To guarantee this stronger property, we augment the set $R$ into $R\cup B$ through one additional call to the fair cut/flow algorithm of~\Cref{thm:fair-cut}. The algorithm is similar to the flow-based \emph{expander trimming} procedure in~\cite{SW19}. For completeness, we defer the algorithm and proof to \Cref{sec:trimming}. Note that the setting, including assumption~\ref{item:assumption-trimming}, is the same as \Cref{thm:CMG}.
+\begin{restatable}[Trimming]{theorem}{Trimming}\label{thm:trimming}
+Consider a graph $G=(V,E)$ with integral edge capacities in the range $[1,W]$. Let $A\subseteq V$ be a vertex subset, let $\phi,\kappa>0$ be parameters, and define $\mathbf d\in\mathbb R^A_{\ge0}$ as $\mathbf d=\textup{deg}_{\partial\mathcal P_L\cup\partial A}|_A$. Suppose that the following assumption holds:
+ \begin{enumerate}[\ensuremath{(\diamond)}]
+ \item There is a flow on $G$ with congestion $\kappa$ such that each vertex $v\in A$ is the source of $c_G(\{v\},V\setminus A)$ flow and each vertex $v\in V$ is the sink of at most $\deg_{\partial\mathcal P_L}(v)$ flow.\label{item:assumption-trimming}
+ \end{enumerate}
+There is a deterministic algorithm that inputs a subset $R\subseteq A$ and a parameter $\epsilon>0$, and outputs a (potentially empty) set $B\subseteq A$ such that
+ \begin{enumerate}
+ \item $\delta_{G[A]}B\le2\delta_{G[A]}R+2\epsilon\phi\mathbf d(A)$,\label{item:trimming-1}
+ \item $\mathbf d(B\setminus R)\le\frac1{6\phi}\,\delta_{G[A]}R+\frac\epsilon6\mathbf d(A)$,\label{item:trimming-2}
+ \item If the vertex weighting $\mathbf d|_{A\setminus R}$ mixes in $G[A]$ with congestion $c$, then the vertex weighting\linebreak $(\mathbf d+\deg_{\partial_{G[A]}(R\cup B)})|_{A\setminus(R\cup B)}$ mixes in $G[A]$ with congestion $2+(1+24\phi)c$, and\label{item:trimming-3}
+ \item There exists a vector $\mathbf t\in\mathbb R^A_{\ge0}$ with $\mathbf t\le24\phi\mathbf d|_{A\setminus(R\cup B)}$ and a flow $g$ on $G[A\setminus(R\cup B)]$ routing demand $\textup{deg}_{\partial_{G[A]}(R\cup B)}|_{A\setminus(R\cup B)}-\mathbf t$ with congestion $2$.\label{item:trimming-4}
+ \end{enumerate}
+The algorithm makes one call to \Cref{thm:fair-cut} with parameters
+\[ A\gets A,\,\epsilon\gets\epsilon,\,\gamma\gets\frac{\epsilon\phi}2,\,\beta\gets\max\{1,(12\phi+\epsilon\gamma)(\kappa+2)\} .\]
+Outside of this call, the algorithm takes an additional $O(|A|+m')$ time, where $m'$ is the number of edges in $G$ incident to vertices in $A$.
+\end{restatable}
+
+\subsection{Clustering Algorithm}\label{sec:clustering-algo}
+With the necessary primitives established, we now describe how to construct partition $\mathcal P_{L+1}$ given the partitions $\mathcal P_1,\ldots,\mathcal P_L$. The algorithm is recursive, taking as input a vertex subset $A\subseteq V$ that is initially $V$. Throughout, we maintain the invariant that each input subset satisfies assumption~\ref{item:assumption-CMG}, which is the same for \Cref{thm:CMG,thm:trimming}.
+
+On input $A\subseteq V$, the algorithm calls \Cref{thm:CMG} with parameters $\phi\gets\frac1{C\log^3(nW)}$ and $\kappa\gets C\log^3(nW)$ for a large enough constant $C>0$. The algorithm obtains an output set $R\subseteq A$ and then calls \Cref{thm:trimming} on inputs $R\gets R$ and $\epsilon\gets1/(4T)$ with the same parameters $\phi,\kappa$, obtaining a set $B\subseteq A$. There are now two cases:
+ \begin{enumerate}
+ \item If $\mathbf d(R)\ge\mathbf d(A)/(6T)$, then recursively call the algorithm on inputs $R\cup B$ and $A\setminus(R\cup B)$ if they are nonempty.\label{item:partition-case-1}
+ \item Otherwise, make a single recursive call on input $R\cup B$ if it is nonempty, and add the set $A\setminus(R\cup B)$ to the final partition $\mathcal P_{L+1}$.\label{item:partition-case-2}
+ \end{enumerate}
+\begin{claim}
+Property~(\ref{item:algo-2}) of \Cref{thm:cut-approx-next-level} holds for $i=L$, i.e., the collection of vertex weightings\linebreak $\{\mathrm{deg}_{\partial\mathcal P_L\cup\partial C}|_C\in\mathbb R^V_{\ge0}:C\in\mathcal P_{L+1}\}$ mixes simultaneously in $G$ with congestion $O(\log^5(nW))$.
+\end{claim}
+\begin{proof}
+By property~(\ref{item:CMG-property-3}) of \Cref{thm:CMG} and property~(\ref{item:trimming-3}) of \Cref{thm:trimming}, for each set $A\setminus(R\cup B)$ added to the final partition $\mathcal P_{L+1}$, the vertex weighting $(\mathbf d+\deg_{\partial_{G[A]}(R\cup B)})|_{A\setminus(R\cup B)}$ mixes in $G[A]$ with congestion $2+(1+24\phi)\cdot5T/\phi$. Since $\partial_G(A\setminus(R\cup B))\subseteq\partial_GA\cup\partial_{G[A]}(A\setminus(R\cup B))$, we have
+\begin{align*}
+\mathbf d+\deg_{\partial_{G[A]}(R\cup B)}&=\deg_{\partial_G\mathcal P_L\cup\partial_GA}+\deg_{\partial_{G[A]}(A\setminus(R\cup B))}
+\\&\ge\deg_{\partial_G\mathcal P_L\cup\partial_GA\cup\partial_{G[A]}(A\setminus(R\cup B))}
+\\&\ge\deg_{\partial_G\mathcal P_L\cup\partial_G(A\setminus(R\cup B))} ,
+\end{align*}
+so in particular, the vertex weighting $\textup{deg}_{\partial_G\mathcal P_L\cup\partial_G(A\setminus(R\cup B))}|_{A\setminus(R\cup B)}\le(\mathbf d+\deg_{\partial_{G[A]}(R\cup B)})|_{A\setminus(R\cup B)}$ also mixes in $G[A]$ with congestion $2+(1+24\phi)\cdot5T/\phi$. The recursive instances $A$ that add a set $A\setminus(R\cup B)$ to $\mathcal P_{L+1}$ are disjoint, so the vertex weightings $\textup{deg}_{\partial_G\mathcal P_L\cup\partial_G(R\cup B)}|_{A\setminus(R\cup B)}$ mix simultaneously in $G$ with the same congestion. We bound the congestion by $2+(1+24\phi)\cdot5T/\phi=O(T/\phi)=O(\log^5(nW))$, concluding the proof.
+\end{proof}
+
+It remains to establish condition~(\ref{item:algo-3}) of \Cref{thm:cut-approx-next-level} for $i=L$ as well as the assumption~\ref{item:assumption-CMG} of \Cref{thm:CMG,thm:trimming}. To do so, we first prove a few guarantees of the algorithm.
+
+\begin{claim}\label{clm:recursive-d}
+For any recursive call $A'\subseteq A$, we have $\mathbf d'(A')\le(1-\frac1{36T})\mathbf d(A)$ where $\mathbf d'=\textup{deg}_{\partial\mathcal P_L\cup\partial A'}|_{A'}$.
+\end{claim}
+\begin{proof}
+We first claim that $\partial_GA'\subseteq\partial_GA\cup\partial_{G[A]}A'$. For any edge in $\partial_GA'$, consider its endpoint in $V\setminus A'$. Either it is in $A\setminus A'$, in which case the edge belongs to $\partial_{G[A]}A'$, or it is in $V\setminus A$, in which case the edge belongs to $\partial_GA$. It follows that $\partial_GA'\subseteq\partial_GA\cup\partial_{G[A]}A'$, and we can bound $\mathbf d'(A')$ as follows:
+\begin{align*}
+\mathbf d'(A')&=\deg_{\partial_G\mathcal P_L\cup\partial_GA'}(A')
+\\&\le\deg_{\partial_G\mathcal P_L\cup\partial_GA\cup\partial_{G[A]}A'}(A')
+\\&\le\deg_{\partial_G\mathcal P_L\cup\partial_GA}(A')+\deg_{\partial_{G[A]}A'}(A')
+\\&=\mathbf d(A')+\delta_{G[A]}A'.
+\end{align*}
+
+By properties~(\ref{item:CMG-property-1}) and~(\ref{item:CMG-property-2}) of \Cref{thm:CMG}, we have $\delta_{G[A]}R\le\phi\mathbf d(R)+\frac\phi{6 T}\mathbf d(A)$ and $\mathbf d(R)\le\mathbf d(A)/2$. By properties~(\ref{item:trimming-1}) and~(\ref{item:trimming-2}) of \Cref{thm:trimming}, we have $\delta_{G[A]}B\le2\delta_{G[A]}R+2\epsilon\phi\mathbf d(A)$ and $\mathbf d(B\setminus R)\le\frac1{6\phi}\,\delta_{G[A]}R+\frac\epsilon6\mathbf d(A)$. The only two options for the recursive instance $A'$ are $A'=R\cup B$ and $A'=A\setminus(R\cup B)$, and in both cases, we have
+\begin{align*}
+\delta_{G[A]}A'=\delta_{G[A]}(R\cup B)&\le\delta_{G[A]}R+\delta_{G[A]}B
+\\&\le\delta_{G[A]}R+2\delta_{G[A]}R+2\epsilon\phi\mathbf d(A)
+\\&=3\delta_{G[A]}R+\frac\phi{2T}\mathbf d(A)
+\\&\le3\left(\phi\mathbf d(R)+\frac\phi{6 T}\mathbf d(A)\right)+\frac\phi{2T}\mathbf d(A)
+\\&=3\phi\mathbf d(R)+\frac\phi T\mathbf d(A).
+\end{align*}
+Combining the two bounds so far, we obtain
+\[ \mathbf d'(A')\le\mathbf d(A')+3\phi\mathbf d(R)+\frac\phi T\mathbf d(A) .\]
+
+To bound $\mathbf d(A')$, we case on whether $A'=R\cup B$ or $A'=A\setminus(R\cup B)$. If $A'=A\setminus(R\cup B)$, then we must be in case~(\ref{item:partition-case-1}) of the algorithm, which means $\mathbf d(R)\ge\mathbf d(A)/(6T)$. In this case, we bound $\mathbf d(A')=\mathbf d(A\setminus(R\cup B))\le\mathbf d(A\setminus R)=\mathbf d(A)-\mathbf d(R)$. Together with the bound $\phi\le1/24$, we obtain
+\begin{align*}
+\mathbf d'(A')&\le\mathbf d(A')+3\phi\mathbf d(R)+\frac\phi T\mathbf d(A)
+\\&\le\mathbf d(A)-\mathbf d(R)+3\phi\mathbf d(R)+\frac\phi T\mathbf d(A)
+\\&\le\mathbf d(A)-\frac12\mathbf d(R)+\frac1{24T}\mathbf d(A)
+\\&\le\mathbf d(A)-\frac12\cdot\frac{\mathbf d(A)}{6T}+\frac1{24T}\mathbf d(A)
+\\&=\left(1-\frac1{24T}\right)\mathbf d(A),
+\end{align*}
+as promised. Otherwise, suppose that $A'=R\cup B$. We have
+\begin{align*}
+\mathbf d(R\cup B)&=\mathbf d(R)+\mathbf d(B\setminus R)
+\\&\le\mathbf d(R)+\frac1{6\phi}\delta_{G[A]}R+\frac\epsilon6\mathbf d(A)
+\\&\le\mathbf d(R)+\frac1{6\phi}\left(\phi\mathbf d(R)+\frac\phi{6 T}\mathbf d(A)\right)+\frac\epsilon6\mathbf d(A)
+\\&\le\frac76\mathbf d(R)+\frac1{36T}\mathbf d(A)+\frac\epsilon6\mathbf d(A)
+\\&\le\frac76\cdot\frac23\mathbf d(A)+\frac1{36}\mathbf d(A)+\frac16\mathbf d(A)
+\\&=\frac{35}{36}\mathbf d(A)
+\\&\le\left(1-\frac1{36T}\right)\mathbf d(A),
+\end{align*}
+as promised. With both cases established, this concludes the proof.
+\end{proof}
+
+For a given recursive call $A$, define its recursion depth inductively as follows: the initial call $A\gets V$ has depth $0$, and given a recursive call $A$ of depth $d$, all of its recursive calls have depth $d+1$. By \Cref{clm:recursive-d}, the value of $\mathbf d(A)$ decreases multiplicatively by factor $1/(36T)$ on each recursive call, so the maximum recursion depth is $O(T\log(nW))$.
+
+For a given recursion depth $d$, let $E_d\subseteq E$ denote the union of edges $\partial_{G[A]}(R\cup B)$  over all instances $A$ of depth $d$. By construction of the algorithm, the (disjoint) union of $E_d$ over all recursion depths $d$ is exactly $\partial\mathcal P_{L+1}$. To avoid clutter, we also define $E_{<d}=E_1\cup\cdots\cup E_{d-1}$.
+
+\begin{claim}\label{clm:flow-recursion-depth-d}
+For any recursion depth $d\ge0$, there is a flow on $G$ with congestion $4$ such that each vertex $v\in V$ sends $\deg_{E_d}(v)$ flow and receives at most $48\phi\deg_{\partial\mathcal P_L\cup E_{<d}}(v)$ flow.
+\end{claim}
+\begin{proof}
+We prove the statement by induction on $d\ge0$. The base case $d=0$ is satisfied with the empty flow: since $\mathcal A_0$ is the partition $\{V\}$ with a single part, each vertex $v\in A$ indeed sends $\deg_{\partial A_0}(v)=0$ flow. Now assume by induction that there is a flow on $G$ with congestion $4$ such that each vertex $v\in A$ sends $\deg_{E_d}(v)$ flow and receives at most $48\phi\deg_{\partial\mathcal P_L}(v)$ flow.
+
+For each instance $A$ of depth $d$, the algorithm calls \Cref{thm:trimming} which defines $\mathbf d=\textup{deg}_{\partial\mathcal P_L\cup\partial A}|_A$. By property~(\ref{item:trimming-4}) of \Cref{thm:trimming}, there exists a vector $\mathbf t\in\mathbb R^A_{\ge0}$ with $\mathbf t\le24\phi\mathbf d|_{A\setminus(R\cup B)}$ and a flow $g$ on $G[A\setminus(R\cup B)]$ routing demand $\textup{deg}_{\partial_{G[A]}(R\cup B)}|_{A\setminus(R\cup B)}-\mathbf t$ with congestion $2$. We now construct a flow in $G[A]$ with congestion $4$ such that each vertex $v\in A$ sends $\deg_{E_d}(v)=\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow and receives at most $48\phi\deg_{\partial\mathcal P_L\cup\partial E_{<d}}(v)$ flow. First, for each edge in $\partial_{G[A]}(R\cup B)$, send flow to full capacity in the direction from $R\cup B$ to $A\setminus(R\cup B)$. In this initial flow, each vertex $v\in R\cup B$ sends exactly $\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow, and each vertex $v\in A\setminus(R\cup B)$ receives exactly $\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow. Next, we send the flow $g$ scaled by $2$, so that each vertex $v\in A\setminus(R\cup B)$ sends exactly $2\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow and each vertex $v\in A\setminus(R\cup B)$ receives at most $48\phi\mathbf d(v)$ flow. Note that $\mathbf d(v)=\deg_{\partial\mathcal P_L\cup\partial A}(v)\le\deg_{\partial\mathcal P_L\cup\partial E_{<d}}(v)$ since $\partial A\subseteq\partial E_{<d}$. Summing the two flows, we obtain a flow in $G[A]$ such that each vertex $v\in A$ sends $\deg_{E_d}(v)=\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow and receives at most $48\phi\deg_{\partial\mathcal P_L\cup\partial E_{<d}}(v)$ flow. The congestion of the flow is $4$, since edges in $\partial_{G[A]}(R\cup B)$ have congestion $1$ in the initial flow, and edges in $G[A\setminus(R\cup B)]$ have congestion $2$ in the flow $g$ scaled by $2$.
+
+To complete the induction, our final flow is the union of the constructed flow over all recursive instances $A$ of depth $d$. Since the flow for instance $A$ is in $G[A]$, and since the instances $A$ are disjoint, the flows are also disjoint over all $A$. It follows that their union is a flow on $G$ with congestion $4$ such that each vertex $v\in A$ sends $\deg_{E_d}(v)$ flow and each vertex $v\in V$ receives $48\phi\deg_{\partial\mathcal P_L\cup E_{<d}}(v)$ flow.
+\end{proof}
+
+Finally, the two claims below establish property~(\ref{item:algo-3}) of \Cref{thm:cut-approx-next-level} and assumption~\ref{item:assumption-CMG}, respectively.
+\begin{claim}\label{clm:algo-property-3}
+Property~(\ref{item:algo-3}) of \Cref{thm:cut-approx-next-level} holds for $i=L$, i.e., there is a flow in $G$ with congestion $O(T\log(nW))$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{L+1}}(v)$ flow and receives at most $\frac12\deg_{\partial\mathcal P_L}(v)$ flow.
+\end{claim}
+\begin{proof}
+Let $D=O(T\log(nW))$ be the maximum recursion depth.
+Summing the flows from \Cref{clm:flow-recursion-depth-d} over all recursion depths $d$, and using that $E_1\cup\cdots\cup E_d=\partial\mathcal P_{L+1}$, we obtain a flow with congestion $O(T\log(nW))$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{L+1}}(v)$ flow and receives at most $48D\phi\deg_{\partial\mathcal P_L\cup\partial\mathcal P_{L+1}}(v)$ flow. Recall that we set $\phi\gets\frac1{C\log^3(nW)}$ for large enough constant $C>0$. We choose $C$ large enough that $48D\phi\le1/4$, so that each vertex $v\in V$ receives at most $\frac13\deg_{\partial\mathcal P_L\cup\partial\mathcal P_{L+1}}(v)\le\frac13\deg_{\partial\mathcal P_L}(v)+\frac13\deg_{\partial\mathcal P_{L+1}}(v)$ flow. We can cancel out at most $\frac13\deg_{\partial\mathcal P_{L+1}}(v)$ flow received at each vertex $v\in V$ from the $\deg_{\partial\mathcal P_{L+1}}(v)$ flow sent. After cancellation, we obtain a flow with congestion $O(T\log(nW))$ such that each vertex $v\in V$ sends at least $\frac23\deg_{\partial\mathcal P_{L+1}}(v)$ flow and receives at most $\frac13\deg_{\partial\mathcal P_L}(v)$ flow. Scaling the flow by factor $3/2$, taking a path decomposition, and removing enough paths until each vertex is the start of exactly $\deg_{\partial\mathcal P_{L+1}}(v)$ paths, we obtain the desired flow with congestion $O(T\log(nW))$.
+\end{proof}
+\begin{claim}
+For each recursive instance $A$, the assumption~\ref{item:assumption-CMG} of \Cref{thm:CMG,thm:trimming} hold, i.e., there is a flow on $G$ with congestion $O(\log^3(nW))$ such that each vertex $v\in A$ is the source of $c_G(\{v\},V\setminus A)$ flow and each vertex $v\in V$ is the sink of at most $\deg_{\partial\mathcal P_L}(v)$ flow.
+\end{claim}
+\begin{proof}
+By \Cref{clm:algo-property-3}, there is a flow in $G$ with congestion $O(\log^3(nW))$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{L+1}}(v)$ flow and receives at most $\frac12\deg_{\partial\mathcal P_L}(v)$ flow. Observe that for any recursive instance $A$, we have $\partial A\subseteq\partial\mathcal P_{L+1}$ since the recursive algorithm starting at instance $A$ adds a partition of $A$ into $\mathcal P_{L+1}$. In particular, each vertex $v\in A$ sends at least $\deg_{\partial A}(v)=c_G(\{v\},V\setminus A)$ flow. Take a path decomposition of the flow and remove enough paths until each vertex is the start of exactly $c_G(\{v\},V\setminus A)$ paths. The resulting flow satisfies assumption~\ref{item:assumption-CMG}, concluding the proof.
+\end{proof}
+
+It remains to bound the running time of the algorithm for \Cref{thm:cut-approx-next-level}. For each instance $A$, \Cref{thm:CMG,thm:trimming} run in $\tilde O(|A|+m')$ time plus $O(\log^2(nW))$ calls to \Cref{thm:fair-cut}, which takes $\tilde O(|A|+m')$ time per call, for a total time of $\tilde O(|A|+m')$. The instances $A$ on a given recursion depth are disjoint, so the sum of $|A|+m'$ over all such instances $A$ is $O(m)$. The maximum recursion depth is $O(T\log(nW))=O(\log^3(nW))$, so the sum of $|A|+m'$ over all instances of the algorithm is $O(m\log^3(nW))$. It follows that the algorithm of \Cref{thm:cut-approx-next-level} runs in $\tilde O(m)$ time.
+
+\section{Approximate Maximum Flow}
+
+From \Cref{thm:cut-approx-next-level} and \Cref{clm:L}, we obtain an algorithm that constructs a congestion-approximator of quality $O(\log^{10}(nW))$ in $\tilde O(m)$ time. Recall that Sherman's framework~\cite{She13,She17} translates a congestion-approximator of quality $\alpha$ to a $(1+\epsilon)$-approximate maximum flow algorithm with running time $\tilde O(\epsilon^{-1}\alpha m)$. Thus, for any parameter $\epsilon>0$, we obtain a $(1+\epsilon)$-approximate maximum flow algorithm with running time $\tilde O(\epsilon^{-1}m)$.
+
+%We finally discuss parallelizing the algorithm. The cut-matching game (\Cref{thm:CMG}) runs in $O(\log^2(nW))$ sequential iterations, making $O(\log^2(nW))$ calls to the fair cut/flow algorithm of \Cref{thm:fair-cut-LNPS}. The trimming step (\Cref{thm:trimming}) makes a single call to the fair cut/flow algorithm. Both procedures also require computing path decompositions of flows, which can be implemented in parallel by Theorem~8.1 of~\cite{AKL24}.\footnote{The parallel flow decomposition is only $(1-\delta)$-approximate in a sense, but since the running time depends on $\log(1/\delta)$, we can set $\delta=1/(nW)^{O(1)}$ and ignore any approximation in the algorithm.} The fair cut/flow algorithm of \Cref{thm:fair-cut-LNPS} can be implemented in $\tilde O(m)$ work and polylogarithmic time~\cite{LNPS23}. The recursive clustering algorithm of \Cref{sec:clustering-algo} has depth $O(\log^3(nW))$. Overall, the congestion-approximator algorithm can be implemented in $\tilde O(m)$ work and polylogarithmic time. Using the parallel implementation of Sherman's framework in Appendix~C of~\cite{AKL24}, we also obtain a parallel $(1+\epsilon)$-approximate maximum flow algorithm in $\tilde O(\epsilon^{-3}m)$ work and $\tilde O(\epsilon^{-3})$ time.

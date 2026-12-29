@@ -1,0 +1,172 @@
+Source.lean:38:10: warning: This simp argument is unused:
+  splitQ
+
+Hint: Omit it from the simp argument list.
+  simp ̵[̵s̵p̵l̵i̵t̵Q̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:42:12: warning: This simp argument is unused:
+  splitQ
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵Q̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:54:12: warning: This simp argument is unused:
+  splitQ
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵Q̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:107:10: warning: This simp argument is unused:
+  mergeQ
+
+Hint: Omit it from the simp argument list.
+  simp ̵[̵m̵e̵r̵g̵e̵Q̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:112:12: warning: This simp argument is unused:
+  mergeQ
+
+Hint: Omit it from the simp argument list.
+  simp ̵[̵m̵e̵r̵g̵e̵Q̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:116:14: warning: This simp argument is unused:
+  mergeQ
+
+Hint: Omit it from the simp argument list.
+  simp [m̵e̵r̵g̵e̵Q̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:124:14: warning: This simp argument is unused:
+  mergeQ
+
+Hint: Omit it from the simp argument list.
+  simp [m̵e̵r̵g̵e̵Q̵,̵ ̵h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:172:35: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp [op, hi, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵ ̵split_charge, merge_charge, Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:172:55: warning: This simp argument is unused:
+  split_charge
+
+Hint: Omit it from the simp argument list.
+  simp [op, hi, Charged.bind_cost, Charged.bind_value, s̵p̵l̵i̵t̵_̵c̵h̵a̵r̵g̵e̵,̵
+  ̵ ̵ ̵ ̵ ̵merge_charge, Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:173:4: warning: This simp argument is unused:
+  merge_charge
+
+Hint: Omit it from the simp argument list.
+  simp [op, hi, Charged.bind_cost, Charged.bind_value, split_charge, m̵e̵r̵g̵e̵_̵c̵h̵a̵r̵g̵e̵,̵ ̵Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:182:35: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp [op, hi, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵ ̵split_charge, merge_charge, Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:182:55: warning: This simp argument is unused:
+  split_charge
+
+Hint: Omit it from the simp argument list.
+  simp [op, hi, Charged.bind_cost, Charged.bind_value, s̵p̵l̵i̵t̵_̵c̵h̵a̵r̵g̵e̵,̵
+  ̵ ̵ ̵ ̵ ̵merge_charge, Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:183:4: warning: This simp argument is unused:
+  merge_charge
+
+Hint: Omit it from the simp argument list.
+  simp [op, hi, Charged.bind_cost, Charged.bind_value, split_charge, m̵e̵r̵g̵e̵_̵c̵h̵a̵r̵g̵e̵,̵ ̵Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:214:6: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  j ≥ 0
+  h ≥ 0
+  h - j ≥ 1
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e - f ≥ 0
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  c - e ≥ 0
+  c - g ≤ 0
+where
+ c := ↑(BinaryTree.height s)
+ d := ↑(BinaryTree.height a.1)
+ e := ↑(BinaryTree.height a.2)
+ f := ↑(BinaryTree.height b.2)
+ g := ↑(BinaryTree.numNodes s)
+ h := ↑i.2.1
+ j := ↑x.1
+Source.lean:254:8: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  n ≥ 1
+  l ≥ 0
+  k ≥ 0
+  k - l ≥ 1
+  j ≥ 0
+  h ≥ 0
+  g ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e - f ≥ 0
+  d ≥ 0
+  d + h - j ≥ 0
+  c ≥ 0
+  c - d ≥ 0
+  c - e ≥ 0
+  c - g ≤ 0
+where
+ c := ↑(BinaryTree.height s)
+ d := ↑(BinaryTree.height a.1)
+ e := ↑(BinaryTree.height a.2)
+ f := ↑(BinaryTree.height b.2)
+ g := ↑(BinaryTree.numNodes s)
+ h := ↑(BinaryTree.height (leaf i.2))
+ j := ↑(BinaryTree.height y)
+ k := ↑i.2.1
+ l := ↑x.1
+ n := ↑i.1
+Source.lean:215:12: warning: This simp argument is unused:
+  splitQ
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵Q̵,̵ ̵mergeQ, size]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:215:20: warning: This simp argument is unused:
+  mergeQ
+
+Hint: Omit it from the simp argument list.
+  simp [splitQ, m̵e̵r̵g̵e̵Q̵,̵ ̵size]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:256:12: warning: This simp argument is unused:
+  splitQ
+
+Hint: Omit it from the simp argument list.
+  simp [s̵p̵l̵i̵t̵Q̵,̵ ̵mergeQ, size, leaf, BinaryTree.height]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:256:20: warning: This simp argument is unused:
+  mergeQ
+
+Hint: Omit it from the simp argument list.
+  simp [splitQ, m̵e̵r̵g̵e̵Q̵,̵ ̵size, leaf, BinaryTree.height]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

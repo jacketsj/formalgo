@@ -1,0 +1,89 @@
+import Engine.Basic
+open Engine
+
+abbrev Input := List (List Nat) × Nat
+def walks (i : Input) : Routing Nat Nat Nat where
+  seeds := [(i.2, 0)]
+  rules := fun k => (i.1[k]?).getD []
+  fire := fun d y => (y, d + 1)
+
+def valid (i : Input) : Prop :=
+  (walks i).Preserves (fun k => k < i.1.length)
+
+def sample : Subtype valid := ⟨([[]], 0), by
+  constructor
+  · simp [walks]
+  · intro k hk d e he
+    have : k = 0 := by simp at hk; omega
+    subst k
+    simp [walks] at he⟩
+
+abbrev Table := List (Option Nat)
+abbrev Item := Nat × Nat
+def start (i : Input) : Charged (Table × List Item) :=
+  ⟨(List.replicate i.1.length none, (walks i).seeds), i.1.length⟩
+
+def step (i : Input) (m : Table) (a : Item) (rest : List Item) :
+    Charged (Table × List Item) :=
+  if PartialMap.cells m a.1 = none then
+    ⟨(m.set a.1 (some a.2), rest ++ ((walks i).rules a.1).map ((walks i).fire a.2)),
+      ((walks i).rules a.1).length⟩
+  else .free (m, rest)
+
+def finish (m : Table) : Table := m
+
+def result (i : Input) (m : Table) : Prop :=
+  m.length = i.1.length ∧ Optimum (walks i).Derives (· ≤ ·) (PartialMap.cells m)
+
+def inv (i : Input) (m : Table) (q : List Item) : Prop :=
+  m.length = i.1.length ∧
+    (walks i).Pending id (PartialMap.cells m) q ∧ Band Prod.snd 1 q
+
+def bank (i : Input) (m : Table) : Nat := unspent i.1 List.length m
+
+def allowance (i : Input) : Nat := i.1.flatten.length
+
+def work (i : Input) : Nat := consume.estimate start allowance i
+
+theorem ok : (consume start step finish).RunsOn (.subtype valid sample)
+    (fun i => result i.val) (consume.estimate start allowance) := by
+  refine consume.funded inv bank ?_ ?_ ?_
+  · intro i hi
+    constructor
+    · refine ⟨by simp [start], Routing.Pending.blank (walks i) id i.1.length, ?_⟩
+      exact Band.single Prod.snd 1 (i.2, 0)
+    · simp only [bank, start, allowance, unspent_rows_blank, le_refl]
+  · intro i hi m a rest h
+    obtain ⟨hlen, hp, hb⟩ := h
+    by_cases fresh : PartialMap.cells m a.1 = none
+    · simp only [step, if_pos fresh]
+      have inside : a.1 < m.length := by
+        rw [hlen]
+        exact Routing.Preserves.key hi hp.head
+      have low : ∀ y ∈ rest, a.2 ≤ y.2 := by
+        intro y hy
+        exact (Band.bounds hb (List.mem_cons_of_mem a hy)).1
+      have inc : ∀ e ∈ (walks i).rules a.1, a.2 ≤ ((walks i).fire a.2 e).2 := by
+        intro e he
+        simp [walks]
+      constructor
+      · exact ⟨by simpa using hlen, hp.write inside fresh low inc,
+          Band.advanceMap hb ((walks i).rules a.1) ((walks i).fire a.2) (by
+            intro e he
+            rfl)⟩
+      · apply Funded.appendMap
+        exact unspent_row i.1 m a.1 a.2 inside fresh
+    · simp only [step, if_neg fresh, Charged.free]
+      constructor
+      · exact ⟨hlen, hp.discard fresh, Band.tail hb⟩
+      · exact Funded.keep
+  · intro i hi m h
+    refine ⟨h.1, h.2.1.minimum ?_⟩
+    intro a b e hab
+    exact ⟨rfl, Nat.add_le_add_right hab 1⟩
+
+theorem linear (i : Input) : work i ≤ 2 * (i.1.length + i.1.flatten.length) + 1 := by
+  simp [work, consume.estimate, start, allowance, walks]
+  omega
+
+-- build_all verified within work from ok

@@ -1,0 +1,63 @@
+import Engine.Decay
+
+open Engine Engine.Stochastic Engine.Independent
+open scoped BigOperators
+
+namespace Obligations
+
+variable {I Ω : Type} [Fintype I] [Fintype Ω]
+
+/-- A draw removes exactly the outstanding obligations that it hits. -/
+def process (hit : Ω → I → Bool) : Process Ω (Finset I) where
+  stop s := s.isEmpty
+  step s w := s.filter fun i => hit w i = false
+
+private noncomputable def indicator (s : Finset I) (i : I) : ℚ := by
+  classical
+  exact if i ∈ s then 1 else 0
+
+private theorem sum_indicator (s : Finset I) : (∑ i, indicator s i) = (s.card : ℚ) := by
+  classical
+  rw [show (∑ i, indicator s i) = ∑ i ∈ Finset.univ.filter (· ∈ s), (1 : ℚ) by
+    rw [Finset.sum_filter]
+    rfl]
+  simp
+
+/-- The total mass of draws that leave one obligation unresolved. -/
+def missMass (law : Law Ω) (hit : Ω → I → Bool) (i : I) : ℚ :=
+  ∑ w, if hit w i then 0 else law.mass w
+
+/-- The same local contraction certificate serves independent sampling and greedy execution. -/
+theorem decay (hit : Ω → I → Bool) (law : Law Ω) {q : ℚ}
+    (factor : 0 ≤ q ∧ q < 1) (miss : ∀ i, missMass law hit i ≤ q) :
+    Decay (process hit) law q (fun s => (s.card : ℚ)) := by
+  classical
+  have h : Decay (process hit) law q (fun s => ∑ i, indicator s i) := by
+    apply Decay.of_sum indicator factor
+    · intro s i
+      simp [indicator]
+    · intro s hs
+      rw [sum_indicator]
+      have hcard : 0 < s.card := Finset.card_pos.mpr (by simpa [process] using hs)
+      exact_mod_cast hcard
+    · intro s i _
+      by_cases hi : i ∈ s
+      · simpa [process, indicator, hi, missMass, Bool.eq_false_iff] using miss i
+      · simp [process, indicator, hi]
+  simpa only [sum_indicator] using h
+
+theorem failureProbability_le (hit : Ω → I → Bool) (law : Law Ω) {q : ℚ}
+    (factor : 0 ≤ q ∧ q < 1) (miss : ∀ i, missMass law hit i ≤ q)
+    (n : ℕ) (s : Finset I) :
+    (process hit).failureProbability law n s ≤ (s.card : ℚ) * q ^ n :=
+  (decay hit law factor miss).random n s
+
+theorem greedy_success (hit : Ω → I → Bool) (law : Law Ω) {q : ℚ}
+    (factor : 0 ≤ q ∧ q < 1) (miss : ∀ i, missMass law hit i ≤ q)
+    {actions : List Ω} (cover : ∀ w, w ∈ actions) {n : ℕ} {s : Finset I}
+    (enough : (s.card : ℚ) * q ^ n < 1) :
+    (process hit).stop
+      (GreedyPolicy.run (process hit) id (fun t => (t.card : ℚ)) actions n s) = true :=
+  (decay hit law factor miss).greedy cover enough
+
+end Obligations

@@ -1,0 +1,102 @@
+Source.lean:52:6: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  Rectangle.read (drawInput table xs).n (result (drawInput table xs)) i ↑v
+in the target expression
+  Rectangle.read n (result (drawInput table xs)) i ↑v = 1 ↔ ↑(drawAt xs i).2 < coverWeight table (drawAt xs i).1 v
+
+n D : ℕ
+inst✝¹ : NeZero n
+inst✝ : NeZero D
+table : List ℕ
+xs : List (Fin n × Fin D)
+i : ℕ
+hi : i < xs.length
+v : Fin n
+hlen : i < (drawInput table xs).samples.length
+hm : (drawInput table xs).samples[i]?.getD (0, 0) = (↑(drawAt xs i).1, ↑(drawAt xs i).2)
+⊢ Rectangle.read n (result (drawInput table xs)) i ↑v = 1 ↔ ↑(drawAt xs i).2 < coverWeight table (drawAt xs i).1 v
+Source.lean:67:19: error: don't know how to synthesize implicit argument `ι`
+  @Finset.sum (Fin (?m.118 table dist R r K l y hx)) ℕ Nat.instAddCommMonoid Finset.univ fun c => coverWeight table c v
+context:
+n D : ℕ
+inst✝¹ : NeZero n
+inst✝ : NeZero D
+table : List ℕ
+dist : Fin n → Fin n → ℕ
+R r K l : ℕ
+y : Fin n → Fin n → ℕ
+hx : ∀ (c v : Fin (?m.117 table dist R r K l y)), coverWeight table c v ≤ D
+v : Fin (?m.118 table dist R r K l y hx)
+⊢ Type
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:67:24: error: don't know how to synthesize implicit argument `n`
+  @coverWeight (?m.118 table dist R r K l y hx) table c v
+context:
+n D : ℕ
+inst✝¹ : NeZero n
+inst✝ : NeZero D
+table : List ℕ
+dist : Fin n → Fin n → ℕ
+R r K l : ℕ
+y : Fin n → Fin n → ℕ
+hx : ∀ (c v : Fin (?m.117 table dist R r K l y)), coverWeight table c v ≤ D
+v c : Fin (?m.118 table dist R r K l y hx)
+⊢ ℕ
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:67:21: error(lean.inferBinderTypeFailed): Failed to infer type of binder `c`
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:67:21: error: don't know how to synthesize implicit argument
+  @Finset.univ (Fin (?m.118 table dist R r K l y hx)) (Fin.fintype (?m.118 table dist R r K l y hx))
+context:
+n D : ℕ
+inst✝¹ : NeZero n
+inst✝ : NeZero D
+table : List ℕ
+dist : Fin n → Fin n → ℕ
+R r K l : ℕ
+y : Fin n → Fin n → ℕ
+hx : ∀ (c v : Fin (?m.117 table dist R r K l y)), coverWeight table c v ≤ D
+v : Fin (?m.118 table dist R r K l y hx)
+⊢ Fintype (Fin (?m.118 table dist R r K l y hx))
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:67:21: error: don't know how to synthesize implicit argument `α`
+  @Finset.univ (Fin (?m.118 table dist R r K l y hx)) (Fin.fintype (?m.118 table dist R r K l y hx))
+context:
+n D : ℕ
+inst✝¹ : NeZero n
+inst✝ : NeZero D
+table : List ℕ
+dist : Fin n → Fin n → ℕ
+R r K l : ℕ
+y : Fin n → Fin n → ℕ
+hx : ∀ (c v : Fin (?m.117 table dist R r K l y)), coverWeight table c v ≤ D
+v : Fin (?m.118 table dist R r K l y hx)
+⊢ Type
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:67:15: error(lean.inferBinderTypeFailed): Failed to infer type of binder `v`
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:66:17: error: don't know how to synthesize implicit argument `n`
+  @coverWeight (?m.117 table dist R r K l y) table c v
+context:
+n D : ℕ
+inst✝¹ : NeZero n
+inst✝ : NeZero D
+table : List ℕ
+dist : Fin n → Fin n → ℕ
+R r K l : ℕ
+y : Fin n → Fin n → ℕ
+c v : Fin (?m.117 table dist R r K l y)
+⊢ ℕ
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:66:14: error(lean.inferBinderTypeFailed): Failed to infer type of binder `v`
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be
+Source.lean:66:12: error(lean.inferBinderTypeFailed): Failed to infer type of binder `c`
+
+Note: All parameter types and holes (e.g., `_`) in the header of a theorem are resolved before the proof is processed; information from the proof cannot be used to infer what these values should be

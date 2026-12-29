@@ -1,0 +1,131 @@
+import BlockFlow.Impl.Level.FullMeasure
+
+/-!
+# Pathwise structural bounds for the full measured driver
+
+Each node fee is affine in its incidence mass. The recursive children
+partition the mass, so their fees contribute only a factor linear in
+the public recursion depth, including arbitrary reply paths.
+-/
+
+namespace BlockFlow.Impl.Level
+
+open Engine BlockFlow.Gen BlockFlow.Gen.IncidentPack BlockFlow.Impl.PackedGraph
+open BlockFlow.Approx.Level
+
+variable {V : Type} [Inhabited V] {n m L : ℕ} {G : Digraph n m} {cuts : List (Finset (Fin n))}
+variable (x : Input V G cuts L)
+
+variable {Q : Type} {R : Q → Type} (node : MeasuredNodeCall R V n m)
+
+/-- Uniform measured node allowance per local incidence-size unit. -/
+def NodeMeasuredWithin (B : ℕ) : Prop :=
+  ∀ vs hn scratch, (node (x.prepare vs hn scratch).1.2).Ensures
+    (fun out => out.cost ≤ B * (1 + mass G vs))
+
+-- Sketch: Induct over remaining depth. The two child label lengths
+-- sum to the original length, so the merge is priced by its actual
+-- vertex count. The two child masses sum exactly to parent mass;
+-- their affine constants are absorbed at a nonempty internal parent.
+theorem fullMeasuredRun_work (B : ℕ) (hnode : NodeMeasuredWithin x node B) (fuel : ℕ)
+    (vs : List (Fin n)) (hn : vs.Nodup) (scratch : Scratch n) :
+    (fullMeasuredRun x node fuel vs hn scratch).Ensures (fun out =>
+      out.1.1.length = vs.length ∧
+      out.2 ≤ (structuralUnit L cuts.length + B) * (1 + (3 * fuel + 1) * mass G vs)) := by
+  let S := structuralUnit L cuts.length
+  let U := S + B
+  have hleaf : ∀ (vs : List (Fin n)) (_ : vs.Nodup), 4 * vs.length + 2 ≤ U * (1 + mass G vs) := by
+    intro vs hn
+    exact (leaf_bill_le x vs hn).trans (Nat.mul_le_mul_right _ (Nat.le_add_right _ _))
+  induction fuel generalizing vs scratch with
+  | zero =>
+    simp only [fullMeasuredRun, Method.ensures_pure, Nat.mul_zero, Nat.zero_add, Nat.one_mul]
+    change (Labels.leaf vs).length = vs.length ∧ 4 * vs.length + 2 ≤ U * (1 + mass G vs)
+    exact ⟨by simp [Labels.leaf], hleaf vs hn⟩
+  | succ fuel ih =>
+    unfold fullMeasuredRun
+    let w := mass G vs
+    let J := 3 * fuel + 1
+    have hfac : 1 ≤ 3 * (fuel + 1) + 1 := by omega
+    split
+    · apply (Method.ensures_pure _ _).mpr
+      refine ⟨by simp [Labels.leaf], (hleaf vs hn).trans ?_⟩
+      apply Nat.mul_le_mul_left
+      exact Nat.add_le_add_left (by simpa using Nat.mul_le_mul_right w hfac) _
+    next hne =>
+      have hp : 0 < w := mass_pos vs (by simpa using hne)
+      have hbill : localStructuralBill x vs = S * (1 + w) :=
+        localStructuralBill_eq x vs hn
+      rw [Method.ensures_bind]
+      refine (hnode vs hn scratch).weaken ?_
+      intro out hout
+      change out.cost ≤ B * (1 + w) at hout
+      have hlocal : localStructuralBill x vs + out.cost ≤ U * (1 + w) := by
+        rw [hbill, Nat.add_mul]
+        exact Nat.add_le_add_left hout _
+      cases hv : out.value with
+      | none =>
+        apply (Method.ensures_pure _ _).mpr
+        refine ⟨by simp [Labels.leaf], ?_⟩
+        calc
+          _ ≤ U * (1 + w) := hlocal
+          _ ≤ _ := Nat.mul_le_mul_left _ (Nat.add_le_add_left
+            (by simpa using Nat.mul_le_mul_right w hfac) _)
+      | some s =>
+        let kids := x.children vs hn scratch s
+        let prepared := x.prepare vs hn scratch
+        have hmass := children_mass x vs hn scratch s
+        change mass G kids.left + mass G kids.right = w at hmass
+        have hlen := children_length x vs hn scratch s
+        change kids.left.length + kids.right.length = vs.length at hlen
+        change (fullMeasuredRun x node fuel kids.left kids.left_nodup prepared.2 >>= _).Ensures _
+        rw [Method.ensures_bind]
+        refine (ih kids.left kids.left_nodup prepared.2).weaken ?_
+        intro left hleft
+        change left.1.1.length = kids.left.length ∧
+          left.2 ≤ U * (1 + J * mass G kids.left) at hleft
+        have finish : ∀ (right : (Labels n × Scratch n) × ℕ),
+            right.1.1.length = kids.right.length →
+            right.2 ≤ U * (1 + J * mass G kids.right) →
+            (Labels.merge left.1.1 right.1.1).length = vs.length ∧
+            localStructuralBill x vs + out.cost + left.2 + right.2 ≤
+              U * (1 + (3 * (fuel + 1) + 1) * w) := by
+          intro right hrl hrw
+          refine ⟨by rw [Labels.merge_length, hleft.1, hrl, hlen], ?_⟩
+          calc
+            _ ≤ U * (1 + w) + U * (1 + J * mass G kids.left) +
+              U * (1 + J * mass G kids.right) :=
+                Nat.add_le_add (Nat.add_le_add hlocal hleft.2) hrw
+            _ = U * (3 + w + J * w) := by rw [← hmass]; ring
+            _ ≤ _ := by
+              apply Nat.mul_le_mul_left
+              dsimp [J]
+              ring_nf
+              omega
+        by_cases hr : s.recurRight = true
+        · simp only [hr, if_true, Method.ensures_bind]
+          exact (ih kids.right kids.right_nodup left.1.2).weaken fun right hright =>
+            finish right hright.1 hright.2
+        · have hr' : s.recurRight = false := Bool.eq_false_of_not_eq_true hr
+          simp only [hr', Bool.false_eq_true, if_false]
+          apply finish
+          · change (Labels.leaf kids.right).length = kids.right.length
+            simp [Labels.leaf]
+          · refine (hleaf kids.right kids.right_nodup).trans ?_
+            apply Nat.mul_le_mul_left
+            exact Nat.add_le_add_left (by
+              have hj : 1 ≤ J := by dsimp [J]; omega
+              simpa using Nat.mul_le_mul_right (mass G kids.right) hj) _
+
+/-- Root measured full recursion has the same depth factor for
+the sum of each node's preparation and internal call fees. -/
+theorem fullMeasuredLevelM_work (B : ℕ) (hnode : NodeMeasuredWithin x node B) (depth : ℕ) :
+    (fullMeasuredLevelM x node depth).Ensures (fun out =>
+      out.2 ≤ (structuralUnit L cuts.length + B) * (1 + (3 * depth + 1) * (n + 2 * m)) + 8 * n + 4) := by
+  rw [fullMeasuredLevelM, Method.ensures_bind]
+  have h := fullMeasuredRun_work x node B hnode depth (List.finRange n)
+    (List.nodup_finRange n) (Scratch.empty n)
+  simp only [mass, List.toFinset_finRange, vertexFee_sum] at h
+  exact h.weaken fun out hout => (Method.ensures_pure _ _).mpr (by dsimp; omega)
+
+end BlockFlow.Impl.Level

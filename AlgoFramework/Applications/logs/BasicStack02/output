@@ -1,0 +1,10 @@
+Source.lean:48:82: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:51:73: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Deploy.lean:6:0: error: no scalar implementation for []
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

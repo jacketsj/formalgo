@@ -1,0 +1,19 @@
+Source.lean:45:59: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:47:60: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:45:59: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:47:60: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:41:27: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Deploy.lean:6:0: error: this operation requires a representation rule for state.1.2.reverseAux []
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

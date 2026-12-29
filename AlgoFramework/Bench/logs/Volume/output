@@ -1,0 +1,72 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Volume.lean:42:4: error: mod_cast has type
+  m - 1 + 1 = m
+but is expected to have type
+  ↑(m - 1) = Int.subNatNat m 1
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+/home/jacketsj/proj/formalgo-setup/Bench/Volume.lean:51:56: error: unsolved goals
+m : ℕ
+hm : 2 ≤ m
+n : ℝ := ↑m
+hn : 2 ≤ n
+hn0 : 0 < n
+hn1 : 0 < n + 1
+hd : 0 < n ^ 2 - 1
+s : ℝ := √(n ^ 2 - 1)
+hs : 0 < s
+hs2 : s ^ 2 = n ^ 2 - 1
+hparallel : Real.log (n / (n + 1)) ≤ -1 / (n + 1)
+hperp : 2 * Real.log (n / s) ≤ 1 / (n ^ 2 - 1)
+hcast : ↑(m - 1) = n - 1
+hscaled : (n - 1) * (2 * Real.log (n / s)) ≤ 1 / (n + 1)
+hcancel : (n - 1) * (1 / (n ^ 2 - 1)) = 1 / (n + 1)
+⊢ -(2 + n * 2)⁻¹ = (1 + n)⁻¹ * (-1 / 2)
+/home/jacketsj/proj/formalgo-setup/Bench/Volume.lean:54:2: error: linarith failed to find a contradiction
+m : ℕ
+hm : 2 ≤ m
+n : ℝ := ↑m
+hn : 2 ≤ n
+hn0 : 0 < n
+hn1 : 0 < n + 1
+hd : 0 < n ^ 2 - 1
+s : ℝ := √(n ^ 2 - 1)
+hs : 0 < s
+hs2 : s ^ 2 = n ^ 2 - 1
+hparallel : Real.log (n / (n + 1)) ≤ -1 / (n + 1)
+hperp : 2 * Real.log (n / s) ≤ 1 / (n ^ 2 - 1)
+hcast : ↑(m - 1) = n - 1
+hscaled : (n - 1) * (2 * Real.log (n / s)) ≤ 1 / (n + 1)
+hcancel : (n - 1) * (1 / (n ^ 2 - 1)) = 1 / (n + 1)
+heq : -1 / (2 * (n + 1)) = -1 / (n + 1) / 2
+a✝ : -1 / (n + 1) / 2 < Real.log (n / (n + 1)) + (n - 1) * Real.log (n / s)
+⊢ False
+failed
+/home/jacketsj/proj/formalgo-setup/Bench/Volume.lean:64:8: error(lean.unknownIdentifier): Unknown constant `Matrix.det_toLin'`
+/home/jacketsj/proj/formalgo-setup/Bench/Volume.lean:63:75: error: unsolved goals
+p : ℕ
+⊢ (↑p + 1) ^ p / √((↑p + 1) ^ 2 - 1) ^ p = ((↑p + 1) / √((↑p + 1) ^ 2 - 1)) ^ p ∨ ↑p + 1 = 0 ∨ ↑p + 1 + 1 = 0
+/home/jacketsj/proj/formalgo-setup/Bench/Volume.lean:84:4: error: linarith failed to find a contradiction
+m : ℕ
+hm : 2 ≤ m
+k : ℕ
+r R : ℝ
+hr : 0 < r
+hR : 0 < R
+volume : ℕ → ℝ
+hpositive : ∀ (i : ℕ), 0 < volume i
+hinit : volume 0 ≤ R ^ m
+hinner : r ^ m ≤ volume k
+hcut : ∀ i < k, volume (i + 1) ≤ axisRatio m * volume i
+D : ℝ := 2 * (↑m + 1)
+hD : 0 < D
+i : ℕ
+hi : i < k
+h : Real.log (volume (i + 1)) ≤ Real.log (axisRatio m) + Real.log (volume i)
+hc : Real.log (axisRatio m) ≤ -1 / D
+a✝ : Real.log (volume i) - 1 / D < Real.log (volume (i + 1))
+⊢ False
+failed

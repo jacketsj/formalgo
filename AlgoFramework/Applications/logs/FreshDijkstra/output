@@ -1,0 +1,14 @@
+<stdin>:87:2: error: Type mismatch
+  Engine.Routing.Realizes.heap Engine.Dictionary.functional (realizes g src)
+has type
+  Engine.Optimum (WalkCost g src) (fun x y => id x ≤ id y)
+      ((routing g src).output id Engine.Dictionary.functional (Engine.Scheduler.heap fun a => id a.2)) ∧
+    (routing g src).Measured Engine.Dictionary.functional
+      ((routing g src).run id Engine.Dictionary.functional (Engine.Scheduler.heap fun a => id a.2))
+but is expected to have type
+  (∀ (k : K),
+      match distance g src k with
+      | none => ¬∃ w, WalkCost g src k w
+      | some d => WalkCost g src k d ∧ ∀ (w : ℕ), WalkCost g src k w → d ≤ w) ∧
+    (run g src).pushes ≤ inputVolume g ∧
+      (run g src).pops ≤ inputVolume g ∧ (run g src).charge ≤ (1 + 3 * Nat.log 2 (inputVolume g + 1)) * inputVolume g

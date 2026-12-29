@@ -1,0 +1,6 @@
+BlockFlow.Rbcd.ScalarData.grid_passes_of_lyap	theorem	1993562574	-
+BlockFlow.Rbcd.ScalarData.finiteColumnPick_eq	theorem	314939550	-
+BlockFlow.Rbcd.ScalarData.finiteColumnWeights	def	1799129212	756902271
+BlockFlow.Rbcd.ScalarData.finiteTopPick_eq	theorem	1601993086	-
+BlockFlow.Rbcd.ScalarData.treePick	def	3113261414	3624413699
+BlockFlow.Ipm.Driver.finite_trial_failure	theorem	2382358342	-

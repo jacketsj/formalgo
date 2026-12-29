@@ -1,0 +1,18 @@
+compiled with Engine.Access.View.compile
+Applications.Relocate.fast
+  ∃ C,
+    (Formalgo.tdWordRAM
+          (Engine.operations
+            (driver
+              (Tree.emit 0
+                (Tree.fetch Value.index
+                  (Tree.fetch (Value.localAt 0)
+                    (Tree.branch ((Value.localAt 0).less Value.size)
+                      (Tree.put (Value.localAt 0) Value.payload
+                        (Tree.put Value.index (Value.localAt 1)
+                          (Tree.fetch (Value.localAt 0) (Tree.finish (Value.localAt 2)))))
+                      (Tree.finish Value.zero)))))))).SolvableWithin
+      (View.spec impl) fun p => C * MachineKit.length p
+/home/jacketsj/proj/formalgo-setup/Applications/Relocate.lean:20:47: error: Tactic `decide` proved that the proposition
+  outputs (fun n i x => StateT.run (impl n i x)) 3 (fun x => 0) [(0, 1), (0, 2), (1, 7)] = [1, 0, 7]
+is false

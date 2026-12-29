@@ -1,0 +1,50 @@
+/home/jacketsj/proj/formalgo-setup/Applications/RecordsPair.lean:27:47: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  d ≥ 0
+  d - e ≥ 1
+  c ≥ 0
+  b ≥ 0
+  b - c ≥ 1
+  b - d ≤ -1
+  a ≥ 2
+where
+ a := ↑c✝.size
+ b := ↑(c✝.get 0)
+ c := ↑(c✝.get 1)
+ d := if ↑(c✝.get 0) ≤ ↑x✝ then ↑x✝ else ↑(c✝.get 0)
+ e := ↑(if 0 < c✝.size then x✝ else c✝.get 0)
+/home/jacketsj/proj/formalgo-setup/Applications/RecordsPair.lean:27:47: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  d ≥ 0
+  d - e ≥ 1
+  c ≥ 0
+  b ≥ 0
+  b - c ≤ 0
+  b - d ≤ -1
+  a ≥ 2
+where
+ a := ↑c✝.size
+ b := ↑(c✝.get 0)
+ c := ↑(c✝.get 1)
+ d := if ↑(c✝.get 0) ≤ ↑x✝ then ↑x✝ else ↑(c✝.get 0)
+ e := ↑(if 0 < c✝.size then x✝ else c✝.get 0)
+/home/jacketsj/proj/formalgo-setup/Applications/RecordsPair.lean:27:47: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  d ≥ 0
+  d - e ≥ 1
+  c ≥ 0
+  c - d ≤ -1
+  b ≥ 0
+  b - d ≥ 0
+  a ≥ 2
+where
+ a := ↑c✝.size
+ b := ↑(c✝.get 0)
+ c := ↑(c✝.get 1)
+ d := if ↑(c✝.get 1) ≤ ↑x✝ then ↑x✝ else ↑(c✝.get 1)
+ e := ↑(if 1 < c✝.size then x✝ else c✝.get 1)
+compiled with Engine.RuleQuote.compileRule
+/home/jacketsj/proj/formalgo-setup/Applications/RecordsPair.lean:29:0: error: RecordsPair.fast depends on extra axioms [sorryAx]

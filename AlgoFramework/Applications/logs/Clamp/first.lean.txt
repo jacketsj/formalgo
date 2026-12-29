@@ -1,0 +1,20 @@
+import Engine.Prove
+import Engine.RuleCompiler
+open Engine
+
+def clamp : Sweep := fun i s =>
+  (i - 1, if s i > 9 then s.set i 9 else s)
+
+def clampSpec (i : ℕ) (s : Cells) (j y : ℕ) : Prop :=
+  i < s.size → y = if 1 ≤ j ∧ j ≤ i then min (s j) 9 else s j
+
+theorem clamp_correct : clamp.Ensures clampSpec := by
+  intro i s j
+  unfold clampSpec
+  intro hi
+  maintain (fun k t => k ≤ i ∧ k < s.size ∧ t.size = s.size ∧
+    t j = if 1 ≤ j ∧ j ≤ i ∧ k < j then min (s j) 9 else s j)
+    decreasing_by (fun k _ => k)
+  all_goals establish [clamp]
+
+derive_machine clampMachine from clamp_correct.refines

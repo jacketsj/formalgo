@@ -1,0 +1,131 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:66:68: error: omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:83:4: error: unsolved goals
+case succ.false
+Ω : Type u_1
+inst✝ : Fintype Ω
+w : Ω → ℚ
+total : ∑ z, w z = 1
+event : Ω → Bool
+T : ℕ
+ih : (independent w T fun zs => 2 ^ hits event zs) = (1 + mass w event) ^ T
+z : Ω
+a✝ : z ∈ Finset.univ
+h : event z = false
+⊢ (1 + mass w event) ^ T = (∑ x, (w x + if event x = true then w x else 0)) ^ T ∨ w z = 0
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:84:4: error: unsolved goals
+case succ.true
+Ω : Type u_1
+inst✝ : Fintype Ω
+w : Ω → ℚ
+total : ∑ z, w z = 1
+event : Ω → Bool
+T : ℕ
+ih : (independent w T fun zs => 2 ^ hits event zs) = (1 + mass w event) ^ T
+z : Ω
+a✝ : z ∈ Finset.univ
+h : event z = true
+⊢ w z * (1 + mass w event) ^ T * 2 = w z * (∑ x, (w x + if event x = true then w x else 0)) ^ T * 2
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:88:67: error: unexpected token 'open'; expected 'lemma'
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:120:16: error: failed to prove positivity/nonnegativity/nonzeroness
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:139:10: error: Application type mismatch: The argument
+  add_le_add_left p 1
+has type
+  mass w (xHit v) + 1 ≤ K / ↑n + 1
+but is expected to have type
+  1 + mass w (xHit v) ≤ ?m.505
+in the application
+  pow_le_pow_left₀
+    (have this :=
+      le_of_not_gt fun a =>
+        Mathlib.Tactic.Linarith.lt_irrefl
+          (Eq.mp
+            (congrArg (fun _a => _a < 0)
+              (Mathlib.Tactic.Ring.of_eq
+                (Mathlib.Tactic.Ring.Common.add_congr
+                  (Mathlib.Tactic.Ring.Common.add_congr
+                    (Mathlib.Tactic.Ring.Common.neg_congr
+                      (Mathlib.Tactic.Ring.cast_pos (Mathlib.Meta.NormNum.isNat_ofNat ℚ (Eq.refl 1)))
+                      (Mathlib.Tactic.Ring.Common.neg_add
+                        (Mathlib.Meta.NormNum.IsInt.to_raw_eq
+                          (Mathlib.Meta.NormNum.isInt_neg (Eq.refl Neg.neg)
+                            (Mathlib.Meta.NormNum.IsNat.to_isInt (Mathlib.Meta.NormNum.IsNat.of_raw ℚ 1))
+                            (Eq.refl (Int.negOfNat 1))))
+                        Mathlib.Tactic.Ring.Common.neg_zero))
+                    (Mathlib.Tactic.Ring.Common.sub_congr
+                      (Mathlib.Tactic.Ring.cast_zero (Mathlib.Meta.NormNum.isNat_ofNat ℚ (Eq.refl 0)))
+                      (Mathlib.Tactic.Ring.Common.atom_pf (mass w (xHit v)) rfl
+                        (Eq.mpr
+                          (id
+                            (congrArg
+                              (fun _a =>
+                                mass w (xHit v) ^ Nat.rawCast 1 * Nat.rawCast 1 = mass w (xHit v) ^ Nat.rawCast 1 * _a)
+                              (Eq.symm rfl)))
+                          (Eq.refl (mass w (xHit v) ^ Nat.rawCast 1 * Nat.rawCast 1))))
+                      (Mathlib.Tactic.Ring.Common.sub_pf
+                        (Mathlib.Tactic.Ring.Common.neg_add
+                          (Mathlib.Tactic.Ring.Common.neg_mul (mass w (xHit v)) (Nat.rawCast 1)
+                            (Mathlib.Meta.NormNum.IsInt.to_raw_eq
+                              (Mathlib.Meta.NormNum.isInt_neg (Eq.refl Neg.neg)
+                                (Mathlib.Meta.NormNum.IsNat.to_isInt (Mathlib.Meta.NormNum.IsNat.of_raw ℚ 1))
+                                (Eq.refl (Int.negOfNat 1)))))
+                          Mathlib.Tactic.Ring.Common.neg_zero)
+                        (Mathlib.Tactic.Ring.Common.add_pf_zero_add
+                          (mass w (xHit v) ^ Nat.rawCast 1 * (Int.negOfNat 1).rawCast + 0))))
+                    (Mathlib.Tactic.Ring.Common.add_pf_add_lt (Int.negOfNat 1).rawCast
+                      (Mathlib.Tactic.Ring.Common.add_pf_zero_add
+                        (mass w (xHit v) ^ Nat.rawCast 1 * (Int.negOfNat 1).rawCast + 0))))
+                  (Mathlib.Tactic.Ring.Common.sub_congr
+                    (Mathlib.Tactic.Ring.Common.add_congr
+                      (Mathlib.Tactic.Ring.cast_pos (Mathlib.Meta.NormNum.isNat_ofNat ℚ (Eq.refl 1)))
+                      (Mathlib.Tactic.Ring.Common.atom_pf (mass w (xHit v)) rfl
+                        (Eq.mpr
+                          (id
+                            (congrArg
+                              (fun _a =>
+                                mass w (xHit v) ^ Nat.rawCast 1 * Nat.rawCast 1 = mass w (xHit v) ^ Nat.rawCast 1 * _a)
+                              (Eq.symm rfl)))
+                          (Eq.refl (mass w (xHit v) ^ Nat.rawCast 1 * Nat.rawCast 1))))
+                      (Mathlib.Tactic.Ring.Common.add_pf_add_lt (Nat.rawCast 1)
+                        (Mathlib.Tactic.Ring.Common.add_pf_zero_add
+                          (mass w (xHit v) ^ Nat.rawCast 1 * Nat.rawCast 1 + 0))))
+                    (Mathlib.Tactic.Ring.cast_zero (Mathlib.Meta.NormNum.isNat_ofNat ℚ (Eq.refl 0)))
+                    (Mathlib.Tactic.Ring.Common.sub_pf Mathlib.Tactic.Ring.Common.neg_zero
+                      (Mathlib.Tactic.Ring.Common.add_pf_add_zero
+                        (Nat.rawCast 1 + (mass w (xHit v) ^ Nat.rawCast 1 * Nat.rawCast 1 + 0)))))
+                  (Mathlib.Tactic.Ring.Common.add_pf_add_overlap_zero
+                    (Mathlib.Meta.NormNum.IsInt.to_isNat
+                      (Mathlib.Meta.NormNum.isInt_add (Eq.refl HAdd.hAdd)
+                        (Mathlib.Meta.NormNum.IsInt.of_raw ℚ (Int.negOfNat 1))
+                        (Mathlib.Meta.NormNum.IsNat.to_isInt (Mathlib.Meta.NormNum.IsNat.of_raw ℚ 1))
+                        (Eq.refl (Int.ofNat 0))))
+                    (Mathlib.Tactic.Ring.Common.add_pf_add_overlap_zero
+                      (Mathlib.Tactic.Ring.Common.add_overlap_pf_zero (mass w (xHit v)) (Nat.rawCast 1)
+                        (Mathlib.Meta.NormNum.IsInt.to_isNat
+                          (Mathlib.Meta.NormNum.isInt_add (Eq.refl HAdd.hAdd)
+                            (Mathlib.Meta.NormNum.IsInt.of_raw ℚ (Int.negOfNat 1))
+                            (Mathlib.Meta.NormNum.IsNat.to_isInt (Mathlib.Meta.NormNum.IsNat.of_raw ℚ 1))
+                            (Eq.refl (Int.ofNat 0)))))
+                      (Mathlib.Tactic.Ring.Common.add_pf_zero_add 0))))
+                (Mathlib.Tactic.Ring.cast_zero (Mathlib.Meta.NormNum.isNat_ofNat ℚ (Eq.refl 0)))))
+            (Mathlib.Tactic.Linarith.add_neg
+              (Mathlib.Tactic.Linarith.add_lt_of_neg_of_le (neg_neg_of_pos Mathlib.Tactic.Linarith.zero_lt_one)
+                (Mathlib.Tactic.Linarith.sub_nonpos_of_le p0))
+              (Mathlib.Tactic.Linarith.sub_neg_of_lt a)));
+    this)
+    (add_le_add_left p 1)
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:158:57: error: failed to prove positivity/nonnegativity/nonzeroness
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:160:8: warning: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+/home/jacketsj/proj/formalgo-setup/Bench/Cover.lean:174:57: error: failed to prove positivity/nonnegativity/nonzeroness

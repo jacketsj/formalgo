@@ -1,0 +1,4 @@
+/home/jacketsj/proj/formalgo-setup/Trials/RandomIndex.lean:24:4: error: 'change' tactic failed, pattern
+  (0 + 0) / 2 / 2 + (0 + (choose n).expect fun x x_1 => if x = none then 1 else 0) / 2 / 2 = ?m.54
+is not definitionally equal to target
+  ((0 + 0) / 2 + (0 + (choose n).expect fun x n => if x = none then 1 else 0) / 2) / 2 = (1 / 4) ^ (n + 1)

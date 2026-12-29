@@ -1,0 +1,50 @@
+Source.lean:39:50: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  simp [attempt, firstAccepted, stopped, ih',̵ ̵i̵h̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:57:57: error: Tactic `decide` failed for proposition
+  ↑{x | x = false}.card / ↑(Fintype.card Bool) = 1 / 2
+because its `Decidable` instance
+  instDecidableEqRat (↑{x | x = false}.card / ↑(Fintype.card Bool)) (1 / 2)
+did not reduce to `isTrue` or `isFalse`.
+
+After unfolding the instances `instDecidableEqRat`, `Int.decEq`, `Int.instDecidableEq`, and `instDecidableEqRat.decEq`, reduction got stuck at the `Decidable` instance
+  match ((↑{x | x = false}.card).mul (↑(Fintype.card Bool)).inv).num, (Rat.mul 1 (Rat.inv 2)).num with
+  | Int.ofNat a, Int.ofNat b =>
+    match decEq a b with
+    | isTrue h => isTrue ⋯
+    | isFalse h => isFalse ⋯
+  | Int.ofNat a, Int.negSucc a_1 => isFalse ⋯
+  | Int.negSucc a, Int.ofNat a_1 => isFalse ⋯
+  | Int.negSucc a, Int.negSucc b =>
+    match decEq a b with
+    | isTrue h => isTrue ⋯
+    | isFalse h => isFalse ⋯
+Source.lean:57:57: error: Tactic `decide` failed for proposition
+  ↑{x | x = true}.card / ↑(Fintype.card Bool) = 1 / 2
+because its `Decidable` instance
+  instDecidableEqRat (↑{x | x = true}.card / ↑(Fintype.card Bool)) (1 / 2)
+did not reduce to `isTrue` or `isFalse`.
+
+After unfolding the instances `instDecidableEqRat`, `Int.decEq`, `Int.instDecidableEq`, and `instDecidableEqRat.decEq`, reduction got stuck at the `Decidable` instance
+  match ((↑{x | x = true}.card).mul (↑(Fintype.card Bool)).inv).num, (Rat.mul 1 (Rat.inv 2)).num with
+  | Int.ofNat a, Int.ofNat b =>
+    match decEq a b with
+    | isTrue h => isTrue ⋯
+    | isFalse h => isFalse ⋯
+  | Int.ofNat a, Int.negSucc a_1 => isFalse ⋯
+  | Int.negSucc a, Int.ofNat a_1 => isFalse ⋯
+  | Int.negSucc a, Int.negSucc b =>
+    match decEq a b with
+    | isTrue h => isTrue ⋯
+    | isFalse h => isFalse ⋯
+Source.lean:62:6: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  (Law.product ?d ?e).event fun z => ?P z.1 ∧ ?Q z.2
+in the target expression
+  ((fair.product fair).event fun z => z.1 = a ∧ z.2 = b) = 1 / 4
+
+a b : Bool
+⊢ ((fair.product fair).event fun z => z.1 = a ∧ z.2 = b) = 1 / 4

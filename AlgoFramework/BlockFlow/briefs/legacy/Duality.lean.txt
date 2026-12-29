@@ -1,0 +1,1983 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.Calculus.FDeriv.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Data.Matrix.Basic
+import Mathlib.Data.Matrix.Mul
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+
+/-!
+# Uncapacitated Flow Reduction, Preconditioners, Barrier Duality, and τ-Doubling
+
+LLM-generated; not checked by a human.
+
+Formalizes Sections 1–2 of
+*Near-Linear-Time Min-Cost Flow and Block-Convex Flow via 4-Line SPDHG and Static Sparse
+ℓ₁-Preconditioners*:
+
+1. **Lemma 1.1** (`splitReduction`, `splitReduction_equiv`): Edge-splitting reduction from
+   capacitated min-cost flow to an equivalent uncapacitated flow problem on `n + m` vertices
+   and `N = 2m` arcs.
+2. **Remark 1.2** (`starAugment`, `interiorInit_properties`, `starAugment_optimal_zero_aux`):
+   Super-vertex `v_★` initialization with cost `M_big = 4mU²` and capacity `4mU`, yielding a
+   strictly interior `(x_init, y_init)` with `x_init e, s_init e ∈ [1 / (8NU), 8NU]`,
+   `J_{τ₀}(y_init) ≤ 3N` (at `τ₀ = (16 N² U³)⁻¹`; note that `M_big * C_aux = 16 m² U³`
+   requires the `U³` scaling in `τ₀` while keeping `log(τ_final / τ₀) = O(log(NU/ε))`),
+   `x_e ≤ 8mU`, and zero flow on `M_big`-cost arcs at any optimal feasible flow whenever the
+   original instance is feasible.
+3. **Definition 1.3** (`StaticL1Preconditioner`): Static sparse `ℓ₁`-preconditioner `(M, Q)`.
+4. **Lemma 2.1**: Barrier `Φ_τ`, dual `V_τ`, exact Fenchel duality, gradient
+   `∇V_τ(y) = A x^τ(y) - b`, duality gap `≤ N / τ`, Bregman divergence `D_{V_τ}`,
+   symmetrized Bregman potential `J_τ`, and the preconditioned difference identity
+   `V_τ(y₀ + Q v) - V_τ(y₀) = ⟨g₀, v⟩ + ∑ h((Mv)_e)`.
+5. **Lemma 2.2**: 4-line `τ`-doubling warm-start bounds (`J_{2τ}(2 y_τ^*) < N` and
+   `J_τ(y) ≤ 1/10 → r_e ∈ [2/3, 3/2] ∧ J_{2τ}(2 y) < (5/2) N`).
+-/
+
+namespace Formalgo.Algorithms.MaxFlow.LLMUnchecked.NearLinearSPDHG
+
+open scoped BigOperators Matrix
+open Finset
+
+noncomputable section
+
+/-! ## Basic Matrix / Dot-Product Helpers -/
+
+lemma dotProduct_mulVec_eq {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (x : E → ℝ) (y : V → ℝ) :
+    dotProduct (A.mulVec x) y = dotProduct x (Aᵀ.mulVec y) := by
+  simp only [dotProduct, Matrix.mulVec, Matrix.transpose_apply, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun v _ => by ring
+
+lemma dotProduct_comm_real {ι : Type*} [Fintype ι] (u v : ι → ℝ) :
+    dotProduct u v = dotProduct v u := by
+  simp only [dotProduct]
+  refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+
+/-! ## Section 1.1: Graph Incidence Matrix and Uncapacitated Reduction (Lemma 1.1) -/
+
+/-- Vertex-edge incidence matrix of a directed graph `(src, dst)`:
+`+1` at `src e`, `-1` at `dst e` (so `(incMatrix *ᵥ f) v` is net outflow minus inflow at `v`). -/
+def incMatrix {V E : Type*} [DecidableEq V] (src dst : E → V) : Matrix V E ℝ :=
+  fun v e => (if src e = v then (1 : ℝ) else 0) - (if dst e = v then (1 : ℝ) else 0)
+
+lemma incMatrix_mulVec {V E : Type*} [Fintype E] [DecidableEq V]
+    (src dst : E → V) (f : E → ℝ) (v : V) :
+    (incMatrix src dst).mulVec f v =
+      (∑ e with src e = v, f e) - (∑ e with dst e = v, f e) := by
+  simp only [Matrix.mulVec, dotProduct, incMatrix, sub_mul, sum_sub_distrib,
+    ite_mul, one_mul, zero_mul, Finset.sum_filter]
+
+lemma incMatrix_transpose_mulVec {V E : Type*} [Fintype V] [DecidableEq V]
+    (src dst : E → V) (y : V → ℝ) (e : E) :
+    (incMatrix src dst)ᵀ.mulVec y e = y (src e) - y (dst e) := by
+  simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, incMatrix, sub_mul,
+    sum_sub_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+
+lemma sum_incMatrix_mulVec {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
+    (src dst : E → V) (f : E → ℝ) :
+    ∑ v : V, (incMatrix src dst).mulVec f v = 0 := by
+  simp only [Matrix.mulVec, dotProduct, incMatrix]
+  rw [Finset.sum_comm]
+  apply Finset.sum_eq_zero
+  intro e _
+  simp only [sub_mul, Finset.sum_sub_distrib, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sub_self]
+
+/-- A capacitated min-cost flow instance on vertex set `V` and edge set `E`. -/
+structure CapacitatedMCF (V E : Type*) [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E] where
+  src : E → V
+  dst : E → V
+  demand : V → ℝ
+  cap : E → ℝ
+  cost : E → ℝ
+  demand_balanced : ∑ v, demand v = 0
+  cap_nonneg : ∀ e, 0 ≤ cap e
+
+/-- Feasibility of a flow `f` for a capacitated min-cost flow instance. -/
+def CapacitatedMCF.IsFeasible {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (f : E → ℝ) : Prop :=
+  (∀ e, 0 ≤ f e ∧ f e ≤ inst.cap e) ∧ (incMatrix inst.src inst.dst).mulVec f = inst.demand
+
+/-- Objective value of a flow `f` for a capacitated min-cost flow instance. -/
+def CapacitatedMCF.obj {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (f : E → ℝ) : ℝ :=
+  dotProduct inst.cost f
+
+/-- An uncapacitated min-cost flow instance on vertex set `V'` and arc set `E'`. -/
+structure UncapacitatedMCF (V' E' : Type*) [Fintype V'] [Fintype E']
+    [DecidableEq V'] [DecidableEq E'] where
+  src : E' → V'
+  dst : E' → V'
+  demand : V' → ℝ
+  cost : E' → ℝ
+  demand_balanced : ∑ v, demand v = 0
+
+/-- Feasibility of a nonnegative flow `x` for an uncapacitated min-cost flow instance. -/
+def UncapacitatedMCF.IsFeasible {V' E' : Type*} [Fintype V'] [Fintype E']
+    [DecidableEq V'] [DecidableEq E']
+    (inst : UncapacitatedMCF V' E') (x : E' → ℝ) : Prop :=
+  (∀ e, 0 ≤ x e) ∧ (incMatrix inst.src inst.dst).mulVec x = inst.demand
+
+/-- Objective value of a flow `x` for an uncapacitated min-cost flow instance. -/
+def UncapacitatedMCF.obj {V' E' : Type*} [Fintype V'] [Fintype E']
+    [DecidableEq V'] [DecidableEq E']
+    (inst : UncapacitatedMCF V' E') (x : E' → ℝ) : ℝ :=
+  dotProduct inst.cost x
+
+/-- Lemma 1.1: Splitting each edge `e = (a, b)` at a midpoint `w_e` into forward arc `(a, w_e)`
+(cost `c_e`) and reverse arc `(b, w_e)` (cost `0`), with `d_{w_e} = -u_e` and
+`d'_b = d_b + ∑_{e : dst e = b} u_e`. -/
+def splitReduction {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) : UncapacitatedMCF (V ⊕ E) (E ⊕ E) where
+  src := Sum.elim (fun e => Sum.inl (inst.src e)) (fun e => Sum.inl (inst.dst e))
+  dst := Sum.elim (fun e => Sum.inr e) (fun e => Sum.inr e)
+  demand := Sum.elim
+    (fun v => inst.demand v + ∑ e with inst.dst e = v, inst.cap e)
+    (fun e => -inst.cap e)
+  cost := Sum.elim inst.cost (fun _ => 0)
+  demand_balanced := by
+    rw [Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+    rw [inst.demand_balanced, zero_add]
+    have hsum : ∑ v : V, ∑ e with inst.dst e = v, inst.cap e = ∑ e : E, inst.cap e := by
+      simp only [Finset.sum_filter]
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro e _
+      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    rw [hsum, add_neg_cancel]
+
+/-- Forward map from capacitated flow `f` to split uncapacitated flow `x`. -/
+def splitFlow {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (f : E → ℝ) : E ⊕ E → ℝ :=
+  Sum.elim f (fun e => inst.cap e - f e)
+
+/-- Reverse map from split uncapacitated flow `x` to capacitated flow `f`. -/
+def unsplitFlow {E : Type*} (x : E ⊕ E → ℝ) : E → ℝ :=
+  fun e => x (Sum.inl e)
+
+lemma splitReduction_card_vertices {V E : Type*} [Fintype V] [Fintype E] :
+    Fintype.card (V ⊕ E) = Fintype.card V + Fintype.card E :=
+  Fintype.card_sum
+
+lemma splitReduction_card_edges {E : Type*} [Fintype E] :
+    Fintype.card (E ⊕ E) = 2 * Fintype.card E := by
+  rw [Fintype.card_sum, two_mul]
+
+/-- Lemma 1.1: Exact equivalence of feasible flows and objective values under edge splitting. -/
+theorem splitReduction_equiv {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) :
+    (∀ f, inst.IsFeasible f →
+      (splitReduction inst).IsFeasible (splitFlow inst f) ∧
+      (splitReduction inst).obj (splitFlow inst f) = inst.obj f) ∧
+    (∀ x, (splitReduction inst).IsFeasible x →
+      inst.IsFeasible (unsplitFlow x) ∧
+      x = splitFlow inst (unsplitFlow x) ∧
+      inst.obj (unsplitFlow x) = (splitReduction inst).obj x) := by
+  have hmul_inl : ∀ (x : E ⊕ E → ℝ) (v : V),
+      (incMatrix (splitReduction inst).src (splitReduction inst).dst).mulVec x (Sum.inl v) =
+      (∑ e with inst.src e = v, x (Sum.inl e)) + (∑ e with inst.dst e = v, x (Sum.inr e)) := by
+    intro x v
+    rw [incMatrix_mulVec]
+    have h2 : ∑ e' with (splitReduction inst).dst e' = Sum.inl v, x e' = 0 := by
+      apply Finset.sum_eq_zero
+      intro e' he'
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, splitReduction] at he'
+      cases e' <;> simp at he'
+    rw [h2, sub_zero]
+    rw [Finset.sum_filter, Fintype.sum_sum_type]
+    simp only [splitReduction, Sum.elim_inl, Sum.elim_inr, Sum.inl.injEq, ← Finset.sum_filter]
+  have hmul_inr : ∀ (x : E ⊕ E → ℝ) (e : E),
+      (incMatrix (splitReduction inst).src (splitReduction inst).dst).mulVec x (Sum.inr e) =
+      -(x (Sum.inl e) + x (Sum.inr e)) := by
+    intro x e
+    rw [incMatrix_mulVec]
+    have h1 : ∑ e' with (splitReduction inst).src e' = Sum.inr e, x e' = 0 := by
+      apply Finset.sum_eq_zero
+      intro e' he'
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, splitReduction] at he'
+      cases e' <;> simp at he'
+    rw [h1, zero_sub, Finset.sum_filter, Fintype.sum_sum_type]
+    simp only [splitReduction, Sum.elim_inl, Sum.elim_inr, Sum.inr.injEq,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  constructor
+  · intro f ⟨hf_bnd, hf_cons⟩
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · rintro (e | e)
+      · exact (hf_bnd e).1
+      · simp only [splitFlow, Sum.elim_inr]; linarith [(hf_bnd e).2]
+    · ext (v | e)
+      · rw [hmul_inl]
+        simp only [splitFlow, Sum.elim_inl, Sum.elim_inr, splitReduction]
+        have hv := congr_fun hf_cons v
+        rw [incMatrix_mulVec] at hv
+        rw [Finset.sum_sub_distrib]
+        linarith
+      · rw [hmul_inr]
+        simp only [splitFlow, Sum.elim_inl, Sum.elim_inr, splitReduction]
+        ring
+    · simp only [UncapacitatedMCF.obj, CapacitatedMCF.obj, dotProduct, Fintype.sum_sum_type,
+        splitReduction, splitFlow, Sum.elim_inl, Sum.elim_inr, zero_mul, Finset.sum_const_zero,
+        add_zero]
+  · intro x ⟨hx_nn, hx_cons⟩
+    have hcap_eq : ∀ e, x (Sum.inr e) = inst.cap e - x (Sum.inl e) := by
+      intro e
+      have he := congr_fun hx_cons (Sum.inr e)
+      rw [hmul_inr] at he
+      simp only [splitReduction, Sum.elim_inr] at he
+      linarith
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · intro e
+      refine ⟨hx_nn (Sum.inl e), ?_⟩
+      have h2 := hx_nn (Sum.inr e)
+      simp only [unsplitFlow]
+      linarith [hcap_eq e]
+    · ext v
+      rw [incMatrix_mulVec]
+      have hv := congr_fun hx_cons (Sum.inl v)
+      rw [hmul_inl] at hv
+      simp only [splitReduction, Sum.elim_inl] at hv
+      have hsub : ∑ e with inst.dst e = v, x (Sum.inr e) =
+          (∑ e with inst.dst e = v, inst.cap e) - (∑ e with inst.dst e = v, x (Sum.inl e)) := by
+        rw [← Finset.sum_sub_distrib]
+        apply Finset.sum_congr rfl
+        intro e _
+        exact hcap_eq e
+      simp only [unsplitFlow]
+      linarith
+    · ext (e | e)
+      · rfl
+      · simp only [splitFlow, unsplitFlow, Sum.elim_inr]; exact hcap_eq e
+    · simp only [UncapacitatedMCF.obj, CapacitatedMCF.obj, dotProduct, Fintype.sum_sum_type,
+        splitReduction, unsplitFlow, Sum.elim_inl, Sum.elim_inr, zero_mul, Finset.sum_const_zero,
+        add_zero]
+
+/-! ## Section 1.3: Static Sparse ℓ₁-Preconditioner (Definition 1.3) -/
+
+/-- Definition 1.3: An `(α, s, D)`-static sparse `ℓ₁`-preconditioner `(M, Q)` for `(A, a)`. -/
+structure StaticL1Preconditioner {V E J : Type*} [Fintype V] [Fintype E] [Fintype J]
+    [DecidableEq J] (A : Matrix V E ℝ) (a : E → ℝ) where
+  M : Matrix E J ℝ
+  Q : Matrix V J ℝ
+  α : ℝ
+  s : ℕ
+  hα_ge : 1 ≤ α
+  hs_ge : 1 ≤ s
+  hD_ge : Fintype.card E ≤ Fintype.card J
+  /-- Dual-subspace inclusion: `M = diag(a) Aᵀ Q`. -/
+  dual_inclusion : ∀ e j, M e j = a e * (Aᵀ * Q) e j
+  /-- Bounded `ℓ₁` columns: `‖M_{:, j}‖₁ ≤ 2` for every `j`. -/
+  col_l1_le : ∀ j, ∑ e, |M e j| ≤ 2
+  /-- Row sparsity: every row `M_{e, :}` has at most `s` nonzero entries. -/
+  row_sparsity : ∀ e, (Finset.univ.filter fun j => M e j ≠ 0).card ≤ s
+  /-- `α`-approximate `ℓ₁` spanning. -/
+  l1_spanning : ∀ y : V → ℝ, ∃ v : J → ℝ,
+    M.mulVec v = (fun e => a e * Aᵀ.mulVec y e) ∧
+    (∑ j, |v j|) ≤ α * (∑ e, |a e * Aᵀ.mulVec y e|)
+
+lemma StaticL1Preconditioner.mulVec_eq {V E J : Type*} [Fintype V] [Fintype E] [Fintype J]
+    [DecidableEq J] {A : Matrix V E ℝ} {a : E → ℝ}
+    (P : StaticL1Preconditioner A a) (v : J → ℝ) (e : E) :
+    P.M.mulVec v e = a e * Aᵀ.mulVec (P.Q.mulVec v) e := by
+  simp only [Matrix.mulVec, dotProduct, P.dual_inclusion, Matrix.mul_apply, Matrix.transpose_apply,
+    Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  refine Finset.sum_congr rfl fun j _ => by ring
+
+lemma StaticL1Preconditioner.entry_abs_le_two {V E J : Type*} [Fintype V] [Fintype E] [Fintype J]
+    [DecidableEq J] {A : Matrix V E ℝ} {a : E → ℝ}
+    (P : StaticL1Preconditioner A a) (e : E) (j : J) :
+    |P.M e j| ≤ 2 := by
+  calc |P.M e j|
+      ≤ ∑ e', |P.M e' j| :=
+        Finset.single_le_sum (f := fun e' => |P.M e' j|) (fun _ _ => abs_nonneg _)
+          (Finset.mem_univ e)
+    _ ≤ 2 := P.col_l1_le j
+
+/-! ## Section 2: Barrier Calculus, Fenchel Duality, and Bregman Potential (Lemma 2.1) -/
+
+/-- Dual slack `s_e^τ(y) = τ c_e - (Aᵀ y)_e`. -/
+def slackS {V E : Type*} [Fintype V] (A : Matrix V E ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) : E → ℝ :=
+  fun e => τ * c e - Aᵀ.mulVec y e
+
+/-- Strict dual domain `dom(V_τ) = {y : ∀ e, s_e^τ(y) > 0}`. -/
+def InDualDom {V E : Type*} [Fintype V] (A : Matrix V E ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) : Prop :=
+  ∀ e, 0 < slackS A c τ y e
+
+/-- Primal flow induced by dual variables: `x_e^τ(y) = 1 / s_e^τ(y)`. -/
+def primalX {V E : Type*} [Fintype V] (A : Matrix V E ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) : E → ℝ :=
+  fun e => (slackS A c τ y e)⁻¹
+
+/-- Barrier-regularized primal objective `Φ_τ(x) = τ ⟨c, x⟩ - ∑_e ln(x_e)`. -/
+def barrierPhi {E : Type*} [Fintype E] (c : E → ℝ) (τ : ℝ) (x : E → ℝ) : ℝ :=
+  τ * dotProduct c x - ∑ e, Real.log (x e)
+
+/-- Fenchel dual objective `V_τ(y) = -⟨b, y⟩ + ∑_e (-1 - ln(s_e^τ(y)))`. -/
+def dualV {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) : ℝ :=
+  -dotProduct b y + ∑ e, (-1 - Real.log (slackS A c τ y e))
+
+/-- Gradient of `V_τ`: `∇V_τ(y) = A x^τ(y) - b`. -/
+def gradDualV {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) : V → ℝ :=
+  A.mulVec (primalX A c τ y) - b
+
+/-- Bregman divergence of `V_τ`: `D_{V_τ}(y, y') = V_τ(y) - V_τ(y') - ⟨∇V_τ(y'), y - y'⟩`. -/
+def bregmanV {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) (y y' : V → ℝ) : ℝ :=
+  dualV A b c τ y - dualV A b c τ y' - dotProduct (gradDualV A b c τ y') (y - y')
+
+/-- Symmetrized Bregman potential `J_τ(y; y*) = D_{V_τ}(y, y*) + D_{V_τ}(y*, y)`. -/
+def symBregmanJ {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) (y yStar : V → ℝ) : ℝ :=
+  bregmanV A b c τ y yStar + bregmanV A b c τ yStar y
+
+lemma primalX_pos {V E : Type*} [Fintype V] {A : Matrix V E ℝ} {c : E → ℝ} {τ : ℝ} {y : V → ℝ}
+    (hy : InDualDom A c τ y) (e : E) : 0 < primalX A c τ y e :=
+  inv_pos.mpr (hy e)
+
+lemma slackS_mul_primalX {V E : Type*} [Fintype V] {A : Matrix V E ℝ} {c : E → ℝ} {τ : ℝ}
+    {y : V → ℝ} (hy : InDualDom A c τ y) (e : E) :
+    slackS A c τ y e * primalX A c τ y e = 1 :=
+  mul_inv_cancel₀ (ne_of_gt (hy e))
+
+lemma slackS_sub {V E : Type*} [Fintype V] (A : Matrix V E ℝ) (c : E → ℝ) (τ : ℝ) (y y' : V → ℝ) :
+    slackS A c τ y - slackS A c τ y' = -Aᵀ.mulVec (y - y') := by
+  ext e
+  simp only [Pi.sub_apply, Pi.neg_apply, slackS, Matrix.mulVec_sub]
+  ring
+
+lemma sub_one_sub_log_nonneg {t : ℝ} (ht : 0 < t) : 0 ≤ t - 1 - Real.log t := by
+  linarith [Real.log_le_sub_one_of_pos ht]
+
+lemma sub_one_sub_log_eq_zero_iff {t : ℝ} (ht : 0 < t) : t - 1 - Real.log t = 0 ↔ t = 1 := by
+  constructor
+  · intro h
+    by_contra hne
+    linarith [Real.log_lt_sub_one_of_pos ht hne]
+  · rintro rfl; simp
+
+/-- Lemma 2.1(1a): Exact Fenchel duality inequality `⟨Ax - b, y⟩ - Φ_τ(x) ≤ V_τ(y)`. -/
+theorem fenchel_duality_le {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) {y : V → ℝ} (hy : InDualDom A c τ y)
+    {x : E → ℝ} (hx : ∀ e, 0 < x e) :
+    dotProduct (A.mulVec x - b) y - barrierPhi c τ x ≤ dualV A b c τ y := by
+  have hrew : dotProduct (A.mulVec x - b) y - barrierPhi c τ x =
+      -dotProduct b y + ∑ e, (-slackS A c τ y e * x e + Real.log (x e)) := by
+    rw [sub_dotProduct, dotProduct_mulVec_eq, barrierPhi]
+    simp only [dotProduct, slackS, Finset.mul_sum]
+    have hsum : ∑ e : E, (-((τ * c e - (Aᵀ.mulVec y) e) * x e) + Real.log (x e)) =
+        (∑ e : E, x e * (Aᵀ.mulVec y) e) - (∑ e : E, τ * (c e * x e)) +
+        ∑ e : E, Real.log (x e) := by
+      rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun e _ => by ring
+    simp only [neg_mul] at hsum ⊢
+    linarith
+  rw [hrew, dualV]
+  gcongr with e _
+  have hpos : 0 < slackS A c τ y e * x e := mul_pos (hy e) (hx e)
+  have hlog := Real.log_le_sub_one_of_pos hpos
+  rw [Real.log_mul (ne_of_gt (hy e)) (ne_of_gt (hx e))] at hlog
+  linarith
+
+/-- Lemma 2.1(1b): Equality holds in Fenchel duality if and only if `x = x^τ(y)`. -/
+theorem fenchel_duality_eq_iff {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) {y : V → ℝ} (hy : InDualDom A c τ y)
+    {x : E → ℝ} (hx : ∀ e, 0 < x e) :
+    dotProduct (A.mulVec x - b) y - barrierPhi c τ x = dualV A b c τ y ↔ x = primalX A c τ y := by
+  have hdiff : dualV A b c τ y - (dotProduct (A.mulVec x - b) y - barrierPhi c τ x) =
+      ∑ e, (slackS A c τ y e * x e - 1 - Real.log (slackS A c τ y e * x e)) := by
+    rw [dualV, sub_dotProduct, dotProduct_mulVec_eq, barrierPhi]
+    have hlog : ∀ e, Real.log (slackS A c τ y e * x e) =
+        Real.log (slackS A c τ y e) + Real.log (x e) := fun e =>
+      Real.log_mul (ne_of_gt (hy e)) (ne_of_gt (hx e))
+    simp_rw [hlog]
+    simp only [dotProduct, slackS, Finset.mul_sum]
+    have : ∑ e : E, ((τ * c e - (Aᵀ.mulVec y) e) * x e - 1 -
+        (Real.log (τ * c e - (Aᵀ.mulVec y) e) + Real.log (x e))) =
+        (∑ e : E, (-1 - Real.log (τ * c e - (Aᵀ.mulVec y) e))) -
+        (∑ e : E, x e * (Aᵀ.mulVec y) e) + (∑ e : E, τ * (c e * x e)) -
+        ∑ e : E, Real.log (x e) := by
+      rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun e _ => by ring
+    linarith
+  constructor
+  · intro heq
+    have hsum0 : ∑ e, (slackS A c τ y e * x e - 1 - Real.log (slackS A c τ y e * x e)) = 0 := by
+      linarith
+    have hterm0 : ∀ e ∈ (Finset.univ : Finset E),
+        slackS A c τ y e * x e - 1 - Real.log (slackS A c τ y e * x e) = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun e _ =>
+        sub_one_sub_log_nonneg (mul_pos (hy e) (hx e))).mp hsum0
+    ext e
+    have h1 := (sub_one_sub_log_eq_zero_iff (mul_pos (hy e) (hx e))).mp
+      (hterm0 e (Finset.mem_univ e))
+    rw [primalX]
+    exact eq_inv_of_mul_eq_one_right h1
+  · rintro rfl
+    have hsum0 : ∑ e, (slackS A c τ y e * primalX A c τ y e - 1 -
+        Real.log (slackS A c τ y e * primalX A c τ y e)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro e _
+      rw [slackS_mul_primalX hy e, Real.log_one]
+      ring
+    linarith
+
+/-- Helper: Fréchet derivative of `fun y => dotProduct u y` is `dy ↦ dotProduct u dy`. -/
+lemma hasFDerivAt_dotProduct_right {V : Type*} [Fintype V] (u y : V → ℝ) :
+    HasFDerivAt (fun z : V → ℝ => dotProduct u z)
+      (∑ v : V, u v • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : V => ℝ) v) y := by
+  have hfn : (fun z : V → ℝ => dotProduct u z) = fun z => ∑ v : V, u v * z v := rfl
+  rw [hfn]
+  have h := HasFDerivAt.fun_sum (u := Finset.univ)
+    (A := fun v (z : V → ℝ) => u v * z v)
+    (A' := fun v => u v • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : V => ℝ) v) (x := y)
+    (fun v _ =>
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : V => ℝ) v).hasFDerivAt.const_mul (u v))
+  exact h
+
+/-- Lemma 2.1(1c): `V_τ` is Fréchet differentiable on `dom(V_τ)` with gradient
+`∇V_τ(y) = A x^τ(y) - b`. -/
+theorem hasFDerivAt_dualV {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) {y : V → ℝ} (hy : InDualDom A c τ y) :
+    HasFDerivAt (dualV A b c τ)
+      (∑ v : V, gradDualV A b c τ y v •
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : V => ℝ) v) y := by
+  let projV : V → (V → ℝ) →L[ℝ] ℝ :=
+    fun v => ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : V => ℝ) v
+  have hlin_b : HasFDerivAt (fun z : V → ℝ => -dotProduct b z)
+      (-(∑ v : V, b v • projV v)) y :=
+    (hasFDerivAt_dotProduct_right b y).neg
+  have hterm : ∀ e : E, HasFDerivAt (fun z : V → ℝ => -1 - Real.log (slackS A c τ z e))
+      ((primalX A c τ y e) • (∑ v : V, A v e • projV v)) y := by
+    intro e
+    have hs : HasFDerivAt (fun z : V → ℝ => slackS A c τ z e)
+        (-(∑ v : V, A v e • projV v)) y := by
+      have hseq : (fun z : V → ℝ => slackS A c τ z e) =
+          fun z => τ * c e - dotProduct (fun v => A v e) z := by
+        ext z; simp [slackS, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+      rw [hseq]
+      have hsub := (hasFDerivAt_const (τ * c e) y).sub
+        (hasFDerivAt_dotProduct_right (fun v => A v e) y)
+      exact hsub.congr_fderiv (by simp [projV])
+    have hlog : HasFDerivAt (fun z : V → ℝ => Real.log (slackS A c τ z e))
+        ((slackS A c τ y e)⁻¹ • (-(∑ v : V, A v e • projV v))) y := by
+      exact HasDerivAt.comp_hasFDerivAt (f := fun z : V → ℝ => slackS A c τ z e)
+        (h₂ := Real.log) y (Real.hasDerivAt_log (ne_of_gt (hy e))) hs
+    have hsub := (hasFDerivAt_const (-1 : ℝ) y).sub hlog
+    refine hsub.congr_fderiv ?_
+    ext dy
+    simp [primalX]
+  have hsum := HasFDerivAt.fun_sum (u := Finset.univ)
+    (A := fun e (z : V → ℝ) => -1 - Real.log (slackS A c τ z e))
+    (A' := fun e => (primalX A c τ y e) • (∑ v : V, A v e • projV v))
+    (x := y) (fun e _ => hterm e)
+  have htot := hlin_b.add hsum
+  refine htot.congr_fderiv ?_
+  ext dy
+  simp only [add_apply, neg_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, projV]
+  change -dotProduct b dy + ∑ e : E, primalX A c τ y e * ∑ v : V, A v e * dy v =
+    dotProduct (gradDualV A b c τ y) dy
+  rw [gradDualV, sub_dotProduct, dotProduct_mulVec_eq]
+  simp only [dotProduct, Matrix.mulVec, Matrix.transpose_apply]
+  ring
+
+/-- Lemma 2.1(2a): At any local minimizer `y* ∈ dom(V_τ)`, `A x^τ(y*) = b`. -/
+theorem gradDualV_eq_zero_of_isLocalMin {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ) {yStar : V → ℝ}
+    (hy : InDualDom A c τ yStar) (hmin : IsLocalMin (dualV A b c τ) yStar) :
+    A.mulVec (primalX A c τ yStar) = b := by
+  classical
+  have h0 := hmin.hasFDerivAt_eq_zero (hasFDerivAt_dualV A b c τ hy)
+  ext v
+  have hv := congr_arg (fun L => L (Pi.single v (1 : ℝ))) h0
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, zero_apply] at hv
+  rw [Finset.sum_eq_single v] at hv
+  · simp only [Pi.single_eq_same, mul_one, gradDualV, Pi.sub_apply] at hv
+    linarith
+  · intro u _ huv
+    simp [Pi.single_eq_of_ne huv]
+  · intro h; exact absurd (Finset.mem_univ v) h
+
+/-- Lemma 2.1(2b): Central-path suboptimality bound `⟨c, x_τ*⟩ - ⟨c, x⟩ ≤ N / τ`. -/
+theorem central_path_suboptimality {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) {τ : ℝ} (hτ : 0 < τ)
+    {yStar : V → ℝ} (hy : InDualDom A c τ yStar) (hfeasStar : A.mulVec (primalX A c τ yStar) = b)
+    {x : E → ℝ} (hx_nn : ∀ e, 0 ≤ x e) (hfeas : A.mulVec x = b) :
+    dotProduct c (primalX A c τ yStar) - dotProduct c x ≤ (Fintype.card E : ℝ) / τ := by
+  rw [le_div_iff₀ hτ]
+  have horth : dotProduct (Aᵀ.mulVec yStar) (primalX A c τ yStar - x) = 0 := by
+    rw [dotProduct_comm_real, ← dotProduct_mulVec_eq, Matrix.mulVec_sub, hfeasStar, hfeas, sub_self,
+      zero_dotProduct]
+  have hmul : (dotProduct c (primalX A c τ yStar) - dotProduct c x) * τ =
+      dotProduct (slackS A c τ yStar) (primalX A c τ yStar - x) := by
+    have hsub : dotProduct c (primalX A c τ yStar) - dotProduct c x =
+        dotProduct c (primalX A c τ yStar - x) := by
+      rw [dotProduct_sub]
+    rw [hsub]
+    have h1 : dotProduct (slackS A c τ yStar) (primalX A c τ yStar - x) =
+        τ * dotProduct c (primalX A c τ yStar - x) -
+        dotProduct (Aᵀ.mulVec yStar) (primalX A c τ yStar - x) := by
+      simp only [slackS, dotProduct, sub_mul, Finset.sum_sub_distrib, Finset.mul_sum, mul_assoc]
+    rw [h1, horth, sub_zero, mul_comm]
+  rw [hmul, dotProduct_sub]
+  have h1 : dotProduct (slackS A c τ yStar) (primalX A c τ yStar) = (Fintype.card E : ℝ) := by
+    simp only [dotProduct, slackS_mul_primalX hy, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      mul_one]
+  have h2 : 0 ≤ dotProduct (slackS A c τ yStar) x := by
+    apply Finset.sum_nonneg
+    intro e _
+    exact mul_nonneg (le_of_lt (hy e)) (hx_nn e)
+  linarith
+
+/-- Lemma 2.1(3): Exact Bregman divergence identity for `V_τ`. -/
+theorem bregmanV_eq_sum {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y y' : V → ℝ} (hy : InDualDom A c τ y) (hy' : InDualDom A c τ y') :
+    bregmanV A b c τ y y' =
+      ∑ e, (slackS A c τ y e / slackS A c τ y' e - 1 -
+        Real.log (slackS A c τ y e / slackS A c τ y' e)) := by
+  unfold bregmanV dualV gradDualV
+  rw [sub_dotProduct, dotProduct_mulVec_eq, dotProduct_sub]
+  have hA : dotProduct (primalX A c τ y') (Aᵀ.mulVec (y - y')) =
+      ∑ e, (1 - slackS A c τ y e / slackS A c τ y' e) := by
+    have hsub := slackS_sub A c τ y y'
+    simp only [dotProduct, primalX]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    have he := congr_fun hsub e
+    simp only [Pi.sub_apply, Pi.neg_apply] at he
+    have hne : slackS A c τ y' e ≠ 0 := ne_of_gt (hy' e)
+    have hA_eq : Aᵀ.mulVec (y - y') e = slackS A c τ y' e - slackS A c τ y e := by linarith
+    rw [hA_eq]
+    field_simp
+  rw [hA]
+  have hlog : ∀ e, Real.log (slackS A c τ y e / slackS A c τ y' e) =
+      Real.log (slackS A c τ y e) - Real.log (slackS A c τ y' e) := fun e =>
+    Real.log_div (ne_of_gt (hy e)) (ne_of_gt (hy' e))
+  simp only [hlog]
+  have hsum :
+      (∑ e : E, (-1 - Real.log (slackS A c τ y e))) -
+      (∑ e : E, (-1 - Real.log (slackS A c τ y' e))) -
+      (∑ e : E, (1 - slackS A c τ y e / slackS A c τ y' e)) =
+      ∑ e : E, (slackS A c τ y e / slackS A c τ y' e - 1 -
+        (Real.log (slackS A c τ y e) - Real.log (slackS A c τ y' e))) := by
+    rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun e _ => by ring
+  linarith
+
+lemma bregmanV_nonneg {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y y' : V → ℝ} (hy : InDualDom A c τ y) (hy' : InDualDom A c τ y') :
+    0 ≤ bregmanV A b c τ y y' := by
+  rw [bregmanV_eq_sum A b c τ hy hy']
+  exact Finset.sum_nonneg fun e _ => sub_one_sub_log_nonneg (div_pos (hy e) (hy' e))
+
+/-- Corollary: any `y* ∈ dom(V_τ)` with `A x^τ(y*) = b` minimizes `V_τ` on `dom(V_τ)`. -/
+lemma dualV_min_of_grad_eq_zero {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y yStar : V → ℝ} (hy : InDualDom A c τ y) (hyStar : InDualDom A c τ yStar)
+    (hfeas : A.mulVec (primalX A c τ yStar) = b) :
+    dualV A b c τ yStar ≤ dualV A b c τ y := by
+  have hnn := bregmanV_nonneg A b c τ hy hyStar
+  unfold bregmanV gradDualV at hnn
+  rw [hfeas, sub_self, zero_dotProduct, sub_zero] at hnn
+  linarith
+
+/-- Lemma 2.1(4a): Symmetrized Bregman potential in terms of dual slacks `s`. -/
+theorem symBregmanJ_eq_sum_slack {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y yStar : V → ℝ} (hy : InDualDom A c τ y) (hyStar : InDualDom A c τ yStar) :
+    symBregmanJ A b c τ y yStar =
+      ∑ e, (slackS A c τ y e / slackS A c τ yStar e +
+        slackS A c τ yStar e / slackS A c τ y e - 2) := by
+  rw [symBregmanJ, bregmanV_eq_sum A b c τ hy hyStar, bregmanV_eq_sum A b c τ hyStar hy,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  have h1 : Real.log (slackS A c τ y e / slackS A c τ yStar e) =
+      Real.log (slackS A c τ y e) - Real.log (slackS A c τ yStar e) :=
+    Real.log_div (ne_of_gt (hy e)) (ne_of_gt (hyStar e))
+  have h2 : Real.log (slackS A c τ yStar e / slackS A c τ y e) =
+      Real.log (slackS A c τ yStar e) - Real.log (slackS A c τ y e) :=
+    Real.log_div (ne_of_gt (hyStar e)) (ne_of_gt (hy e))
+  linarith
+
+/-- Lemma 2.1(4b): Symmetrized Bregman potential in terms of primal flows `x`. -/
+theorem symBregmanJ_eq_sum_primal {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y yStar : V → ℝ} (hy : InDualDom A c τ y) (hyStar : InDualDom A c τ yStar) :
+    symBregmanJ A b c τ y yStar =
+      ∑ e, (primalX A c τ y e / primalX A c τ yStar e +
+        primalX A c τ yStar e / primalX A c τ y e - 2) := by
+  rw [symBregmanJ_eq_sum_slack A b c τ hy hyStar]
+  refine Finset.sum_congr rfl fun e _ => ?_
+  simp only [primalX, inv_div_inv]
+  ring
+
+/-- Lemma 2.1(4c): Symmetrized Bregman potential as an inner product `⟨A x^τ(y) - b, y - y*⟩`. -/
+theorem symBregmanJ_eq_dotProduct {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y yStar : V → ℝ} (hfeas : A.mulVec (primalX A c τ yStar) = b) :
+    symBregmanJ A b c τ y yStar = dotProduct (A.mulVec (primalX A c τ y) - b) (y - yStar) := by
+  unfold symBregmanJ bregmanV gradDualV
+  rw [hfeas, sub_self, zero_dotProduct]
+  have hneg : yStar - y = -(y - yStar) := by ext v; simp
+  rw [hneg, dotProduct_neg]
+  ring
+
+lemma symBregmanJ_nonneg {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y yStar : V → ℝ} (hy : InDualDom A c τ y) (hyStar : InDualDom A c τ yStar) :
+    0 ≤ symBregmanJ A b c τ y yStar :=
+  add_nonneg (bregmanV_nonneg A b c τ hy hyStar) (bregmanV_nonneg A b c τ hyStar hy)
+
+lemma bregmanV_le_symBregmanJ {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y yStar : V → ℝ} (hy : InDualDom A c τ y) (hyStar : InDualDom A c τ yStar) :
+    bregmanV A b c τ y yStar ≤ symBregmanJ A b c τ y yStar := by
+  unfold symBregmanJ
+  linarith [bregmanV_nonneg A b c τ hyStar hy]
+
+/-- Preconditioned dual difference identity (used in Section 3):
+For `M = diag(x₀) Aᵀ Q` and `g₀ = Qᵀ(A x₀ - b)`, whenever `(M v)_e < 1` for all `e`:
+`V_τ(y₀ + Q v) - V_τ(y₀) = ⟨g₀, v⟩ + ∑_e (-ln(1 - (M v)_e) - (M v)_e)`. -/
+theorem dualV_precond_diff {V E J : Type*} [Fintype V] [Fintype E] [Fintype J]
+    [DecidableEq J]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y0 : V → ℝ} (hy0 : InDualDom A c τ y0)
+    (P : StaticL1Preconditioner A (primalX A c τ y0))
+    (v : J → ℝ) (hv : ∀ e, P.M.mulVec v e < 1) :
+    InDualDom A c τ (y0 + P.Q.mulVec v) ∧
+    dualV A b c τ (y0 + P.Q.mulVec v) - dualV A b c τ y0 =
+      dotProduct (P.Qᵀ.mulVec (A.mulVec (primalX A c τ y0) - b)) v +
+      ∑ e, (-Real.log (1 - P.M.mulVec v e) - P.M.mulVec v e) := by
+  have hslack : ∀ e, slackS A c τ (y0 + P.Q.mulVec v) e =
+      slackS A c τ y0 e * (1 - P.M.mulVec v e) := by
+    intro e
+    rw [P.mulVec_eq v e]
+    have hsne : slackS A c τ y0 e ≠ 0 := ne_of_gt (hy0 e)
+    have hadd : slackS A c τ (y0 + P.Q.mulVec v) e =
+        slackS A c τ y0 e - Aᵀ.mulVec (P.Q.mulVec v) e := by
+      simp only [slackS, Matrix.mulVec_add, Pi.add_apply]; ring
+    rw [hadd, primalX]
+    field_simp
+  have hdom : InDualDom A c τ (y0 + P.Q.mulVec v) := fun e => by
+    rw [hslack e]
+    exact mul_pos (hy0 e) (by linarith [hv e])
+  refine ⟨hdom, ?_⟩
+  unfold dualV
+  have hlog : ∀ e, Real.log (slackS A c τ (y0 + P.Q.mulVec v) e) =
+      Real.log (slackS A c τ y0 e) + Real.log (1 - P.M.mulVec v e) := fun e => by
+    rw [hslack e, Real.log_mul (ne_of_gt (hy0 e)) (by linarith [hv e])]
+  have hlin : dotProduct (P.Qᵀ.mulVec (A.mulVec (primalX A c τ y0) - b)) v =
+      (∑ e, P.M.mulVec v e) - dotProduct b (P.Q.mulVec v) := by
+    rw [dotProduct_comm_real, ← dotProduct_mulVec_eq, dotProduct_comm_real,
+      sub_dotProduct, dotProduct_mulVec_eq]
+    have h1 : dotProduct (primalX A c τ y0) (Aᵀ.mulVec (P.Q.mulVec v)) = ∑ e, P.M.mulVec v e := by
+      simp only [dotProduct]
+      refine Finset.sum_congr rfl fun e _ => (P.mulVec_eq v e).symm
+    rw [h1]
+  rw [hlin, dotProduct_add]
+  simp only [hlog]
+  have hsum :
+      (∑ e : E, (-1 - (Real.log (slackS A c τ y0 e) + Real.log (1 - P.M.mulVec v e)))) -
+      (∑ e : E, (-1 - Real.log (slackS A c τ y0 e))) =
+      (∑ e : E, P.M.mulVec v e) + ∑ e : E, (-Real.log (1 - P.M.mulVec v e) - P.M.mulVec v e) := by
+    rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun e _ => by ring
+  linarith
+
+/-! ## Section 2.2: 4-Line τ-Doubling Warm-Start (Lemma 2.2) -/
+
+lemma slackS_two_mul {V E : Type*} [Fintype V] (A : Matrix V E ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) :
+    slackS A c (2 * τ) ((2 : ℝ) • y) = (2 : ℝ) • slackS A c τ y := by
+  ext e
+  simp only [slackS, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_smul]
+  ring
+
+lemma inDualDom_two_mul {V E : Type*} [Fintype V] {A : Matrix V E ℝ} {c : E → ℝ} {τ : ℝ}
+    {y : V → ℝ} (hy : InDualDom A c τ y) :
+    InDualDom A c (2 * τ) ((2 : ℝ) • y) := by
+  intro e
+  rw [slackS_two_mul]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  linarith [hy e]
+
+lemma primalX_two_mul {V E : Type*} [Fintype V] (A : Matrix V E ℝ) (c : E → ℝ) (τ : ℝ) (y : V → ℝ) :
+    primalX A c (2 * τ) ((2 : ℝ) • y) = (1 / 2 : ℝ) • primalX A c τ y := by
+  ext e
+  simp only [primalX, slackS_two_mul, Pi.smul_apply, smul_eq_mul]
+  rw [mul_inv]
+  ring
+
+/-- Lemma 2.2(1): Exact central-path `τ`-doubling identity and strict bound `J_{2τ}(2 y_τ*) < N`. -/
+theorem tau_doubling_exact {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y1 y2 : V → ℝ} (hy1 : InDualDom A c τ y1) (hy2 : InDualDom A c (2 * τ) y2)
+    (hfeas1 : A.mulVec (primalX A c τ y1) = b)
+    (hfeas2 : A.mulVec (primalX A c (2 * τ) y2) = b) :
+    symBregmanJ A b c (2 * τ) ((2 : ℝ) • y1) y2 =
+      (Fintype.card E : ℝ) -
+        (1 / 2) * ∑ e, primalX A c τ y1 e / primalX A c (2 * τ) y2 e := by
+  have hy1_2 : InDualDom A c (2 * τ) ((2 : ℝ) • y1) := inDualDom_two_mul hy1
+  have horth : dotProduct (primalX A c (2 * τ) y2 - primalX A c τ y1)
+      (slackS A c (2 * τ) y2 - (2 : ℝ) • slackS A c τ y1) = 0 := by
+    have hs : slackS A c (2 * τ) y2 - (2 : ℝ) • slackS A c τ y1 =
+        Aᵀ.mulVec ((2 : ℝ) • y1 - y2) := by
+      ext e
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, slackS, Matrix.mulVec_sub,
+        Matrix.mulVec_smul]
+      ring
+    rw [hs, ← dotProduct_mulVec_eq, Matrix.mulVec_sub, hfeas2, hfeas1, sub_self, zero_dotProduct]
+  have hexpand : ∑ e, (2 * primalX A c (2 * τ) y2 e / primalX A c τ y1 e +
+      primalX A c τ y1 e / primalX A c (2 * τ) y2 e) = 3 * (Fintype.card E : ℝ) := by
+    have hterm : ∀ e, (primalX A c (2 * τ) y2 e - primalX A c τ y1 e) *
+        (slackS A c (2 * τ) y2 e - 2 * slackS A c τ y1 e) =
+        3 - (2 * primalX A c (2 * τ) y2 e / primalX A c τ y1 e +
+          primalX A c τ y1 e / primalX A c (2 * τ) y2 e) := by
+      intro e
+      have hs1 : slackS A c τ y1 e = (primalX A c τ y1 e)⁻¹ := by simp [primalX]
+      have hs2 : slackS A c (2 * τ) y2 e = (primalX A c (2 * τ) y2 e)⁻¹ := by simp [primalX]
+      have hx1 : primalX A c τ y1 e ≠ 0 := ne_of_gt (primalX_pos hy1 e)
+      have hx2 : primalX A c (2 * τ) y2 e ≠ 0 := ne_of_gt (primalX_pos hy2 e)
+      rw [hs1, hs2]
+      field_simp
+      ring
+    have h0 : ∑ e, (3 - (2 * primalX A c (2 * τ) y2 e / primalX A c τ y1 e +
+        primalX A c τ y1 e / primalX A c (2 * τ) y2 e)) = 0 := by
+      simpa only [dotProduct, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hterm] using horth
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h0
+    linarith
+  rw [symBregmanJ_eq_sum_primal A b c (2 * τ) hy1_2 hy2, primalX_two_mul]
+  have hsum : ∑ e, (((1 / 2 : ℝ) • primalX A c τ y1) e / primalX A c (2 * τ) y2 e +
+      primalX A c (2 * τ) y2 e / ((1 / 2 : ℝ) • primalX A c τ y1) e - 2) =
+      (∑ e, (2 * primalX A c (2 * τ) y2 e / primalX A c τ y1 e +
+        primalX A c τ y1 e / primalX A c (2 * τ) y2 e)) -
+      (1 / 2) * (∑ e, primalX A c τ y1 e / primalX A c (2 * τ) y2 e) -
+      2 * (Fintype.card E : ℝ) := by
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    have h2N : (2 : ℝ) * (Fintype.card E : ℝ) = ∑ _e : E, (2 : ℝ) := by
+      simp [Finset.sum_const, mul_comm]
+    rw [h2N, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    simp only [Pi.smul_apply, smul_eq_mul]
+    have hx1 : primalX A c τ y1 e ≠ 0 := ne_of_gt (primalX_pos hy1 e)
+    have hx2 : primalX A c (2 * τ) y2 e ≠ 0 := ne_of_gt (primalX_pos hy2 e)
+    field_simp
+    ring
+  rw [hsum, hexpand]
+  ring
+
+theorem tau_doubling_exact_lt {V E : Type*} [Fintype V] [Fintype E] [Nonempty E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y1 y2 : V → ℝ} (hy1 : InDualDom A c τ y1) (hy2 : InDualDom A c (2 * τ) y2)
+    (hfeas1 : A.mulVec (primalX A c τ y1) = b)
+    (hfeas2 : A.mulVec (primalX A c (2 * τ) y2) = b) :
+    symBregmanJ A b c (2 * τ) ((2 : ℝ) • y1) y2 < (Fintype.card E : ℝ) := by
+  rw [tau_doubling_exact A b c τ hy1 hy2 hfeas1 hfeas2]
+  have hpos : 0 < ∑ e : E, primalX A c τ y1 e / primalX A c (2 * τ) y2 e :=
+    Finset.sum_pos (fun e _ => div_pos (primalX_pos hy1 e) (primalX_pos hy2 e)) Finset.univ_nonempty
+  linarith
+
+/-- Helper: `r + r⁻¹ - 2 ≤ 1/10` with `r > 0` implies `r ∈ [2/3, 3/2]`. -/
+lemma ratio_bounds_of_sym_le_tenth {r : ℝ} (hr : 0 < r) (h : r + r⁻¹ - 2 ≤ 1 / 10) :
+    2 / 3 ≤ r ∧ r ≤ 3 / 2 := by
+  have h1 : (r + r⁻¹ - 2) * (10 * r) ≤ (1 / 10) * (10 * r) := by
+    exact mul_le_mul_of_nonneg_right h (by positivity)
+  have hrne : r ≠ 0 := ne_of_gt hr
+  have hquad : 10 * r ^ 2 - 21 * r + 10 ≤ 0 := by
+    have : (r + r⁻¹ - 2) * (10 * r) = 10 * r ^ 2 - 20 * r + 10 := by
+      field_simp
+      ring
+    linarith
+  constructor <;> nlinarith
+
+/-- Lemma 2.2(2): Inexact `τ`-doubling warm-start bound. -/
+theorem tau_doubling_inexact {V E : Type*} [Fintype V] [Fintype E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y y1 y2 : V → ℝ}
+    (hy : InDualDom A c τ y) (hy1 : InDualDom A c τ y1) (hy2 : InDualDom A c (2 * τ) y2)
+    (hJ : symBregmanJ A b c τ y y1 ≤ 1 / 10) :
+    (∀ e, 2 / 3 ≤ primalX A c τ y e / primalX A c τ y1 e ∧
+          primalX A c τ y e / primalX A c τ y1 e ≤ 3 / 2) ∧
+    symBregmanJ A b c (2 * τ) ((2 : ℝ) • y) y2 ≤
+      (3 / 2) * symBregmanJ A b c (2 * τ) ((2 : ℝ) • y1) y2 + (Fintype.card E : ℝ) := by
+  have hratio : ∀ e, 2 / 3 ≤ primalX A c τ y e / primalX A c τ y1 e ∧
+      primalX A c τ y e / primalX A c τ y1 e ≤ 3 / 2 := by
+    intro e
+    set r := primalX A c τ y e / primalX A c τ y1 e
+    have hr : 0 < r := div_pos (primalX_pos hy e) (primalX_pos hy1 e)
+    have hsingle : r + r⁻¹ - 2 ≤ symBregmanJ A b c τ y y1 := by
+      rw [symBregmanJ_eq_sum_primal A b c τ hy hy1]
+      have hterm_eq : r + r⁻¹ - 2 =
+          primalX A c τ y e / primalX A c τ y1 e + primalX A c τ y1 e / primalX A c τ y e - 2 := by
+        simp only [r, inv_div]
+      rw [hterm_eq]
+      refine Finset.single_le_sum (f := fun e' =>
+        primalX A c τ y e' / primalX A c τ y1 e' +
+        primalX A c τ y1 e' / primalX A c τ y e' - 2) (fun e' _ => ?_) (Finset.mem_univ e)
+      have ha : 0 < primalX A c τ y e' := primalX_pos hy e'
+      have hb : 0 < primalX A c τ y1 e' := primalX_pos hy1 e'
+      have hsq : 0 ≤ (primalX A c τ y e' - primalX A c τ y1 e') ^ 2 /
+          (primalX A c τ y e' * primalX A c τ y1 e') := by positivity
+      have heq : (primalX A c τ y e' - primalX A c τ y1 e') ^ 2 /
+          (primalX A c τ y e' * primalX A c τ y1 e') =
+          primalX A c τ y e' / primalX A c τ y1 e' +
+          primalX A c τ y1 e' / primalX A c τ y e' - 2 := by
+        field_simp
+        ring
+      linarith
+    exact ratio_bounds_of_sym_le_tenth hr (le_trans hsingle hJ)
+  refine ⟨hratio, ?_⟩
+  have hy_2 : InDualDom A c (2 * τ) ((2 : ℝ) • y) := inDualDom_two_mul hy
+  have hy1_2 : InDualDom A c (2 * τ) ((2 : ℝ) • y1) := inDualDom_two_mul hy1
+  rw [symBregmanJ_eq_sum_primal A b c (2 * τ) hy_2 hy2,
+    symBregmanJ_eq_sum_primal A b c (2 * τ) hy1_2 hy2,
+    Finset.mul_sum]
+  have hN : (Fintype.card E : ℝ) = ∑ _e : E, (1 : ℝ) := by simp
+  rw [hN, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun e _ => ?_
+  set r := primalX A c τ y e / primalX A c τ y1 e
+  set q := primalX A c (2 * τ) y2 e / ((1 / 2 : ℝ) • primalX A c τ y1) e
+  have hr_lo : 2 / 3 ≤ r := (hratio e).1
+  have hr_hi : r ≤ 3 / 2 := (hratio e).2
+  have hr_pos : 0 < r := by linarith
+  have hq_pos : 0 < q := by
+    simp only [q, Pi.smul_apply, smul_eq_mul]
+    exact div_pos (primalX_pos hy2 e) (mul_pos (by norm_num) (primalX_pos hy1 e))
+  have hlhs : primalX A c (2 * τ) ((2 : ℝ) • y) e / primalX A c (2 * τ) y2 e +
+      primalX A c (2 * τ) y2 e / primalX A c (2 * τ) ((2 : ℝ) • y) e - 2 = r / q + q / r - 2 := by
+    simp only [primalX_two_mul, Pi.smul_apply, smul_eq_mul, r, q]
+    have hx : primalX A c τ y e ≠ 0 := ne_of_gt (primalX_pos hy e)
+    have hx1 : primalX A c τ y1 e ≠ 0 := ne_of_gt (primalX_pos hy1 e)
+    have hx2 : primalX A c (2 * τ) y2 e ≠ 0 := ne_of_gt (primalX_pos hy2 e)
+    field_simp
+  have hrhs : (3 / 2) * (primalX A c (2 * τ) ((2 : ℝ) • y1) e / primalX A c (2 * τ) y2 e +
+      primalX A c (2 * τ) y2 e / primalX A c (2 * τ) ((2 : ℝ) • y1) e - 2) + 1 =
+      (3 / 2) * (1 / q + q - 2) + 1 := by
+    simp only [primalX_two_mul, Pi.smul_apply, smul_eq_mul, q]
+    have hx1 : primalX A c τ y1 e ≠ 0 := ne_of_gt (primalX_pos hy1 e)
+    have hx2 : primalX A c (2 * τ) y2 e ≠ 0 := ne_of_gt (primalX_pos hy2 e)
+    field_simp
+  rw [hlhs, hrhs]
+  have h1 : r / q ≤ (3 / 2) * (1 / q) := by
+    rw [div_eq_mul_inv, one_div]
+    exact mul_le_mul_of_nonneg_right hr_hi (inv_nonneg.mpr (le_of_lt hq_pos))
+  have h2 : q / r ≤ (3 / 2) * q := by
+    rw [div_le_iff₀ hr_pos]
+    nlinarith
+  linarith
+
+theorem tau_doubling_inexact_lt {V E : Type*} [Fintype V] [Fintype E] [Nonempty E]
+    (A : Matrix V E ℝ) (b : V → ℝ) (c : E → ℝ) (τ : ℝ)
+    {y y1 y2 : V → ℝ}
+    (hy : InDualDom A c τ y) (hy1 : InDualDom A c τ y1) (hy2 : InDualDom A c (2 * τ) y2)
+    (hfeas1 : A.mulVec (primalX A c τ y1) = b)
+    (hfeas2 : A.mulVec (primalX A c (2 * τ) y2) = b)
+    (hJ : symBregmanJ A b c τ y y1 ≤ 1 / 10) :
+    symBregmanJ A b c (2 * τ) ((2 : ℝ) • y) y2 < (5 / 2) * (Fintype.card E : ℝ) := by
+  have h1 := (tau_doubling_inexact A b c τ hy hy1 hy2 hJ).2
+  have h2 := tau_doubling_exact_lt A b c τ hy1 hy2 hfeas1 hfeas2
+  linarith
+
+/-! ## Section 1.2: Interior Initialization via Super-Vertex `v_★` (Remark 1.2) -/
+
+/-- Auxiliary edge set when adding super-vertex `v_★` (`none : Option V`):
+original edges `E`, plus outgoing arcs `(v, v_★)` and incoming arcs `(v_★, v)` for each `v : V`. -/
+abbrev AugEdge (V E : Type*) := E ⊕ (V ⊕ V)
+
+/-- Super-vertex augmentation of a capacitated MCF instance (Remark 1.2):
+connects `v_★ = none` to every `v : V` via opposite arcs of capacity `4 m U` and cost `4 m U²`. -/
+def starAugment {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (U : ℝ) (hU : 0 ≤ U) :
+    CapacitatedMCF (Option V) (AugEdge V E) where
+  src := Sum.elim (fun e => some (inst.src e))
+    (Sum.elim (fun v => some v) (fun _ => none))
+  dst := Sum.elim (fun e => some (inst.dst e))
+    (Sum.elim (fun _ => none) (fun v => some v))
+  demand := fun o => match o with | some v => inst.demand v | none => 0
+  cap := Sum.elim inst.cap (fun _ => 4 * (Fintype.card E : ℝ) * U)
+  cost := Sum.elim inst.cost (fun _ => 4 * (Fintype.card E : ℝ) * U ^ 2)
+  demand_balanced := by
+    rw [Fintype.sum_option]
+    simp [inst.demand_balanced]
+  cap_nonneg := by
+    rintro (e | (v | v))
+    · exact inst.cap_nonneg e
+    · exact mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) hU
+    · exact mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) hU
+
+/-- Split uncapacitated instance produced by Remark 1.2 (super-vertex + Lemma 1.1). -/
+def starSplitInst {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (U : ℝ) (hU : 0 ≤ U) :
+    UncapacitatedMCF (Option V ⊕ AugEdge V E) (AugEdge V E ⊕ AugEdge V E) :=
+  splitReduction (starAugment inst U hU)
+
+/-- Explicit strictly interior feasible flow on `starAugment`:
+half-capacity on original edges, balanced across `(v, v_★)` and `(v_★, v)`. -/
+def starInitCapFlow {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (U : ℝ) : AugEdge V E → ℝ :=
+  let r : V → ℝ := fun v =>
+    inst.demand v - (incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v
+  let C_aux : ℝ := 4 * (Fintype.card E : ℝ) * U
+  Sum.elim (fun e => inst.cap e / 2)
+    (Sum.elim (fun v => C_aux / 2 + r v / 2) (fun v => C_aux / 2 - r v / 2))
+
+/-- Explicit strictly interior primal vector `x_init` for `starSplitInst`. -/
+def starInitX {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (U : ℝ) (hU : 0 ≤ U) : AugEdge V E ⊕ AugEdge V E → ℝ :=
+  splitFlow (starAugment inst U hU) (starInitCapFlow inst U)
+
+/-- Explicit initial dual vector `y_init` for `starSplitInst`:
+`0` on graph vertices `Option V` and `2 / cap(e_aug)` on each split midpoint `w_{e_aug}`. -/
+def starInitY {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) (U : ℝ) (hU : 0 ≤ U) : Option V ⊕ AugEdge V E → ℝ :=
+  Sum.elim (fun _ => 0) (fun e_aug => 2 / (starAugment inst U hU).cap e_aug)
+
+/-- Helper: Any feasible flow `x` of `starSplitInst` satisfies `x e ≤ 4 m U ≤ 8 m U`. -/
+lemma starSplitInst_feasible_le {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E] [Nonempty E] (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcap_hi : ∀ e, inst.cap e ≤ U)
+    {x : AugEdge V E ⊕ AugEdge V E → ℝ}
+    (hx : (starSplitInst inst U (by linarith)).IsFeasible x) :
+    ∀ e', x e' ≤ 8 * (Fintype.card E : ℝ) * U := by
+  have hm : (1 : ℝ) ≤ Fintype.card E := by exact_mod_cast Fintype.card_pos (α := E)
+  have ⟨hf_feas, hxeq, _⟩ := (splitReduction_equiv (starAugment inst U (by linarith))).2 x hx
+  intro e'
+  rw [hxeq]
+  rcases e' with e_aug | e_aug
+  · simp only [splitFlow, Sum.elim_inl]
+    have hle := (hf_feas.1 e_aug).2
+    rcases e_aug with e | (v | v)
+    · simp only [starAugment, Sum.elim_inl] at hle
+      nlinarith [hcap_hi e]
+    · simp only [starAugment, Sum.elim_inr] at hle; nlinarith
+    · simp only [starAugment, Sum.elim_inr] at hle; nlinarith
+  · simp only [splitFlow, Sum.elim_inr]
+    have hnn := (hf_feas.1 e_aug).1
+    rcases e_aug with e | (v | v)
+    · simp only [starAugment, Sum.elim_inl]
+      nlinarith [hcap_hi e]
+    · simp only [starAugment, Sum.elim_inr]; nlinarith
+    · simp only [starAugment, Sum.elim_inr]; nlinarith
+
+/-- Helper: Residual demand after routing half-capacity on original edges. -/
+private lemma starInit_residual_bound {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcap_lo : ∀ e, 1 ≤ inst.cap e) (hcap_hi : ∀ e, inst.cap e ≤ U)
+    (hdem : ∀ v, |inst.demand v| ≤ (Fintype.card E : ℝ) * U) :
+    let r : V → ℝ := fun v =>
+      inst.demand v - (incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v
+    (∀ v, |r v| ≤ (3 / 2) * (Fintype.card E : ℝ) * U) ∧ ∑ v : V, r v = 0 := by
+  intro r
+  set m : ℝ := (Fintype.card E : ℝ)
+  constructor
+  · intro v
+    have hmul_abs : |(incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v| ≤
+        (1 / 2) * m * U := by
+      rw [incMatrix_mulVec]
+      have h1 : 0 ≤ ∑ e with inst.src e = v, inst.cap e / 2 :=
+        Finset.sum_nonneg fun e _ => by linarith [hcap_lo e]
+      have h2 : 0 ≤ ∑ e with inst.dst e = v, inst.cap e / 2 :=
+        Finset.sum_nonneg fun e _ => by linarith [hcap_lo e]
+      have h1_le : ∑ e with inst.src e = v, inst.cap e / 2 ≤ (1 / 2) * m * U := by
+        calc ∑ e with inst.src e = v, inst.cap e / 2
+            ≤ ∑ _e : E, U / 2 := by
+              rw [Finset.sum_filter]
+              refine Finset.sum_le_sum fun e _ => ?_
+              split_ifs <;> linarith [hcap_hi e, hU]
+          _ = (1 / 2) * m * U := by simp [m]; ring
+      have h2_le : ∑ e with inst.dst e = v, inst.cap e / 2 ≤ (1 / 2) * m * U := by
+        calc ∑ e with inst.dst e = v, inst.cap e / 2
+            ≤ ∑ _e : E, U / 2 := by
+              rw [Finset.sum_filter]
+              refine Finset.sum_le_sum fun e _ => ?_
+              split_ifs <;> linarith [hcap_hi e, hU]
+          _ = (1 / 2) * m * U := by simp [m]; ring
+      rw [abs_le]
+      constructor <;> linarith
+    calc |r v| = |inst.demand v -
+          (incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v| := rfl
+      _ ≤ |inst.demand v| +
+          |(incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v| := abs_sub _ _
+      _ ≤ m * U + (1 / 2) * m * U := add_le_add (hdem v) hmul_abs
+      _ = (3 / 2) * m * U := by ring
+  · simp only [r, Finset.sum_sub_distrib, inst.demand_balanced, sum_incMatrix_mulVec, sub_self]
+
+/-- Helper: Feasibility of `starInitCapFlow` on `starAugment`. -/
+private lemma starInitCapFlow_isFeasible {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E]
+    (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcap_lo : ∀ e, 1 ≤ inst.cap e) (hcap_hi : ∀ e, inst.cap e ≤ U)
+    (hdem : ∀ v, |inst.demand v| ≤ (Fintype.card E : ℝ) * U) :
+    (starAugment inst U (le_trans zero_le_one hU)).IsFeasible (starInitCapFlow inst U) := by
+  have hU0 : 0 ≤ U := le_trans zero_le_one hU
+  set m : ℝ := (Fintype.card E : ℝ)
+  set C_aux : ℝ := 4 * m * U
+  set r : V → ℝ := fun v =>
+    inst.demand v - (incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v
+  have ⟨hr_bnd, hr_sum⟩ := starInit_residual_bound inst hU hcap_lo hcap_hi hdem
+  have hmU_nn : 0 ≤ m * U := by positivity
+  constructor
+  · rintro (e | (v | v))
+    · simp only [starInitCapFlow, starAugment, Sum.elim_inl]
+      constructor <;> linarith [hcap_lo e]
+    · simp only [starInitCapFlow, starAugment, Sum.elim_inr, Sum.elim_inl]
+      have hrv := abs_le.mp (hr_bnd v)
+      constructor <;> linarith [show (4 : ℝ) * (Fintype.card E : ℝ) * U = C_aux from rfl]
+    · simp only [starInitCapFlow, starAugment, Sum.elim_inr]
+      have hrv := abs_le.mp (hr_bnd v)
+      constructor <;> linarith [show (4 : ℝ) * (Fintype.card E : ℝ) * U = C_aux from rfl]
+  · ext o
+    rw [incMatrix_mulVec]
+    cases o with
+    | none =>
+      have hsrc : ∑ e' with (starAugment inst U hU0).src e' = none,
+          starInitCapFlow inst U e' = ∑ v : V, (C_aux / 2 - r v / 2) := by
+        rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+        simp [starAugment, starInitCapFlow, C_aux, m, r]
+      have hdst : ∑ e' with (starAugment inst U hU0).dst e' = none,
+          starInitCapFlow inst U e' = ∑ v : V, (C_aux / 2 + r v / 2) := by
+        rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+        simp [starAugment, starInitCapFlow, C_aux, m, r]
+      rw [hsrc, hdst]
+      simp only [starAugment, ← Finset.sum_sub_distrib]
+      have : ∑ v : V, (C_aux / 2 - r v / 2 - (C_aux / 2 + r v / 2)) = -∑ v : V, r v := by
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun v _ => by ring
+      rw [this, hr_sum, neg_zero]
+    | some v =>
+      have hsrc : ∑ e' with (starAugment inst U hU0).src e' = some v,
+          starInitCapFlow inst U e' =
+          (∑ e with inst.src e = v, inst.cap e / 2) + (C_aux / 2 + r v / 2) := by
+        rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+        simp [starAugment, starInitCapFlow, C_aux, m, r, Finset.sum_filter]
+      have hdst : ∑ e' with (starAugment inst U hU0).dst e' = some v,
+          starInitCapFlow inst U e' =
+          (∑ e with inst.dst e = v, inst.cap e / 2) + (C_aux / 2 - r v / 2) := by
+        rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+        simp [starAugment, starInitCapFlow, C_aux, m, r, Finset.sum_filter]
+      rw [hsrc, hdst]
+      simp only [starAugment, r, incMatrix_mulVec]
+      ring
+
+/-- Helper: Coordinatewise bounds on `x_init`, `s_init`, and `s_init * x_init` for Remark 1.2. -/
+private lemma starInit_coord_bounds {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E] [Nonempty V] [Nonempty E]
+    (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcap_lo : ∀ e, 1 ≤ inst.cap e) (hcap_hi : ∀ e, inst.cap e ≤ U)
+    (hcost : ∀ e, |inst.cost e| ≤ U)
+    (hdem : ∀ v, |inst.demand v| ≤ (Fintype.card E : ℝ) * U) :
+    let hU0 : 0 ≤ U := le_trans zero_le_one hU
+    let sInst := starSplitInst inst U hU0
+    let A := incMatrix sInst.src sInst.dst
+    let N : ℕ := Fintype.card (AugEdge V E ⊕ AugEdge V E)
+    let τ0 : ℝ := (16 * (N : ℝ) ^ 2 * U ^ 3)⁻¹
+    let x0 := starInitX inst U hU0
+    let y0 := starInitY inst U hU0
+    ∀ e',
+      ((8 * (N : ℝ) * U)⁻¹ ≤ x0 e' ∧ x0 e' ≤ 8 * (N : ℝ) * U) ∧
+      ((8 * (N : ℝ) * U)⁻¹ ≤ slackS A sInst.cost τ0 y0 e' ∧
+        slackS A sInst.cost τ0 y0 e' ≤ 8 * (N : ℝ) * U) ∧
+      (5 / 8 ≤ slackS A sInst.cost τ0 y0 e' * x0 e' ∧
+        slackS A sInst.cost τ0 y0 e' * x0 e' ≤ 55 / 32) := by
+  intro hU0 sInst A N τ0 x0 y0 e'
+  have hm_nat : 1 ≤ Fintype.card E := Fintype.card_pos
+  have hn_nat : 1 ≤ Fintype.card V := Fintype.card_pos
+  have hN_eq : N = 2 * (Fintype.card E + (Fintype.card V + Fintype.card V)) := by
+    simp only [N, AugEdge, Fintype.card_sum]; ring
+  have hN_ge4 : 4 ≤ N := by omega
+  have hm_pos : (1 : ℝ) ≤ Fintype.card E := by exact_mod_cast hm_nat
+  have hN_ge_2m : 2 * (Fintype.card E : ℝ) ≤ (N : ℝ) := by
+    have : 2 * Fintype.card E ≤ N := by omega
+    exact_mod_cast this
+  have hN_ge4_r : (4 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN_ge4
+  set m : ℝ := (Fintype.card E : ℝ)
+  set C_aux : ℝ := 4 * m * U
+  set M_big : ℝ := 4 * m * U ^ 2
+  have hτ0_pos : 0 < τ0 := by positivity
+  have h8NU_pos : 0 < 8 * (N : ℝ) * U := by positivity
+  have h8NU_ge32 : (32 : ℝ) ≤ 8 * (N : ℝ) * U := by nlinarith [hN_ge4_r, hU]
+  have hU_le_8NU : U ≤ 8 * (N : ℝ) * U := by nlinarith [hN_ge4_r, hU]
+  have h11mU_le : (11 / 4) * m * U ≤ 8 * (N : ℝ) * U :=
+    mul_le_mul_of_nonneg_right (by linarith [hN_ge_2m, hm_pos]) hU0
+  have h2mU_le_8NU : 2 * m * U ≤ 8 * (N : ℝ) * U :=
+    mul_le_mul_of_nonneg_right (by linarith [hN_ge_2m, hm_pos]) hU0
+  have hinv_8NU_half : (8 * (N : ℝ) * U)⁻¹ ≤ 1 / 2 := by
+    rw [inv_le_comm₀ h8NU_pos (by norm_num : (0 : ℝ) < 1 / 2)]; linarith only [h8NU_ge32]
+  have hinv_8NU_U : (8 * (N : ℝ) * U)⁻¹ ≤ 1 / U := by
+    rw [one_div, inv_le_inv₀ h8NU_pos (by positivity)]; exact hU_le_8NU
+  have hlo_s_aux : (8 * (N : ℝ) * U)⁻¹ ≤ 1 / (2 * m * U) := by
+    rw [one_div, inv_le_inv₀ h8NU_pos (by positivity)]; exact h2mU_le_8NU
+  have h5_8mU_le1 : 5 / (8 * m * U) ≤ 1 := by
+    rw [div_le_one (by positivity)]; nlinarith only [hm_pos, hU]
+  have h1_2mU_le1 : 1 / (2 * m * U) ≤ 1 := by
+    rw [div_le_one (by positivity)]; nlinarith only [hm_pos, hU]
+  have hlo_x_aux : (8 * (N : ℝ) * U)⁻¹ ≤ (5 / 4) * m * U := by
+    have h1 : (8 * (N : ℝ) * U)⁻¹ ≤ 1 := by rw [inv_le_one₀ h8NU_pos]; linarith only [h8NU_ge32]
+    have h2 : (1 : ℝ) ≤ (5 / 4) * m * U := by nlinarith only [hm_pos, hU]
+    linarith only [h1, h2]
+  have hs0_formula : ∀ e_aug : AugEdge V E,
+      slackS A sInst.cost τ0 y0 (Sum.inl e_aug) =
+        2 / (starAugment inst U hU0).cap e_aug + τ0 * (starAugment inst U hU0).cost e_aug ∧
+      slackS A sInst.cost τ0 y0 (Sum.inr e_aug) =
+        2 / (starAugment inst U hU0).cap e_aug := by
+    intro e_aug
+    constructor <;>
+    · simp only [slackS, A, incMatrix_transpose_mulVec, sInst, starSplitInst, splitReduction,
+        y0, starInitY, Sum.elim_inl, Sum.elim_inr]
+      ring
+  have hτ_U : τ0 * U ≤ (16 * (N : ℝ) ^ 2 * U ^ 2)⁻¹ := by
+    simp only [τ0]
+    have hUpos : 0 < U := by positivity
+    have hNpos : (0 : ℝ) < N := by positivity
+    rw [show (16 * (N : ℝ) ^ 2 * U ^ 3)⁻¹ * U = (16 * (N : ℝ) ^ 2 * U ^ 2)⁻¹ by field_simp]
+  have hτ_Mbig : τ0 * M_big ≤ 1 / (8 * m * U) := by
+    simp only [τ0, M_big]
+    have hNpos : (0 : ℝ) < N := by positivity
+    have hUpos : 0 < U := by positivity
+    have hmpos : 0 < m := by positivity
+    rw [inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    have hsq : 4 * m ^ 2 ≤ (N : ℝ) ^ 2 := by nlinarith
+    have hmul := mul_le_mul_of_nonneg_right hsq (show 0 ≤ U ^ 3 by positivity)
+    linarith [show 4 * m * U ^ 2 * (8 * m * U) = 8 * (4 * m ^ 2 * U ^ 3) by ring,
+      show 1 * (16 * (N : ℝ) ^ 2 * U ^ 3) = 16 * ((N : ℝ) ^ 2 * U ^ 3) by ring,
+      show 0 ≤ (N : ℝ) ^ 2 * U ^ 3 by positivity]
+  set r : V → ℝ := fun v =>
+    inst.demand v - (incMatrix inst.src inst.dst).mulVec (fun e => inst.cap e / 2) v
+  have hr_bnd := (starInit_residual_bound inst hU hcap_lo hcap_hi hdem).1
+  have haux_x : ∀ v, (5 / 4) * m * U ≤ C_aux / 2 + r v / 2 ∧
+      C_aux / 2 + r v / 2 ≤ (11 / 4) * m * U ∧
+      (5 / 4) * m * U ≤ C_aux / 2 - r v / 2 ∧
+      C_aux / 2 - r v / 2 ≤ (11 / 4) * m * U := by
+    intro v
+    have hrv := abs_le.mp (hr_bnd v)
+    refine ⟨by linarith [show C_aux = 4 * m * U from rfl],
+            by linarith [show C_aux = 4 * m * U from rfl],
+            by linarith [show C_aux = 4 * m * U from rfl],
+            by linarith [show C_aux = 4 * m * U from rfl]⟩
+  have h2C : 2 / C_aux = 1 / (2 * m * U) := by simp only [C_aux]; field_simp; ring
+  have hsum_frac : 1 / (2 * m * U) + 1 / (8 * m * U) = 5 / (8 * m * U) := by field_simp; ring
+  have h5_4_pos : 0 ≤ (5 / 4) * m * U := by positivity
+  -- Helper for auxiliary arcs (forward or reverse)
+  have haux_fwd : ∀ (xval sval : ℝ),
+      (5 / 4) * m * U ≤ xval → xval ≤ (11 / 4) * m * U →
+      sval = 2 / C_aux + τ0 * M_big →
+      ((8 * (N : ℝ) * U)⁻¹ ≤ xval ∧ xval ≤ 8 * (N : ℝ) * U) ∧
+      ((8 * (N : ℝ) * U)⁻¹ ≤ sval ∧ sval ≤ 8 * (N : ℝ) * U) ∧
+      (5 / 8 ≤ sval * xval ∧ sval * xval ≤ 55 / 32) := by
+    intro xval sval hxlo hxhi hsval
+    have hs_lo : 1 / (2 * m * U) ≤ sval := by
+      rw [hsval, h2C]; linarith only [show 0 ≤ τ0 * M_big by positivity]
+    have hs_hi : sval ≤ 5 / (8 * m * U) := by
+      rw [hsval, h2C]; linarith only [hτ_Mbig, hsum_frac]
+    refine ⟨⟨by linarith only [hlo_x_aux, hxlo], by linarith only [h11mU_le, hxhi]⟩,
+            ⟨by linarith only [hlo_s_aux, hs_lo], by linarith only [hs_hi, h5_8mU_le1, h8NU_ge32]⟩,
+            ⟨?_, ?_⟩⟩
+    · calc (5 / 8 : ℝ) = (1 / (2 * m * U)) * ((5 / 4) * m * U) := by field_simp; ring
+        _ ≤ sval * xval :=
+          mul_le_mul hs_lo hxlo h5_4_pos
+            (le_trans (by positivity : (0 : ℝ) ≤ 1 / (2 * m * U)) hs_lo)
+    · calc sval * xval ≤ (5 / (8 * m * U)) * ((11 / 4) * m * U) :=
+          mul_le_mul hs_hi hxhi (by linarith only [h5_4_pos, hxlo]) (by positivity)
+        _ = 55 / 32 := by field_simp; ring
+  have haux_rev : ∀ (xval sval : ℝ),
+      (5 / 4) * m * U ≤ xval → xval ≤ (11 / 4) * m * U →
+      sval = 1 / (2 * m * U) →
+      ((8 * (N : ℝ) * U)⁻¹ ≤ xval ∧ xval ≤ 8 * (N : ℝ) * U) ∧
+      ((8 * (N : ℝ) * U)⁻¹ ≤ sval ∧ sval ≤ 8 * (N : ℝ) * U) ∧
+      (5 / 8 ≤ sval * xval ∧ sval * xval ≤ 55 / 32) := by
+    intro xval sval hxlo hxhi hsval
+    refine ⟨⟨by linarith only [hlo_x_aux, hxlo], by linarith only [h11mU_le, hxhi]⟩,
+            ⟨by rw [hsval]; exact hlo_s_aux,
+             by rw [hsval]; linarith only [h1_2mU_le1, h8NU_ge32]⟩,
+            ⟨?_, ?_⟩⟩
+    · rw [hsval]
+      calc (5 / 8 : ℝ) = (1 / (2 * m * U)) * ((5 / 4) * m * U) := by field_simp; ring
+        _ ≤ (1 / (2 * m * U)) * xval := mul_le_mul_of_nonneg_left hxlo (by positivity)
+    · rw [hsval]
+      calc (1 / (2 * m * U)) * xval ≤ (1 / (2 * m * U)) * ((11 / 4) * m * U) :=
+          mul_le_mul_of_nonneg_left hxhi (by positivity)
+        _ = 11 / 8 := by field_simp; ring
+        _ ≤ 55 / 32 := by norm_num
+  rcases e' with (e | (v | v)) | (e | (v | v))
+  · -- Original forward arc
+    have hx_eq : x0 (Sum.inl (Sum.inl e)) = inst.cap e / 2 := rfl
+    have hs_eq : slackS A sInst.cost τ0 y0 (Sum.inl (Sum.inl e)) =
+        2 / inst.cap e + τ0 * inst.cost e := (hs0_formula (Sum.inl e)).1
+    have hcap_pos : 0 < inst.cap e := by linarith only [hcap_lo e]
+    have hpert : |τ0 * inst.cost e| ≤ 1 / (256 * U) := by
+      rw [abs_mul, abs_of_pos hτ0_pos]
+      calc τ0 * |inst.cost e| ≤ τ0 * U := mul_le_mul_of_nonneg_left (hcost e) (le_of_lt hτ0_pos)
+        _ ≤ (16 * (N : ℝ) ^ 2 * U ^ 2)⁻¹ := hτ_U
+        _ ≤ (256 * U)⁻¹ := by
+            rw [inv_le_inv₀ (by positivity) (by positivity)]
+            have hN2 : (16 : ℝ) ≤ (N : ℝ) ^ 2 := by
+              have h := mul_le_mul hN_ge4_r hN_ge4_r (by norm_num) (by linarith only [hN_ge4_r])
+              rw [← sq] at h; linarith only [h]
+            have hU2 : U ≤ U ^ 2 := by
+              have h := mul_le_mul_of_nonneg_left hU hU0
+              rw [mul_one, ← sq] at h; exact h
+            calc 256 * U = (16 * 16) * U := by ring
+              _ ≤ (16 * (N : ℝ) ^ 2) * U ^ 2 :=
+                mul_le_mul (by linarith only [hN2]) hU2 hU0 (by positivity)
+              _ = 16 * (N : ℝ) ^ 2 * U ^ 2 := by ring
+        _ = 1 / (256 * U) := (one_div _).symm
+    have hpert_b := abs_le.mp hpert
+    have hinv_cap : 2 / U ≤ 2 / inst.cap e :=
+      div_le_div_of_nonneg_left (by norm_num) hcap_pos (hcap_hi e)
+    have hcap_div_le : 2 / inst.cap e ≤ 2 := by
+      rw [div_le_iff₀ hcap_pos]; linarith only [hcap_lo e]
+    have hsx : slackS A sInst.cost τ0 y0 (Sum.inl (Sum.inl e)) * x0 (Sum.inl (Sum.inl e)) =
+        1 + (τ0 * inst.cost e) * (inst.cap e / 2) := by
+      rw [hs_eq, hx_eq]; field_simp
+    have hprod_pert : |(τ0 * inst.cost e) * (inst.cap e / 2)| ≤ 1 / 512 := by
+      rw [abs_mul, abs_of_pos (by positivity : 0 < inst.cap e / 2)]
+      calc |τ0 * inst.cost e| * (inst.cap e / 2)
+          ≤ (1 / (256 * U)) * (U / 2) :=
+            mul_le_mul hpert (by linarith only [hcap_hi e]) (by positivity) (by positivity)
+        _ = 1 / 512 := by field_simp; ring
+    have hprod_b := abs_le.mp hprod_pert
+    have h2U_sub : (1 : ℝ) / U ≤ 2 / U - 1 / (256 * U) := by
+      have hUpos : 0 < U := by positivity
+      have h1 : (2 : ℝ) / U - 1 / (256 * U) = (511 / 256) / U := by field_simp; ring
+      rw [h1]
+      exact div_le_div_of_nonneg_right (by norm_num) (le_of_lt hUpos)
+    have h256_le1 : (1 : ℝ) / (256 * U) ≤ 1 := by
+      rw [div_le_one (by positivity)]; linarith only [hU]
+    refine ⟨⟨by rw [hx_eq]; linarith only [hcap_lo e, hinv_8NU_half],
+             by rw [hx_eq]; linarith only [hcap_hi e, hU_le_8NU, hU]⟩,
+            ⟨by rw [hs_eq]; linarith only [hinv_8NU_U, h2U_sub, hinv_cap, hpert_b.1],
+             by rw [hs_eq]; linarith only [hcap_div_le, hpert_b.2, h256_le1, h8NU_ge32]⟩,
+            ⟨by linarith only [hsx, hprod_b.1], by linarith only [hsx, hprod_b.2]⟩⟩
+  · -- Auxiliary outgoing forward arc
+    exact haux_fwd _ _ (haux_x v).1 (haux_x v).2.1 (hs0_formula (Sum.inr (Sum.inl v))).1
+  · -- Auxiliary incoming forward arc
+    exact haux_fwd _ _ (haux_x v).2.2.1 (haux_x v).2.2.2 (hs0_formula (Sum.inr (Sum.inr v))).1
+  · -- Original reverse arc
+    have hx_eq : x0 (Sum.inr (Sum.inl e)) = inst.cap e / 2 := by
+      simp only [x0, starInitX, splitFlow, starInitCapFlow, starAugment, Sum.elim_inr, Sum.elim_inl]
+      ring
+    have hs_eq : slackS A sInst.cost τ0 y0 (Sum.inr (Sum.inl e)) = 2 / inst.cap e :=
+      (hs0_formula (Sum.inl e)).2
+    have hcap_pos : 0 < inst.cap e := by linarith only [hcap_lo e]
+    have hinv_8NU_2U : (8 * (N : ℝ) * U)⁻¹ ≤ 2 / inst.cap e := by
+      have h2 : 1 / U ≤ 2 / inst.cap e := by
+        rw [div_le_div_iff₀ (by positivity) hcap_pos]; linarith only [hcap_hi e, hU]
+      linarith only [hinv_8NU_U, h2]
+    have h2cap_le : 2 / inst.cap e ≤ 2 := by rw [div_le_iff₀ hcap_pos]; linarith only [hcap_lo e]
+    have hsx : slackS A sInst.cost τ0 y0 (Sum.inr (Sum.inl e)) * x0 (Sum.inr (Sum.inl e)) = 1 := by
+      rw [hs_eq, hx_eq]; field_simp
+    refine ⟨⟨by rw [hx_eq]; linarith only [hcap_lo e, hinv_8NU_half],
+             by rw [hx_eq]; linarith only [hcap_hi e, hU_le_8NU, hU]⟩,
+            ⟨by rw [hs_eq]; exact hinv_8NU_2U,
+             by rw [hs_eq]; linarith only [h2cap_le, h8NU_ge32]⟩,
+            ⟨by rw [hsx]; norm_num, by rw [hsx]; norm_num⟩⟩
+  · -- Auxiliary outgoing reverse arc
+    have hx_eq : x0 (Sum.inr (Sum.inr (Sum.inl v))) = C_aux / 2 - r v / 2 := by
+      simp only [x0, starInitX, splitFlow, starInitCapFlow, starAugment, Sum.elim_inr, Sum.elim_inl,
+        C_aux, m, r]
+      ring
+    have hs_eq : slackS A sInst.cost τ0 y0 (Sum.inr (Sum.inr (Sum.inl v))) = 1 / (2 * m * U) := by
+      rw [(hs0_formula (Sum.inr (Sum.inl v))).2]
+      simp only [starAugment, Sum.elim_inr, m]; field_simp; ring
+    exact haux_rev _ _ (by rw [hx_eq]; exact (haux_x v).2.2.1)
+      (by rw [hx_eq]; exact (haux_x v).2.2.2) hs_eq
+  · -- Auxiliary incoming reverse arc
+    have hx_eq : x0 (Sum.inr (Sum.inr (Sum.inr v))) = C_aux / 2 + r v / 2 := by
+      simp only [x0, starInitX, splitFlow, starInitCapFlow, starAugment, Sum.elim_inr, C_aux, m, r]
+      ring
+    have hs_eq : slackS A sInst.cost τ0 y0 (Sum.inr (Sum.inr (Sum.inr v))) = 1 / (2 * m * U) := by
+      rw [(hs0_formula (Sum.inr (Sum.inr v))).2]
+      simp only [starAugment, Sum.elim_inr, m]; field_simp; ring
+    exact haux_rev _ _ (by rw [hx_eq]; exact (haux_x v).1)
+      (by rw [hx_eq]; exact (haux_x v).2.1) hs_eq
+
+/-- Remark 1.2 (Interior Initialization):
+With `τ₀ = (16 N² U³)⁻¹`, the explicit `(x_init, y_init)` is strictly interior, satisfies
+`x_init e, s_init e ∈ [1 / (8NU), 8NU]`, `A x_init = b`, `y_init ∈ dom(V_{τ₀})`, and
+`J_{τ₀}(y_init; y*) ≤ 3N` for any central-path optimum `y*`. -/
+theorem interiorInit_properties {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E] [Nonempty V] [Nonempty E]
+    (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcap_lo : ∀ e, 1 ≤ inst.cap e) (hcap_hi : ∀ e, inst.cap e ≤ U)
+    (hcost : ∀ e, |inst.cost e| ≤ U)
+    (hdem : ∀ v, |inst.demand v| ≤ (Fintype.card E : ℝ) * U) :
+    let hU0 : 0 ≤ U := le_trans zero_le_one hU
+    let sInst := starSplitInst inst U hU0
+    let A := incMatrix sInst.src sInst.dst
+    let N : ℕ := Fintype.card (AugEdge V E ⊕ AugEdge V E)
+    let τ0 : ℝ := (16 * (N : ℝ) ^ 2 * U ^ 3)⁻¹
+    let x0 := starInitX inst U hU0
+    let y0 := starInitY inst U hU0
+    4 ≤ N ∧
+    sInst.IsFeasible x0 ∧
+    InDualDom A sInst.cost τ0 y0 ∧
+    (∀ e', (8 * (N : ℝ) * U)⁻¹ ≤ x0 e' ∧ x0 e' ≤ 8 * (N : ℝ) * U) ∧
+    (∀ e', (8 * (N : ℝ) * U)⁻¹ ≤ slackS A sInst.cost τ0 y0 e' ∧
+      slackS A sInst.cost τ0 y0 e' ≤ 8 * (N : ℝ) * U) ∧
+    (∀ yStar, InDualDom A sInst.cost τ0 yStar →
+      A.mulVec (primalX A sInst.cost τ0 yStar) = sInst.demand →
+      symBregmanJ A sInst.demand sInst.cost τ0 y0 yStar ≤ 3 * (N : ℝ)) := by
+  intro hU0 sInst A N τ0 x0 y0
+  have hm_nat : 1 ≤ Fintype.card E := Fintype.card_pos
+  have hn_nat : 1 ≤ Fintype.card V := Fintype.card_pos
+  have hN_eq : N = 2 * (Fintype.card E + (Fintype.card V + Fintype.card V)) := by
+    simp only [N, AugEdge, Fintype.card_sum]; ring
+  have hN_ge4 : 4 ≤ N := by omega
+  have h8NU_pos : 0 < 8 * (N : ℝ) * U := by positivity
+  have hx0_feas : sInst.IsFeasible x0 :=
+    ((splitReduction_equiv (starAugment inst U hU0)).1 _
+      (starInitCapFlow_isFeasible inst hU hcap_lo hcap_hi hdem)).1
+  have h_bounds := starInit_coord_bounds inst hU hcap_lo hcap_hi hcost hdem
+  have hy0_dom : InDualDom A sInst.cost τ0 y0 := fun e' =>
+    lt_of_lt_of_le (inv_pos.mpr h8NU_pos) (h_bounds e').2.1.1
+  refine ⟨hN_ge4, hx0_feas, hy0_dom, fun e' => (h_bounds e').1, fun e' => (h_bounds e').2.1, ?_⟩
+  -- Bound J_{τ0}(y0; yStar) ≤ 3 N
+  intro yStar hyStar hfeasStar
+  have horth : dotProduct (primalX A sInst.cost τ0 yStar - x0)
+      (slackS A sInst.cost τ0 yStar - slackS A sInst.cost τ0 y0) = 0 := by
+    rw [slackS_sub, dotProduct_neg, ← dotProduct_mulVec_eq, Matrix.mulVec_sub,
+      hfeasStar, hx0_feas.2, sub_self, zero_dotProduct, neg_zero]
+  have hcross : ∑ e', (slackS A sInst.cost τ0 yStar e' * x0 e' +
+      slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e') =
+      (N : ℝ) + ∑ e', slackS A sInst.cost τ0 y0 e' * x0 e' := by
+    have h0 : ∑ e', (1 - slackS A sInst.cost τ0 yStar e' * x0 e' -
+        slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' +
+        slackS A sInst.cost τ0 y0 e' * x0 e') = 0 := by
+      have hterm : ∀ e', (primalX A sInst.cost τ0 yStar e' - x0 e') *
+          (slackS A sInst.cost τ0 yStar e' - slackS A sInst.cost τ0 y0 e') =
+          1 - slackS A sInst.cost τ0 yStar e' * x0 e' -
+          slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' +
+          slackS A sInst.cost τ0 y0 e' * x0 e' := by
+        intro e'
+        have hmul1 := slackS_mul_primalX hyStar e'
+        linarith [show (primalX A sInst.cost τ0 yStar e' - x0 e') *
+            (slackS A sInst.cost τ0 yStar e' - slackS A sInst.cost τ0 y0 e') =
+            slackS A sInst.cost τ0 yStar e' * primalX A sInst.cost τ0 yStar e' -
+            slackS A sInst.cost τ0 yStar e' * x0 e' -
+            slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' +
+            slackS A sInst.cost τ0 y0 e' * x0 e' by ring]
+      simpa only [dotProduct, Pi.sub_apply, hterm] using horth
+    have hN_sum : ∑ _e' : AugEdge V E ⊕ AugEdge V E, (1 : ℝ) = (N : ℝ) := by simp [N]
+    have hsplit : ∑ e', (1 - slackS A sInst.cost τ0 yStar e' * x0 e' -
+        slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' +
+        slackS A sInst.cost τ0 y0 e' * x0 e') =
+        (N : ℝ) - (∑ e', (slackS A sInst.cost τ0 yStar e' * x0 e' +
+          slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e')) +
+        (∑ e', slackS A sInst.cost τ0 y0 e' * x0 e') := by
+      rw [← hN_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun e' _ => by ring
+    linarith
+  have hsum_sx : ∑ e', slackS A sInst.cost τ0 y0 e' * x0 e' ≤ (55 / 32) * (N : ℝ) := by
+    calc ∑ e', slackS A sInst.cost τ0 y0 e' * x0 e'
+        ≤ ∑ _e' : AugEdge V E ⊕ AugEdge V E, (55 / 32 : ℝ) :=
+          Finset.sum_le_sum fun e' _ => (h_bounds e').2.2.2
+      _ = (55 / 32) * (N : ℝ) := by simp [N, mul_comm]
+  rw [symBregmanJ_eq_sum_slack A sInst.demand sInst.cost τ0 hy0_dom hyStar]
+  have hJ_le : ∑ e', (slackS A sInst.cost τ0 y0 e' / slackS A sInst.cost τ0 yStar e' +
+      slackS A sInst.cost τ0 yStar e' / slackS A sInst.cost τ0 y0 e' - 2) ≤
+      (8 / 5) * (∑ e', (slackS A sInst.cost τ0 yStar e' * x0 e' +
+        slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e')) - 2 * (N : ℝ) := by
+    have h2N : (2 : ℝ) * (N : ℝ) = ∑ _e' : AugEdge V E ⊕ AugEdge V E, (2 : ℝ) := by
+      simp [N, mul_comm]
+    rw [Finset.mul_sum, h2N, ← Finset.sum_sub_distrib]
+    refine Finset.sum_le_sum fun e' _ => ?_
+    have hs0 : 0 < slackS A sInst.cost τ0 y0 e' := hy0_dom e'
+    have hsS : 0 < slackS A sInst.cost τ0 yStar e' := hyStar e'
+    have hx0p : 0 < x0 e' := lt_of_lt_of_le (inv_pos.mpr h8NU_pos) (h_bounds e').1.1
+    have hsx_lo : 5 / 8 ≤ slackS A sInst.cost τ0 y0 e' * x0 e' := (h_bounds e').2.2.1
+    have hterm1 : slackS A sInst.cost τ0 y0 e' / slackS A sInst.cost τ0 yStar e' =
+        slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' := by
+      simp [primalX, div_eq_mul_inv]
+    have hterm2 : slackS A sInst.cost τ0 yStar e' / slackS A sInst.cost τ0 y0 e' ≤
+        (8 / 5) * (slackS A sInst.cost τ0 yStar e' * x0 e') := by
+      rw [div_le_iff₀ hs0]
+      nlinarith
+    have hterm1_le : slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' ≤
+        (8 / 5) * (slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e') := by
+      have : 0 ≤ slackS A sInst.cost τ0 y0 e' * primalX A sInst.cost τ0 yStar e' :=
+        mul_nonneg (le_of_lt hs0) (le_of_lt (primalX_pos hyStar e'))
+      linarith
+    rw [hterm1]
+    linarith
+  linarith
+
+/-! ### Auxiliary Flow Penalty & Zero Auxiliary Flow at Optimality (Remark 1.2) -/
+
+/-- Oriented step in the support of a flow `g` on `(src, dst)`. -/
+private def flowStep {V E : Type*} (src dst : E → V) (g : E → ℝ) (u v : V) : Prop :=
+  ∃ e : E, (0 < g e ∧ src e = u ∧ dst e = v) ∨ (g e < 0 ∧ dst e = u ∧ src e = v)
+
+/-- Directed edge along a step in the support of `g`, returning `(e, dir)` with `dir ∈ {1, -1}`. -/
+private lemma flowStep_exists_simple_cycle {V E : Type*} [Fintype E] [DecidableEq V]
+    (src dst : E → V) (g : E → ℝ) (e0 : E) (he0 : g e0 ≠ 0)
+    (hreach : Relation.ReflTransGen (flowStep src dst g)
+      (if 0 < g e0 then dst e0 else src e0)
+      (if 0 < g e0 then src e0 else dst e0)) :
+    ∃ (c : E → ℝ),
+      (∀ e, c e = 0 ∨ (c e = 1 ∧ 0 < g e) ∨ (c e = -1 ∧ g e < 0)) ∧
+      c e0 ≠ 0 ∧
+      (∀ v : V, ∑ e with src e = v, c e = ∑ e with dst e = v, c e) := by
+  classical
+  set head := if 0 < g e0 then dst e0 else src e0
+  set tail := if 0 < g e0 then src e0 else dst e0
+  have hpath_all : ∀ b, Relation.ReflTransGen (flowStep src dst g) head b →
+      ∃ L : List V, L ≠ [] ∧ L.head? = some head ∧ L.getLast? = some b ∧
+      L.IsChain (flowStep src dst g) := by
+    intro b hrb
+    induction hrb with
+    | refl => exact ⟨[head], by simp, rfl, rfl, by simp⟩
+    | @tail b c _ hbc ih =>
+      rcases ih with ⟨L, hLne, hLh, hLl, hLc⟩
+      refine ⟨L ++ [c], by simp, ?_, by simp, ?_⟩
+      · rw [List.head?_append_of_ne_nil _ hLne]; exact hLh
+      · rw [List.isChain_append]
+        refine ⟨hLc, by simp, ?_⟩
+        intro x hx y hy
+        rw [hLl] at hx; simp only [Option.mem_def, Option.some.injEq] at hx
+        simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+        subst hx; subst hy; exact hbc
+  have hpath := hpath_all tail hreach
+  let P : ℕ → Prop := fun k => ∃ L : List V, L.length = k ∧ L ≠ [] ∧
+    L.head? = some head ∧ L.getLast? = some tail ∧ L.IsChain (flowStep src dst g)
+  have hexP : ∃ k, P k := by
+    rcases hpath with ⟨L, h1, h2, h3, h4⟩
+    exact ⟨L.length, L, rfl, h1, h2, h3, h4⟩
+  let kmin := Nat.find hexP
+  rcases Nat.find_spec hexP with ⟨L, hLlen, hLne, hLh, hLl, hLc⟩
+  have hLnodup : L.Nodup := by
+    by_contra hdup
+    rw [List.nodup_iff_injective_get] at hdup
+    simp only [Function.Injective, not_forall] at hdup
+    rcases hdup with ⟨i, j, hij_eq, hij_ne⟩
+    wlog hlt : i.val < j.val generalizing i j
+    · exact this j i hij_eq.symm (fun h => hij_ne h.symm)
+        (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm (Fin.val_ne_of_ne hij_ne)))
+    -- Short-circuit L by dropping indices strictly between i and j (removing (i, j])
+    let L' := L.take (i.val + 1) ++ L.drop (j.val + 1)
+    have hL'_len : L'.length < L.length := by
+      simp only [L', List.length_append, List.length_take, List.length_drop]
+      have hi : i.val < L.length := i.isLt
+      have hj : j.val < L.length := j.isLt
+      omega
+    have htake_ne : L.take (i.val + 1) ≠ [] := by
+      simp only [ne_eq, List.take_eq_nil_iff, not_or]
+      exact ⟨by omega, hLne⟩
+    have hL'_ne : L' ≠ [] := by
+      simp only [L', ne_eq, List.append_eq_nil_iff, not_and]
+      intro h; exact absurd h htake_ne
+    have hL'_h : L'.head? = some head := by
+      simp only [L']
+      rw [List.head?_append_of_ne_nil _ htake_ne, List.head?_take]
+      simpa using hLh
+    have hL'_l : L'.getLast? = some tail := by
+      simp only [L']
+      by_cases hdrop : L.drop (j.val + 1) = []
+      · rw [hdrop, List.append_nil]
+        have hjlast : j.val + 1 = L.length := by
+          have := List.drop_eq_nil_iff.mp hdrop; omega
+        have hget : (L.take (i.val + 1)).getLast? = some (L.get i) := by
+          rw [List.getLast?_eq_getElem?]
+          simp only [List.length_take, Nat.min_eq_left (by omega : i.val + 1 ≤ L.length),
+            Nat.add_sub_cancel, List.getElem?_take_of_lt (by omega : i.val < i.val + 1)]
+          rw [List.getElem?_eq_getElem i.isLt]; rfl
+        rw [hget, hij_eq]
+        rw [List.getLast?_eq_getElem?] at hLl
+        have hjidx : L.length - 1 = j.val := by omega
+        rw [hjidx, List.getElem?_eq_getElem j.isLt] at hLl
+        exact hLl
+      · have hlt_len : ¬ L.length ≤ j.val + 1 := fun h => hdrop (List.drop_eq_nil_of_le h)
+        rw [List.getLast?_append_of_ne_nil _ hdrop, List.getLast?_drop, if_neg hlt_len]
+        exact hLl
+    have hL'_c : L'.IsChain (flowStep src dst g) := by
+      rw [List.isChain_append]
+      refine ⟨hLc.take _, hLc.drop _, ?_⟩
+      intro x hx y hy
+      have hx' : x = L.get i := by
+        rw [List.getLast?_eq_getElem?] at hx
+        simp only [List.length_take, Nat.min_eq_left (by omega : i.val + 1 ≤ L.length),
+          Nat.add_sub_cancel, List.getElem?_take_of_lt (by omega : i.val < i.val + 1),
+          List.getElem?_eq_getElem i.isLt, Option.mem_def, Option.some.injEq] at hx
+        exact hx.symm
+      have hy' : j.val + 1 < L.length ∧ y = L[j.val + 1]'(by
+          rw [List.head?_drop] at hy
+          exact (List.getElem?_eq_some_iff.mp hy).1) := by
+        rw [List.head?_drop] at hy
+        rcases List.getElem?_eq_some_iff.mp hy with ⟨h1, h2⟩
+        exact ⟨h1, h2.symm⟩
+      rw [hx', hij_eq, hy'.2]
+      exact (List.isChain_iff_getElem.mp hLc) j.val hy'.1
+    exact Nat.find_min hexP (by omega : L'.length < kmin) ⟨L', rfl, hL'_ne, hL'_h, hL'_l, hL'_c⟩
+  -- Wait: if head = tail (self-loop on e0), return ±1 on e0 alone!
+  by_cases hht : head = tail
+  · refine ⟨fun e => if e = e0 then (if 0 < g e0 then 1 else -1) else 0, ?_, ?_, ?_⟩
+    · intro e
+      by_cases he : e = e0
+      · subst he
+        by_cases hpos : 0 < g e
+        · right; left; simp [hpos]
+        · right; right; simp [hpos, lt_of_le_of_ne (not_lt.mp hpos) he0]
+      · left; simp [he]
+    · by_cases hpos : 0 < g e0 <;> simp [hpos]
+    · intro v
+      have hsd : src e0 = dst e0 := by
+        by_cases hpos : 0 < g e0 <;> simp only [head, tail, hpos, ↓reduceIte] at hht <;>
+          [exact hht.symm; exact hht]
+      simp only [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      by_cases he : e = e0
+      · subst he; simp [hsd]
+      · simp [he]
+  -- Otherwise, L has length ≥ 2, and its consecutive pairs give distinct edges (none equal to e0
+  -- since head ≠ tail and no vertex repeats in L, so no consecutive pair is (tail, head)!).
+  have hLlen_ge2 : 2 ≤ L.length := by
+    rcases L with _ | ⟨a, _ | ⟨b, t⟩⟩
+    · exact absurd rfl hLne
+    · simp only [List.head?_cons, List.getLast?_singleton] at hLh hLl
+      exact absurd (Option.some.inj (hLh.symm.trans hLl)) hht
+    · simp
+  -- Pick one edge e_idx for each step i < L.length - 1
+  have hstep_edge : ∀ i : Fin (L.length - 1),
+      ∃ e : E, (0 < g e ∧ src e = L[i.val]'(by omega) ∧ dst e = L[i.val + 1]'(by omega)) ∨
+               (g e < 0 ∧ dst e = L[i.val]'(by omega) ∧ src e = L[i.val + 1]'(by omega)) := fun i =>
+    (List.isChain_iff_getElem.mp hLc) i.val (by omega)
+  choose stepE hstepE using hstep_edge
+  -- Helper: endpoint of edge e in the direction of g
+  let uOf : E → V := fun e => if 0 < g e then src e else dst e
+  let vOf : E → V := fun e => if 0 < g e then dst e else src e
+  have hstep_uv : ∀ i : Fin (L.length - 1),
+      uOf (stepE i) = L[i.val]'(by omega) ∧ vOf (stepE i) = L[i.val + 1]'(by omega) := by
+    intro i
+    rcases hstepE i with ⟨hp, hs, hd⟩ | ⟨hn, hd, hs⟩
+    · simp [uOf, vOf, hp, hs, hd]
+    · simp [uOf, vOf, not_lt.mpr (le_of_lt hn), hs, hd]
+  -- All stepE i are pairwise distinct and distinct from e0!
+  have hstep_inj : Function.Injective stepE := by
+    intro i j hij
+    have hu : L[i.val]'(by omega) = L[j.val]'(by omega) := by
+      rw [← (hstep_uv i).1, ← (hstep_uv j).1, hij]
+    have hidx := (List.nodup_iff_injective_getElem.mp hLnodup)
+      (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) hu
+    exact Fin.ext (by simpa using congr_arg Fin.val hidx)
+  have hstep_ne_e0 : ∀ i : Fin (L.length - 1), stepE i ≠ e0 := by
+    intro i hi
+    have hu : uOf (stepE i) = L[i.val]'(by omega) := (hstep_uv i).1
+    have hu0 : uOf e0 = tail := rfl
+    rw [hi, hu0] at hu
+    have hlast : L[L.length - 1]'(by omega) = tail := by
+      rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hLl
+      exact Option.some.inj hLl
+    have hi_last := (List.nodup_iff_injective_getElem.mp hLnodup)
+      (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨L.length - 1, by omega⟩) (hu.symm.trans hlast.symm)
+    have hval := Fin.val_eq_of_eq hi_last
+    simp only at hval
+    omega
+  -- Define cycle indicator c: +sgn(g e) on {e0} ∪ range(stepE), 0 elsewhere
+  let cycEdges : Finset E := insert e0 (Finset.univ.image stepE)
+  let c : E → ℝ := fun e => if e ∈ cycEdges then (if 0 < g e then 1 else -1) else 0
+  have hdir_pos : ∀ e ∈ cycEdges, g e ≠ 0 := by
+    intro e he
+    simp only [cycEdges, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and] at he
+    rcases he with rfl | ⟨i, rfl⟩
+    · exact he0
+    · rcases hstepE i with ⟨hp, _⟩ | ⟨hn, _⟩ <;> linarith
+  refine ⟨c, ?_, ?_, ?_⟩
+  · intro e
+    by_cases he : e ∈ cycEdges
+    · by_cases hpos : 0 < g e
+      · right; left; simp [c, he, hpos]
+      · right; right; simp [c, he, hpos, lt_of_le_of_ne (not_lt.mp hpos) (hdir_pos e he)]
+    · left; simp [c, he]
+  · have he0_mem : e0 ∈ cycEdges := Finset.mem_insert_self _ _
+    by_cases hpos : 0 < g e0 <;> simp [c, he0_mem, hpos]
+  · -- Flow conservation of c at every vertex v!
+    intro v
+    have hdiff : (∑ e with src e = v, c e) - (∑ e with dst e = v, c e) =
+        ∑ e ∈ cycEdges, ((if uOf e = v then (1 : ℝ) else 0) - (if vOf e = v then 1 else 0)) := by
+      rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_sub_distrib]
+      rw [← Finset.sum_subset (Finset.subset_univ cycEdges)]
+      · refine Finset.sum_congr rfl fun e he => ?_
+        by_cases hpos : 0 < g e
+        · simp [c, he, hpos, uOf, vOf]
+        · simp [c, he, hpos, uOf, vOf]; split_ifs <;> ring
+      · intro e _ hne; simp [c, hne]
+    suffices h0 : ∑ e ∈ cycEdges,
+        ((if uOf e = v then (1 : ℝ) else 0) - (if vOf e = v then 1 else 0)) = 0 by
+      linarith
+    have he0_not_img : e0 ∉ Finset.univ.image stepE := by
+      simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
+      exact hstep_ne_e0
+    rw [Finset.sum_insert he0_not_img, Finset.sum_image (fun i _ j _ hij => hstep_inj hij)]
+    have hu0 : uOf e0 = L[L.length - 1]'(by omega) := by
+      rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hLl
+      exact (Option.some.inj hLl).symm
+    have hv0 : vOf e0 = L[0]'(by omega) := by
+      rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hLh
+      exact (Option.some.inj hLh).symm
+    rw [hu0, hv0]
+    have htel : ∑ i : Fin (L.length - 1),
+        ((if uOf (stepE i) = v then (1 : ℝ) else 0) - (if vOf (stepE i) = v then 1 else 0)) =
+        (if L[0]'(by omega) = v then (1 : ℝ) else 0) -
+        (if L[L.length - 1]'(by omega) = v then 1 else 0) := by
+      have hrewrite : ∀ i : Fin (L.length - 1),
+          (if uOf (stepE i) = v then (1 : ℝ) else 0) - (if vOf (stepE i) = v then 1 else 0) =
+          (if L[i.val]'(by omega) = v then (1 : ℝ) else 0) -
+          (if L[i.val + 1]'(by omega) = v then 1 else 0) := fun i => by
+        rw [(hstep_uv i).1, (hstep_uv i).2]
+      simp_rw [hrewrite]
+      -- Telescope sum over Fin (L.length - 1)
+      let f : ℕ → ℝ := fun k => if h : k < L.length then (if L[k] = v then 1 else 0) else 0
+      have hsum_f : ∑ i : Fin (L.length - 1),
+          ((if L[i.val]'(by omega) = v then (1 : ℝ) else 0) -
+           (if L[i.val + 1]'(by omega) = v then 1 else 0)) =
+          ∑ k ∈ Finset.range (L.length - 1), (f k - f (k + 1)) := by
+        have heq : ∀ i : Fin (L.length - 1),
+            ((if L[i.val]'(by omega) = v then (1 : ℝ) else 0) -
+             (if L[i.val + 1]'(by omega) = v then 1 else 0)) =
+            f i.val - f (i.val + 1) := fun i => by
+          simp only [f, show i.val < L.length by omega, show i.val + 1 < L.length by omega,
+            ↓reduceDIte]
+        simp_rw [heq]
+        exact Fin.sum_univ_eq_sum_range (fun k => f k - f (k + 1)) (L.length - 1)
+      rw [hsum_f, Finset.sum_range_sub']
+      simp only [f, show 0 < L.length by omega, show L.length - 1 < L.length by omega, ↓reduceDIte]
+    rw [htel]
+    ring
+
+/-- Remark 1.2 (Zero auxiliary flow at optimality):
+If `f_orig` is an optimal feasible flow for the original capacitated instance `inst`, then
+every feasible flow `f_aug` of `starAugment inst U` satisfies
+`obj(f_aug) - obj(f_orig) ≥ (4 m U² - m U) * ∑ v, (f_out(v) + f_in(v))`.
+In particular, any optimal feasible flow of `starAugment inst U` puts zero flow on all
+`M_big`-cost auxiliary arcs. -/
+theorem starAugment_obj_penalty {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E] [Nonempty E]
+    (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcost : ∀ e, |inst.cost e| ≤ U)
+    {f_orig : E → ℝ} (hf_orig : inst.IsFeasible f_orig)
+    (hopt : ∀ f', inst.IsFeasible f' → inst.obj f_orig ≤ inst.obj f')
+    {f_aug : AugEdge V E → ℝ} (hf_aug : (starAugment inst U (by linarith)).IsFeasible f_aug) :
+    (4 * (Fintype.card E : ℝ) * U ^ 2 - (Fintype.card E : ℝ) * U) *
+      (∑ v : V, (f_aug (Sum.inr (Sum.inl v)) + f_aug (Sum.inr (Sum.inr v)))) ≤
+    (starAugment inst U (by linarith)).obj f_aug - inst.obj f_orig := by
+  classical
+  have hU0 : 0 ≤ U := by linarith
+  set h : E → ℝ := fun e => f_aug (Sum.inl e) - f_orig e
+  set d : V → ℝ := (incMatrix inst.src inst.dst).mulVec h
+  -- Compute d v = -(f_out(v) - f_in(v))
+  have hd_eq : ∀ v : V, d v = -(f_aug (Sum.inr (Sum.inl v)) - f_aug (Sum.inr (Sum.inr v))) := by
+    intro v
+    have haug_v := congr_fun hf_aug.2 (some v)
+    have horig_v := congr_fun hf_orig.2 v
+    rw [incMatrix_mulVec] at haug_v horig_v
+    have hsrc : ∑ e' with (starAugment inst U hU0).src e' = some v, f_aug e' =
+        (∑ e with inst.src e = v, f_aug (Sum.inl e)) + f_aug (Sum.inr (Sum.inl v)) := by
+      rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+      simp [starAugment, Finset.sum_filter]
+    have hdst : ∑ e' with (starAugment inst U hU0).dst e' = some v, f_aug e' =
+        (∑ e with inst.dst e = v, f_aug (Sum.inl e)) + f_aug (Sum.inr (Sum.inr v)) := by
+      rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+      simp [starAugment, Finset.sum_filter]
+    rw [hsrc, hdst] at haug_v
+    simp only [starAugment] at haug_v
+    simp only [d, h, incMatrix_mulVec, Finset.sum_sub_distrib]
+    linarith
+  -- Compact set S = {g : E → ℝ | B g = d ∧ ∀ e, 0 ≤ g e * h e ∧ |g e| ≤ |h e|}
+  let S : Set (E → ℝ) :=
+    { g | (incMatrix inst.src inst.dst).mulVec g = d ∧
+          ∀ e, 0 ≤ g e * h e ∧ |g e| ≤ |h e| }
+  have hS_ne : S.Nonempty := ⟨h, rfl, fun e => ⟨mul_self_nonneg (h e), le_rfl⟩⟩
+  have hS_compact : IsCompact S := by
+    -- Closed subset of the compact box ∏ e, [-|h e|, |h e|]
+    let B : Set (E → ℝ) := Set.pi Set.univ fun e => Set.Icc (-|h e|) |h e|
+    have hB_compact : IsCompact B := isCompact_univ_pi fun e => isCompact_Icc
+    have hSB : S ⊆ B := fun g hg e _ => abs_le.mp (hg.2 e).2
+    have hS_closed : IsClosed S := by
+      have h1 : IsClosed { g : E → ℝ | (incMatrix inst.src inst.dst).mulVec g = d } := by
+        have hcont : Continuous (fun g : E → ℝ => (incMatrix inst.src inst.dst).mulVec g) := by
+          refine continuous_pi fun v => ?_
+          simp only [Matrix.mulVec, dotProduct]
+          exact continuous_finsetSum _ fun e _ => continuous_const.mul (continuous_apply e)
+        exact isClosed_eq hcont continuous_const
+      have h2 : IsClosed { g : E → ℝ | ∀ e, 0 ≤ g e * h e ∧ |g e| ≤ |h e| } := by
+        simp only [Set.setOf_forall]
+        exact isClosed_iInter fun e =>
+          (isClosed_le continuous_const ((continuous_apply e).mul continuous_const)).inter
+          (isClosed_le (continuous_abs.comp (continuous_apply e)) continuous_const)
+      exact h1.inter h2
+    exact hB_compact.of_isClosed_subset hS_closed hSB
+  have hcont_l1 : ContinuousOn (fun g : E → ℝ => ∑ e, |g e|) S :=
+    (continuous_finsetSum _ fun e _ => continuous_abs.comp (continuous_apply e)).continuousOn
+  rcases hS_compact.exists_isMinOn hS_ne hcont_l1 with ⟨g, hgS, hgMin⟩
+  -- Step 1: f_orig + (h - g) is feasible for inst, so cost(h) ≥ cost(g)
+  have hfeas_diff : inst.IsFeasible (f_orig + (h - g)) := by
+    constructor
+    · intro e
+      have hfe := hf_orig.1 e
+      have hauge := hf_aug.1 (Sum.inl e)
+      simp only [starAugment, Sum.elim_inl] at hauge
+      have hge := hgS.2 e
+      simp only [Pi.add_apply, Pi.sub_apply]
+      by_cases hpos : 0 ≤ h e
+      · have hg0 : 0 ≤ g e := by
+          by_contra hlt; push Not at hlt
+          by_cases h0 : h e = 0
+          · rw [h0, abs_zero] at hge
+            have : g e = 0 := abs_eq_zero.mp (le_antisymm hge.2 (abs_nonneg _))
+            linarith
+          · nlinarith [lt_of_le_of_ne hpos (Ne.symm h0)]
+        have hgle : g e ≤ h e := by
+          have := hge.2; rw [abs_of_nonneg hg0, abs_of_nonneg hpos] at this; exact this
+        simp only [h] at hgle hpos ⊢
+        constructor <;> linarith
+      · push Not at hpos
+        have hg0 : g e ≤ 0 := by nlinarith [hge.1]
+        have hgle : h e ≤ g e := by
+          have := hge.2; rw [abs_of_nonpos hg0, abs_of_neg hpos] at this; linarith
+        simp only [h] at hgle hpos ⊢
+        constructor <;> linarith
+    · rw [Matrix.mulVec_add, Matrix.mulVec_sub, hf_orig.2, hgS.1]
+      simp only [d, sub_self, add_zero]
+  have hcost_ge : dotProduct inst.cost g ≤ dotProduct inst.cost h := by
+    have ho := hopt (f_orig + (h - g)) hfeas_diff
+    simp only [CapacitatedMCF.obj, dotProduct_add, dotProduct_sub] at ho
+    linarith
+  -- Step 2: Every edge e0 satisfies |g e0| ≤ ∑ v, |d v|
+  have hg_bnd : ∀ e0 : E, |g e0| ≤ ∑ v : V, |d v| := by
+    intro e0
+    by_cases he0 : g e0 = 0
+    · rw [he0, abs_zero]; exact Finset.sum_nonneg fun _ _ => abs_nonneg _
+    set head := if 0 < g e0 then inst.dst e0 else inst.src e0
+    set tail := if 0 < g e0 then inst.src e0 else inst.dst e0
+    -- Claim: tail is NOT reachable from head along flowStep
+    have hnot_reach : ¬ Relation.ReflTransGen (flowStep inst.src inst.dst g) head tail := by
+      intro hreach
+      rcases flowStep_exists_simple_cycle inst.src inst.dst g e0 he0 hreach with
+        ⟨c, hc_val, hc_e0, hc_cons⟩
+      -- Pick ε = min_{e : c e ≠ 0} |g e| > 0
+      let supp := Finset.univ.filter fun e => c e ≠ 0
+      have hsupp_ne : supp.Nonempty := ⟨e0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc_e0⟩⟩
+      let ε := supp.inf' hsupp_ne (fun e => |g e|)
+      have hε_pos : 0 < ε := by
+        rw [Finset.lt_inf'_iff]
+        intro e he
+        have hcne : c e ≠ 0 := (Finset.mem_filter.mp he).2
+        rcases hc_val e with h0 | ⟨_, hp⟩ | ⟨_, hn⟩
+        · exact absurd h0 hcne
+        · exact abs_pos.mpr (ne_of_gt hp)
+        · exact abs_pos.mpr (ne_of_lt hn)
+      have hε_le : ∀ e, c e ≠ 0 → ε ≤ |g e| := fun e he =>
+        Finset.inf'_le (f := fun e' => |g e'|) (Finset.mem_filter.mpr ⟨Finset.mem_univ e, he⟩)
+      -- Construct g' = g - ε • c ∈ S with strictly smaller ℓ₁ norm
+      let g' : E → ℝ := fun e => g e - ε * c e
+      have hg'S : g' ∈ S := by
+        refine ⟨?_, ?_⟩
+        · ext v
+          have hcv : (incMatrix inst.src inst.dst).mulVec c v = 0 := by
+            rw [incMatrix_mulVec]; linarith [hc_cons v]
+          have hgv := congr_fun hgS.1 v
+          have : (incMatrix inst.src inst.dst).mulVec g' v =
+              (incMatrix inst.src inst.dst).mulVec g v -
+              ε * (incMatrix inst.src inst.dst).mulVec c v := by
+            simp only [Matrix.mulVec, dotProduct, g', mul_sub, Finset.sum_sub_distrib,
+              Finset.mul_sum]
+            congr 1; refine Finset.sum_congr rfl fun e _ => by ring
+          rw [this, hgv, hcv, mul_zero, sub_zero]
+        · intro e
+          rcases hc_val e with hc0 | ⟨hc1, hgp⟩ | ⟨hcm1, hgn⟩
+          · simp only [g', hc0, mul_zero, sub_zero]; exact hgS.2 e
+          · have hεe : ε ≤ g e := by
+              have := hε_le e (by rw [hc1]; norm_num)
+              rwa [abs_of_pos hgp] at this
+            have hg'e : g' e = g e - ε := by simp [g', hc1]
+            have hg'nn : 0 ≤ g' e := by linarith
+            have hhnn : 0 ≤ h e := by nlinarith [(hgS.2 e).1]
+            refine ⟨mul_nonneg hg'nn hhnn, ?_⟩
+            rw [abs_of_nonneg hg'nn]
+            have := (hgS.2 e).2; rw [abs_of_pos hgp] at this; linarith
+          · have hεe : ε ≤ -g e := by
+              have := hε_le e (by rw [hcm1]; norm_num)
+              rwa [abs_of_neg hgn] at this
+            have hg'e : g' e = g e + ε := by simp [g', hcm1]
+            have hg'np : g' e ≤ 0 := by linarith
+            have hhnp : h e ≤ 0 := by nlinarith [(hgS.2 e).1]
+            refine ⟨mul_nonneg_of_nonpos_of_nonpos hg'np hhnp, ?_⟩
+            rw [abs_of_nonpos hg'np]
+            have := (hgS.2 e).2; rw [abs_of_neg hgn] at this; linarith
+      have hl1_lt : ∑ e, |g' e| < ∑ e, |g e| := by
+        apply Finset.sum_lt_sum
+        · intro e _
+          rcases hc_val e with hc0 | ⟨hc1, hgp⟩ | ⟨hcm1, hgn⟩
+          · simp [g', hc0]
+          · have hεe : ε ≤ g e := by
+              have := hε_le e (by rw [hc1]; norm_num); rwa [abs_of_pos hgp] at this
+            simp only [g', hc1, mul_one, abs_of_nonneg (by linarith : 0 ≤ g e - ε),
+              abs_of_pos hgp]
+            linarith
+          · have hεe : ε ≤ -g e := by
+              have := hε_le e (by rw [hcm1]; norm_num); rwa [abs_of_neg hgn] at this
+            simp only [g', hcm1, mul_neg_one, sub_neg_eq_add,
+              abs_of_nonpos (by linarith : g e + ε ≤ 0), abs_of_neg hgn]
+            linarith
+        · refine ⟨e0, Finset.mem_univ _, ?_⟩
+          rcases hc_val e0 with hc0 | ⟨hc1, hgp⟩ | ⟨hcm1, hgn⟩
+          · exact absurd hc0 hc_e0
+          · have hεe : ε ≤ g e0 := by
+              have := hε_le e0 (by rw [hc1]; norm_num); rwa [abs_of_pos hgp] at this
+            simp only [g', hc1, mul_one, abs_of_nonneg (by linarith : 0 ≤ g e0 - ε),
+              abs_of_pos hgp]
+            linarith
+          · have hεe : ε ≤ -g e0 := by
+              have := hε_le e0 (by rw [hcm1]; norm_num); rwa [abs_of_neg hgn] at this
+            simp only [g', hcm1, mul_neg_one, sub_neg_eq_add,
+              abs_of_nonpos (by linarith : g e0 + ε ≤ 0), abs_of_neg hgn]
+            linarith
+      exact not_lt_of_ge (hgMin hg'S) hl1_lt
+    -- Cut R = {v | head reaches v along flowStep}
+    let R : Finset V := Finset.univ.filter fun v =>
+      Relation.ReflTransGen (flowStep inst.src inst.dst g) head v
+    have hhead_R : head ∈ R := Finset.mem_filter.mpr ⟨Finset.mem_univ _, .refl⟩
+    have htail_not_R : tail ∉ R := fun h => hnot_reach (Finset.mem_filter.mp h).2
+    have hsum_R : ∑ v ∈ R, d v =
+        ∑ e : E, g e * ((if inst.src e ∈ R then (1 : ℝ) else 0) -
+          (if inst.dst e ∈ R then 1 else 0)) := by
+      have h1 : ∀ v, d v = ∑ e : E, ((if inst.src e = v then (1 : ℝ) else 0) -
+          (if inst.dst e = v then 1 else 0)) * g e := fun v => by
+        rw [← hgS.1]; rfl
+      simp_rw [h1]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      simp only [sub_mul, Finset.sum_sub_distrib, ite_mul, one_mul, zero_mul]
+      have hsrc : ∑ v ∈ R, (if inst.src e = v then g e else 0) =
+          if inst.src e ∈ R then g e else 0 := by
+        rw [Finset.sum_ite_eq]
+      have hdst : ∑ v ∈ R, (if inst.dst e = v then g e else 0) =
+          if inst.dst e ∈ R then g e else 0 := by
+        rw [Finset.sum_ite_eq]
+      rw [hsrc, hdst]
+      split_ifs <;> ring
+    have hterm_np : ∀ e : E,
+        g e * ((if inst.src e ∈ R then (1 : ℝ) else 0) -
+          (if inst.dst e ∈ R then 1 else 0)) ≤ 0 := by
+      intro e
+      by_cases hs : inst.src e ∈ R <;> by_cases hd : inst.dst e ∈ R
+      · simp [hs, hd]
+      · -- src ∈ R, dst ∉ R ⇒ cannot have g e > 0
+        have hnp : g e ≤ 0 := by
+          by_contra hpos; push Not at hpos
+          have hreach_dst :
+              Relation.ReflTransGen (flowStep inst.src inst.dst g) head (inst.dst e) :=
+            (Finset.mem_filter.mp hs).2.tail ⟨e, Or.inl ⟨hpos, rfl, rfl⟩⟩
+          exact hd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreach_dst⟩)
+        simp [hs, hd, hnp]
+      · -- src ∉ R, dst ∈ R ⇒ cannot have g e < 0
+        have hnn : 0 ≤ g e := by
+          by_contra hneg; push Not at hneg
+          have hreach_src :
+              Relation.ReflTransGen (flowStep inst.src inst.dst g) head (inst.src e) :=
+            (Finset.mem_filter.mp hd).2.tail ⟨e, Or.inr ⟨hneg, rfl, rfl⟩⟩
+          exact hs (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreach_src⟩)
+        simp [hs, hd]; linarith
+      · simp [hs, hd]
+    have he0_term : g e0 * ((if inst.src e0 ∈ R then (1 : ℝ) else 0) -
+        (if inst.dst e0 ∈ R then 1 else 0)) = -|g e0| := by
+      by_cases hpos : 0 < g e0
+      · have hs : inst.src e0 ∉ R := by simpa [tail, hpos] using htail_not_R
+        have hd : inst.dst e0 ∈ R := by simpa [head, hpos] using hhead_R
+        simp [hs, hd, abs_of_pos hpos]
+      · have hneg : g e0 < 0 := lt_of_le_of_ne (not_lt.mp hpos) he0
+        have hs : inst.src e0 ∈ R := by simpa [head, hpos] using hhead_R
+        have hd : inst.dst e0 ∉ R := by simpa [tail, hpos] using htail_not_R
+        simp [hs, hd, abs_of_neg hneg]
+    have hsum_le : ∑ v ∈ R, d v ≤ -|g e0| := by
+      rw [hsum_R, ← Finset.add_sum_erase _ _ (Finset.mem_univ e0), he0_term]
+      have hrest : ∑ e ∈ Finset.univ.erase e0,
+          g e * ((if inst.src e ∈ R then (1 : ℝ) else 0) - (if inst.dst e ∈ R then 1 else 0)) ≤ 0 :=
+        Finset.sum_nonpos fun e _ => hterm_np e
+      linarith
+    calc |g e0| ≤ -∑ v ∈ R, d v := by linarith
+      _ = ∑ v ∈ R, -d v := by rw [Finset.sum_neg_distrib]
+      _ ≤ ∑ v ∈ R, |d v| := Finset.sum_le_sum fun v _ => neg_le_abs (d v)
+      _ ≤ ∑ v : V, |d v| :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ R) fun _ _ _ => abs_nonneg _
+  -- Step 3: Combine original cost bound with auxiliary cost
+  have hsum_d_le : ∑ v : V, |d v| ≤
+      ∑ v : V, (f_aug (Sum.inr (Sum.inl v)) + f_aug (Sum.inr (Sum.inr v))) := by
+    refine Finset.sum_le_sum fun v _ => ?_
+    rw [hd_eq v, abs_neg]
+    have h1 : 0 ≤ f_aug (Sum.inr (Sum.inl v)) := (hf_aug.1 (Sum.inr (Sum.inl v))).1
+    have h2 : 0 ≤ f_aug (Sum.inr (Sum.inr v)) := (hf_aug.1 (Sum.inr (Sum.inr v))).1
+    rw [abs_le]
+    constructor <;> linarith
+  have hcost_g_lo : -((Fintype.card E : ℝ) * U * ∑ v : V, |d v|) ≤ dotProduct inst.cost g := by
+    have habs : |dotProduct inst.cost g| ≤ (Fintype.card E : ℝ) * U * ∑ v : V, |d v| := by
+      calc |dotProduct inst.cost g|
+          ≤ ∑ e : E, |inst.cost e * g e| := Finset.abs_sum_le_sum_abs _ _
+        _ = ∑ e : E, |inst.cost e| * |g e| := by simp_rw [abs_mul]
+        _ ≤ ∑ _e : E, U * (∑ v : V, |d v|) :=
+            Finset.sum_le_sum fun e _ =>
+              mul_le_mul (hcost e) (hg_bnd e) (abs_nonneg _) (by positivity)
+        _ = (Fintype.card E : ℝ) * U * ∑ v : V, |d v| := by
+            simp [Finset.sum_const, mul_assoc]
+    linarith [(abs_le.mp habs).1]
+  have hobj_diff : (starAugment inst U hU0).obj f_aug - inst.obj f_orig =
+      dotProduct inst.cost h +
+      (4 * (Fintype.card E : ℝ) * U ^ 2) *
+        (∑ v : V, (f_aug (Sum.inr (Sum.inl v)) + f_aug (Sum.inr (Sum.inr v)))) := by
+    simp only [CapacitatedMCF.obj, dotProduct, starAugment, Fintype.sum_sum_type,
+      Sum.elim_inl, Sum.elim_inr, h, mul_sub, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+    rw [← Finset.mul_sum, ← Finset.mul_sum]
+    ring
+  rw [hobj_diff]
+  have hmul_le : (Fintype.card E : ℝ) * U * ∑ v : V, |d v| ≤
+      (Fintype.card E : ℝ) * U *
+        ∑ v : V, (f_aug (Sum.inr (Sum.inl v)) + f_aug (Sum.inr (Sum.inr v))) :=
+    mul_le_mul_of_nonneg_left hsum_d_le (by positivity)
+  linarith
+
+/-- Corollary of Remark 1.2: Any optimal feasible flow of `starAugment` uses zero flow on all
+`M_big`-cost auxiliary arcs whenever the original instance admits an optimal feasible flow. -/
+theorem starAugment_optimal_zero_aux {V E : Type*} [Fintype V] [Fintype E]
+    [DecidableEq V] [DecidableEq E] [Nonempty E]
+    (inst : CapacitatedMCF V E) {U : ℝ} (hU : 1 ≤ U)
+    (hcost : ∀ e, |inst.cost e| ≤ U)
+    {f_orig : E → ℝ} (hf_orig : inst.IsFeasible f_orig)
+    (hopt : ∀ f', inst.IsFeasible f' → inst.obj f_orig ≤ inst.obj f')
+    {f_aug : AugEdge V E → ℝ} (hf_aug : (starAugment inst U (by linarith)).IsFeasible f_aug)
+    (haug_le : (starAugment inst U (by linarith)).obj f_aug ≤ inst.obj f_orig) :
+    ∀ v : V, f_aug (Sum.inr (Sum.inl v)) = 0 ∧ f_aug (Sum.inr (Sum.inr v)) = 0 := by
+  have hpen := starAugment_obj_penalty inst hU hcost hf_orig hopt hf_aug
+  have hm : (1 : ℝ) ≤ Fintype.card E := by exact_mod_cast Fintype.card_pos (α := E)
+  have hU2 : U ≤ U ^ 2 := by nlinarith
+  have hcoeff : 0 < 4 * (Fintype.card E : ℝ) * U ^ 2 - (Fintype.card E : ℝ) * U := by nlinarith
+  have hsum_nn : 0 ≤ ∑ v : V, (f_aug (Sum.inr (Sum.inl v)) + f_aug (Sum.inr (Sum.inr v))) :=
+    Finset.sum_nonneg fun v _ =>
+      add_nonneg (hf_aug.1 (Sum.inr (Sum.inl v))).1 (hf_aug.1 (Sum.inr (Sum.inr v))).1
+  have hsum_eq0 : ∑ v : V, (f_aug (Sum.inr (Sum.inl v)) + f_aug (Sum.inr (Sum.inr v))) = 0 := by
+    nlinarith
+  have hv0 := (Finset.sum_eq_zero_iff_of_nonneg fun v _ =>
+    add_nonneg (hf_aug.1 (Sum.inr (Sum.inl v))).1 (hf_aug.1 (Sum.inr (Sum.inr v))).1).mp hsum_eq0
+  intro v
+  have h1 := (hf_aug.1 (Sum.inr (Sum.inl v))).1
+  have h2 := (hf_aug.1 (Sum.inr (Sum.inr v))).1
+  have h3 := hv0 v (Finset.mem_univ v)
+  exact ⟨by linarith, by linarith⟩
+
+end
+
+end Formalgo.Algorithms.MaxFlow.LLMUnchecked.NearLinearSPDHG

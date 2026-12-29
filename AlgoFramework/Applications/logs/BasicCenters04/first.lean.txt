@@ -1,0 +1,118 @@
+import Engine.BasicAnalysis
+open Engine
+open scoped BigOperators
+
+abbrev Input := Nat × Nat × List Nat
+
+abbrev vertexCount (x : Input) := x.1 + 1
+
+abbrev centerCount (x : Input) := x.2.1 + 1
+
+abbrev Vertex (x : Input) := Fin (vertexCount x)
+
+def distance (x : Input) : Vertex x → Vertex x → Nat :=
+  Rectangle.matrix (vertexCount x) (vertexCount x) x.2.2
+
+def valid (x : Input) : Prop :=
+  (∀ a, distance x a a = 0) ∧
+  (∀ a b, distance x a b = distance x b a) ∧
+  (∀ a b c, distance x a c ≤ distance x a b + distance x b c)
+
+abbrev CenterState (x : Input) :=
+  (Vertex x → Nat) × (Vertex x → Nat)
+
+def initial (x : Input) : CenterState x :=
+  (fun _ => 0, fun a =>
+    distance x a (IndexFold.argmax (Nat.succ_pos _) (distance x a)))
+
+def selectCenter (x : Input) (s : CenterState x) : Vertex x :=
+  IndexFold.argmax (Nat.succ_pos _) s.2
+
+def advance (x : Input) (s : CenterState x) : CenterState x :=
+  let p := selectCenter x s
+  (fun a => s.1 a + if p = a then 1 else 0,
+   fun a => min (s.2 a) (distance x a p))
+
+def trajectory (x : Input) :=
+  History.atStep (advance x) (initial x)
+
+def chosen (x : Input) (t : Nat) : Vertex x :=
+  selectCenter x (trajectory x t)
+
+theorem trajectory_succ (x : Input) (t : Nat) :
+    trajectory x (t + 1) = advance x (trajectory x t) :=
+  History.atStep_succ ..
+
+def result (x : Input) : CenterState x :=
+  trajectory x (centerCount x)
+
+def time (x : Input) : Nat :=
+  (vertexCount x + 1) * (vertexCount x + centerCount x + 1)
+
+def goal (x : Input) (z : CenterState x) : Prop :=
+  (∑ a : Vertex x, z.1 a) = centerCount x ∧
+  (∀ a : Vertex x,
+    (∃ b, 0 < z.1 b ∧ z.2 a = distance x a b) ∧
+    (∀ b, 0 < z.1 b → z.2 a ≤ distance x a b)) ∧
+  (∀ (r : Nat) (centers : Fin (centerCount x) → Vertex x),
+    (∀ a, ∃ j, distance x a (centers j) ≤ r) →
+    ∀ a, z.2 a ≤ r + r)
+
+theorem ok (x : Input) (hx : valid x) : goal x (result x) := by
+  have hist :
+      (trajectory x (centerCount x)).1 =
+        Visits.count (chosen x) (centerCount x) :=
+    Visits.history_pointwise (chosen x) (centerCount x)
+      (fun t => (trajectory x t).1)
+      (fun _ => rfl)
+      (fun t _ a => by
+        rw [trajectory_succ]
+        rfl)
+  have running (a : Vertex x) :
+      History.Running min
+        (fun t => (trajectory x t).2 a)
+        (fun t => distance x a (chosen x t)) :=
+    History.Running.observe (advance x) (initial x) min
+      (fun s => s.2 a)
+      (fun s => distance x a (selectCenter x s))
+      (fun _ => rfl)
+  have base (a : Vertex x) :
+      distance x a (chosen x 0) ≤ (trajectory x 0).2 a := by
+    change distance x a (chosen x 0) ≤
+      distance x a (IndexFold.argmax (Nat.succ_pos _) (distance x a))
+    exact IndexFold.le_argmax (Nat.succ_pos _) (distance x a) (chosen x 0)
+  have maximal (t : Nat) (a : Vertex x) :
+      (trajectory x t).2 a ≤ (trajectory x t).2 (chosen x t) :=
+    IndexFold.le_argmax (Nat.succ_pos _) (trajectory x t).2 a
+  dsimp only [goal, result]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hist]
+    exact Visits.total_count (chosen x) (centerCount x)
+  · intro a
+    constructor
+    · obtain ⟨i, hi, heq⟩ :=
+        (running a).min_attained (Nat.succ_pos x.2.1) (base a)
+      refine ⟨chosen x i, ?_, heq⟩
+      rw [hist, Visits.positive_iff]
+      exact ⟨i, hi, rfl⟩
+    · intro b hb
+      rw [hist, Visits.positive_iff] at hb
+      obtain ⟨i, hi, heq⟩ := hb
+      calc
+        (trajectory x (centerCount x)).2 a ≤ distance x a (chosen x i) :=
+          (running a).le_sample hi
+        _ = distance x a b := congrArg (distance x a) heq
+  · intro r centers cover a
+    obtain ⟨i, j, hij, hj, hdist⟩ :=
+      Collision.closePair (distance x) hx.2.1 hx.2.2
+        (chosen x) centers cover
+    calc
+      (trajectory x (centerCount x)).2 a ≤ (trajectory x j).2 a :=
+        (running a).antitone hj
+      _ ≤ (trajectory x j).2 (chosen x j) := maximal j a
+      _ ≤ distance x (chosen x j) (chosen x i) :=
+        (running (chosen x j)).le_sample hij
+      _ = distance x (chosen x i) (chosen x j) := hx.2.1 _ _
+      _ ≤ r + r := hdist
+
+build_all verified within time for result from ok

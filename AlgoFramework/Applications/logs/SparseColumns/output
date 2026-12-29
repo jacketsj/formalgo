@@ -1,0 +1,5 @@
+((-2, -8), -10, 0)
+/home/jacketsj/proj/formalgo-setup/Applications/SparseColumns.lean:107:0: error: ❌️ Docstring on `#guard_msgs` does not match generated message:
+
+- info: ((-2, -8), (-10, 0))
++ info: ((-2, -8), -10, 0)

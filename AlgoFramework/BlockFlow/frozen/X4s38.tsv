@@ -1,0 +1,7 @@
+BlockFlow.Gen.geometric_batch_slack	theorem	2628093168	-
+BlockFlow.Gen.geometric_halvings_slack	theorem	3953610189	-
+BlockFlow.Gen.geometric_target_slack	theorem	2264105752	-
+BlockFlow.Approx.CMGContext.unbalanced_volume_ge_one	theorem	250170744	-
+BlockFlow.Approx.cmgRoundedTape_almost	theorem	1987812506	-
+BlockFlow.Approx.cmgRounded_failure_le	theorem	2873642228	-
+BlockFlow.Approx.cmgRounded_initial_slack	theorem	640003888	-

@@ -1,0 +1,116 @@
+import Engine.BasicAnalysis
+open Engine
+
+abbrev Input := Nat × Nat × List Nat
+abbrev n (a : Input) := a.1 + 1
+abbrev k (a : Input) := a.2.1 + 1
+
+def d (a : Input) : Fin (n a) → Fin (n a) → Nat :=
+  Rectangle.matrix (n a) (n a) a.2.2
+
+def valid (a : Input) : Prop :=
+  (∀ x, d a x x = 0) ∧
+  (∀ x y, d a x y = d a y x) ∧
+  (∀ x y z, d a x z ≤ d a x y + d a y z)
+
+abbrev State (a : Input) :=
+  (Fin (n a) → Nat) × (Fin (n a) → Nat)
+
+def init (a : Input) : State a :=
+  (fun _ => 0,
+   fun x => d a x (IndexFold.argmax (show 0 < n a from Nat.succ_pos _) (d a x)))
+
+def pick (a : Input) (s : State a) : Fin (n a) :=
+  IndexFold.argmax (show 0 < n a from Nat.succ_pos _) s.2
+
+def step (a : Input) (s : State a) : State a :=
+  let p := pick a s
+  (fun y => s.1 y + if p = y then 1 else 0,
+   fun x => min (s.2 x) (d a x p))
+
+def path (a : Input) : Nat → State a :=
+  History.atStep (step a) (init a)
+
+def counts (a : Input) (t : Nat) := (path a t).1
+
+def values (a : Input) (t : Nat) := (path a t).2
+
+def chosen (a : Input) (t : Nat) : Fin (n a) :=
+  pick a (path a t)
+
+theorem path_next (a : Input) (t : Nat) :
+    path a (t+1) = step a (path a t) :=
+  History.atStep_succ ..
+
+theorem count_step (a : Input) (t : Nat) (y : Fin (n a)) :
+    counts a (t+1) y =
+      counts a t y + if chosen a t = y then 1 else 0 := by
+  unfold counts
+  rw [path_next]
+  rfl
+
+theorem value_step (a : Input) (x : Fin (n a)) (t : Nat) :
+    values a (t+1) x = min (values a t x) (d a x (chosen a t)) := by
+  unfold values
+  rw [path_next]
+  rfl
+
+theorem count_hist (a : Input) (T : Nat) :
+    counts a T = Visits.count (chosen a) T :=
+  Visits.history_pointwise (chosen a) T (counts a)
+    (fun _ => rfl) (fun t _ y => count_step a t y)
+
+theorem initial_bound (a : Input) (x y : Fin (n a)) :
+    d a x y ≤ values a 0 x :=
+  IndexFold.le_argmax (show 0 < n a from Nat.succ_pos _) (d a x) y
+
+theorem choice_bound (a : Input) (t : Nat) (x : Fin (n a)) :
+    values a t x ≤ values a t (chosen a t) :=
+  IndexFold.le_argmax (show 0 < n a from Nat.succ_pos _) (values a t) x
+
+def result (a : Input) : State a :=
+  (counts a (k a), values a (k a))
+
+def goal (a : Input) (o : State a) : Prop :=
+  (∑ y : Fin (n a), o.1 y) = k a ∧
+  (∀ x, (∃ y, 0 < o.1 y ∧ o.2 x = d a x y) ∧
+    (∀ y, 0 < o.1 y → o.2 x ≤ d a x y)) ∧
+  (∀ (r : Nat) (centers : Fin (k a) → Fin (n a)),
+    (∀ x, ∃ j, d a x (centers j) ≤ r) →
+    ∀ x, o.2 x ≤ r + r)
+
+def time (a : Input) : Nat :=
+  (n a + 1) * (n a + k a + 1)
+
+theorem ok (a : Input) (ha : valid a) : goal a (result a) := by
+  rcases ha with ⟨_, hsym, htri⟩
+  dsimp only [goal, result]
+  have hc := count_hist a (k a)
+  constructor
+  · rw [hc]
+    exact Visits.total_count (chosen a) (k a)
+  constructor
+  · intro x
+    constructor
+    · obtain ⟨i, hi, hv⟩ := History.min_attained (value_step a x)
+        (show 0 < k a from Nat.succ_pos _) (initial_bound a x (chosen a 0))
+      refine ⟨chosen a i, ?_, hv⟩
+      rw [hc, Visits.positive_iff]
+      exact ⟨i, hi, rfl⟩
+    · intro y hy
+      rw [hc, Visits.positive_iff] at hy
+      obtain ⟨i, hi, rfl⟩ := hy
+      exact History.min_le_sample (value_step a x) hi
+  · intro r centers cover x
+    obtain ⟨i, j, hij, hjk, hd⟩ :=
+      Collision.closePair (d a) hsym htri (chosen a) centers cover
+    calc
+      values a (k a) x ≤ values a j x :=
+        History.min_antitone (value_step a x) hjk
+      _ ≤ values a j (chosen a j) := choice_bound a j x
+      _ ≤ d a (chosen a j) (chosen a i) :=
+        History.min_le_sample (value_step a (chosen a j)) hij
+      _ = d a (chosen a i) (chosen a j) := hsym _ _
+      _ ≤ r + r := hd
+
+-- build_all verified within time for result from ok

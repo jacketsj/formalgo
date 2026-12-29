@@ -1,0 +1,75 @@
+import Engine.Basic
+open Engine
+
+abbrev Input := List (List (Nat × Nat)) × Nat
+abbrev Entry := Nat × Nat
+abbrev Table := List (Option Nat)
+
+def route (i : Input) : Routing Nat Nat Entry where
+  seeds := [(i.2, 0)]
+  rules := fun k => (i.1[k]?).getD []
+  fire := fun d e => (e.1, d + e.2)
+
+def valid (i : Input) : Prop :=
+  (route i).Preserves (fun k => k < i.1.length)
+
+def result (i : Input) (s : Table) : Prop :=
+  s.length = i.1.length ∧
+    Optimum (route i).Derives (· ≤ ·) (PartialMap.cells s)
+
+def key (a : Entry) : Nat := a.2
+
+def start (i : Input) : Charged (Table × List Entry) :=
+  Charged.pay i.1.length (List.replicate i.1.length none, (route i).seeds)
+
+def step (i : Input) (s : Table) (a : Entry) : Charged (Table × List Entry) :=
+  if PartialMap.cells s a.1 = none then
+    Charged.pay ((route i).rules a.1).length
+      (s.set a.1 (some a.2), ((route i).rules a.1).map ((route i).fire a.2))
+  else Charged.free (s, [])
+
+def finish (s : Table) : Table := s
+
+def inv (i : Input) (s : Table) (q : List Entry) : Prop :=
+  s.length = i.1.length ∧ (route i).Pending id (PartialMap.cells s) q
+
+def bank (i : Input) (s : Table) : Nat := unspent i.1 List.length s
+
+def allowance (i : Input) : Nat := i.1.flatten.length
+
+def work : Input → Nat := schedule.estimate Nat.log2 start allowance
+
+theorem ok : (prioritize key start step finish).RunsFor valid result work := by
+  refine schedule.fundedFor inv bank ?_ ?_ ?_ ?_
+  · intro i hi
+    change inv i (List.replicate i.1.length none) (route i).seeds ∧
+      bank i (List.replicate i.1.length none) ≤ allowance i
+    constructor
+    · exact ⟨by simp, Routing.Pending.blank (route i) id i.1.length⟩
+    · simp only [bank, allowance, unspent_rows_blank, le_refl]
+  · intro i s xs ys h perm
+    exact ⟨h.1, h.2.perm perm⟩
+  · intro i hi s a rest h low
+    by_cases fresh : PartialMap.cells s a.1 = none
+    · have inside : a.1 < s.length := by
+        rw [h.1]
+        exact Routing.Preserves.key hi h.2.head
+      simp only [step, if_pos fresh, Charged.pay]
+      constructor
+      · constructor
+        · simp [h.1]
+        · apply h.2.write inside fresh low
+          intro e he
+          change a.2 ≤ a.2 + e.2
+          omega
+      · apply Issued.map
+        exact unspent_row i.1 s a.1 a.2 inside fresh
+    · simp only [step, if_neg fresh, Charged.free, List.append_nil]
+      exact ⟨⟨h.1, h.2.discard fresh⟩, Issued.skip⟩
+  · intro i hi s h
+    refine ⟨h.1, h.2.minimum ?_⟩
+    intro a b e hab
+    change e.1 = e.1 ∧ a + e.2 ≤ b + e.2
+    omega
+-- build_all verified within work from ok
+-- build_count usage for keyComparisons from ok

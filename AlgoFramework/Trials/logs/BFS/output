@@ -1,0 +1,11 @@
+/home/jacketsj/proj/formalgo-setup/Trials/BFS.lean:75:21: error(lean.unknownIdentifier): Unknown identifier `le_rfl`
+/home/jacketsj/proj/formalgo-setup/Trials/BFS.lean:81:11: error(lean.unknownIdentifier): Unknown identifier `le_rfl`
+/home/jacketsj/proj/formalgo-setup/Trials/BFS.lean:80:15: warning: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  simp only ̵[̵i̵f̵_̵p̵o̵s̵ ̵r̵f̵l̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Trials/BFS.lean:92:20: error(lean.unknownIdentifier): Unknown identifier `le_rfl`
+/home/jacketsj/proj/formalgo-setup/Trials/BFS.lean:110:16: error(lean.unknownIdentifier): Unknown identifier `le_rfl`

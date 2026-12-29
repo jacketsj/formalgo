@@ -1,0 +1,4 @@
+BlockFlow.Ipm.Nonlinear.Cache.Live.exactCost	def	3882231900	969027792
+BlockFlow.Ipm.Nonlinear.Cache.Live.exactLocal	def	2158339335	1681499865
+BlockFlow.Ipm.Nonlinear.Cache.Live.exactLocal_grouped	theorem	997331680	-
+BlockFlow.Ipm.Nonlinear.Cache.Live.local_curvature	theorem	4056137767	-

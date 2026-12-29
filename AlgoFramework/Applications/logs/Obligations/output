@@ -1,0 +1,21 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Obligations.lean:12:14: error(lean.invalidField): Invalid field `isEmpty`: The environment does not contain `Finset.isEmpty`, so it is not possible to project the field `isEmpty` from an expression
+  s
+of type `Finset I`
+/home/jacketsj/proj/formalgo-setup/Applications/Obligations.lean:37:4: error: unsolved goals
+case nonneg
+I Ω : Type
+inst✝¹ : Fintype I
+inst✝ : Fintype Ω
+hit : Ω → I → Bool
+law : Law Ω
+q : ℚ
+factor : 0 ≤ q ∧ q < 1
+miss : ∀ (i : I), missMass law hit i ≤ q
+s : Finset I
+i : I
+⊢ 0 ≤ if i ∈ s then 1 else 0
+/home/jacketsj/proj/formalgo-setup/Applications/Obligations.lean:45:8: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+/home/jacketsj/proj/formalgo-setup/Applications/Obligations.lean:41:64: warning: declaration uses `sorry`

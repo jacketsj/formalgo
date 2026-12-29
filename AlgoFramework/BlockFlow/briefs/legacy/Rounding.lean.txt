@@ -1,0 +1,772 @@
+import Formalgo.Algorithms.MaxFlow.LLMUnchecked.Math.Scaling
+
+/-!
+# Dyadic circulation rounding and min-cost circulation reduction for max flow
+
+LLM-generated; not checked by a human.
+
+Proves that any feasible dyadic circulation `k / 2^p` rounds in `p` passes of odd-edge
+undirected cycle cancellation to an exact integral circulation of no greater cost, and that
+any integral circulation of cost `< -OPT + 1` on the cost-2 dummy-star network yields an
+exact optimal integral `s`-`t` maximum flow.
+-/
+
+namespace Formalgo.Algorithms.MaxFlow.LLMUnchecked.Math
+
+open Finset Formalgo.Algorithms.MinCostFlow.LLMUnchecked
+open Network (netIn HasValue)
+
+section Rounding
+
+variable {V E : Type*} [Fintype E] [DecidableEq V]
+
+/-- A feasible circulation on `(G, u)` (flow conservation `netIn = 0` at every vertex). -/
+def IsCirc (G : Network V E) (u f : E → ℕ) : Prop :=
+  (∀ e, f e ≤ u e) ∧ ∀ v, netIn G f v = 0
+
+/-- Linear cost of a flow/circulation `f` under integer edge costs `c`. -/
+def flowCost (c : E → ℤ) (f : E → ℕ) : ℤ :=
+  ∑ e : E, c e * (f e : ℤ)
+
+/-- Oriented incidence of an arc `e` with orientation `dir : Bool` (`true` = forward,
+`false` = backward) at vertex `v`. -/
+def orientInc (G : Network V E) (e : E) (dir : Bool) (v : V) : ℤ :=
+  if dir then (if G.head e = v then 1 else 0) - (if G.tail e = v then 1 else 0)
+  else (if G.tail e = v then 1 else 0) - (if G.head e = v then 1 else 0)
+
+/-- Signed adjustment `±1` of `f` along an oriented edge set `C`. -/
+def applyCycle [DecidableEq E] (f : E → ℕ) (C : Finset E) (dir : E → Bool) (flip : Bool)
+    (e : E) : ℕ :=
+  if e ∈ C then
+    if xor (dir e) flip then f e + 1 else f e - 1
+  else f e
+
+/-- Undirected odd-edge degree at vertex `v` is always even for any circulation. -/
+theorem even_odd_degree (G : Network V E) (k : E → ℕ) (hcons : ∀ v, netIn G k v = 0) (v : V) :
+    Even ((Finset.univ.filter fun e : E => k e % 2 = 1 ∧ G.head e = v).card +
+          (Finset.univ.filter fun e : E => k e % 2 = 1 ∧ G.tail e = v).card) := by
+  have hv := hcons v
+  unfold netIn at hv
+  rw [Finset.sum_sub_distrib] at hv
+  have heq : (∑ e : E, if G.head e = v then (k e : ℤ) else 0) =
+      (∑ e : E, if G.tail e = v then (k e : ℤ) else 0) := sub_eq_zero.mp hv
+  have hnat : (∑ e : E, if G.head e = v then k e else 0) =
+      (∑ e : E, if G.tail e = v then k e else 0) := by
+    have h1 : ((∑ e : E, if G.head e = v then k e else 0 : ℕ) : ℤ) =
+        ∑ e : E, if G.head e = v then (k e : ℤ) else 0 := by
+      push_cast; apply Finset.sum_congr rfl; intro e _; split_ifs <;> rfl
+    have h2 : ((∑ e : E, if G.tail e = v then k e else 0 : ℕ) : ℤ) =
+        ∑ e : E, if G.tail e = v then (k e : ℤ) else 0 := by
+      push_cast; apply Finset.sum_congr rfl; intro e _; split_ifs <;> rfl
+    exact_mod_cast (h1.trans heq).trans h2.symm
+  have hsum_even : Even ((∑ e : E, if G.head e = v then k e else 0) +
+      (∑ e : E, if G.tail e = v then k e else 0)) := by
+    rw [hnat]; exact ⟨_, rfl⟩
+  have hmod : ∀ (P : E → Prop) [DecidablePred P],
+      (∑ e : E, if P e then k e else 0) % 2 =
+        (Finset.univ.filter fun e : E => k e % 2 = 1 ∧ P e).card % 2 := by
+    intro P _
+    have h1 : (∑ e : E, if P e then k e else 0) % 2 =
+        (∑ e : E, (if P e then k e else 0) % 2) % 2 := Finset.sum_nat_mod _ _ _
+    rw [h1]
+    have h2 : ∑ e : E, (if P e then k e else 0) % 2 =
+        (Finset.univ.filter fun e : E => k e % 2 = 1 ∧ P e).card := by
+      rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro e _
+      by_cases hp : P e
+      · by_cases ho : k e % 2 = 1 <;> simp [hp, ho] <;> omega
+      · simp [hp]
+    rw [h2]
+  rw [Nat.even_iff] at hsum_even ⊢
+  rw [Nat.add_mod, hmod (fun e => G.head e = v), hmod (fun e => G.tail e = v)] at hsum_even
+  simpa [Nat.add_mod] using hsum_even
+
+/-- Valid edge-disjoint undirected walk in edge subset `O`. -/
+private def ValidWalk {V E : Type*} (G : Network V E) (O : Finset E)
+    (vs : List V) (es : List E) (ds : List Bool) : Prop :=
+  es.length + 1 = vs.length ∧ ds.length = es.length ∧ es.Nodup ∧ (∀ e ∈ es, e ∈ O) ∧
+  ∀ (i : ℕ) (hi : i < es.length) (hv1 : i < vs.length) (hv2 : i + 1 < vs.length)
+    (hd : i < ds.length),
+    (if ds[i]'hd then G.tail (es[i]'hi) = vs[i]'hv1 ∧ G.head (es[i]'hi) = vs[i + 1]'hv2
+     else G.head (es[i]'hi) = vs[i]'hv1 ∧ G.tail (es[i]'hi) = vs[i + 1]'hv2)
+
+/-- Every nonempty edge subset `O` with even undirected degree at every vertex contains a
+nonempty oriented simple cycle `C ⊆ O` whose signed incidences sum to `0` at every vertex. -/
+theorem exists_odd_cycle [Finite V] (G : Network V E) (O : Finset E)
+    (hne : O.Nonempty)
+    (heven : ∀ v, Even ((O.filter fun e => G.head e = v).card +
+                        (O.filter fun e => G.tail e = v).card)) :
+    ∃ (C : Finset E) (dir : E → Bool),
+      C.Nonempty ∧ C ⊆ O ∧
+      ∀ v, ∑ e ∈ C, orientInc G e (dir e) v = 0 := by
+  classical
+  -- Step 1: check for a self-loop in `O`
+  by_cases hloop : ∃ e ∈ O, G.tail e = G.head e
+  · obtain ⟨e, heO, hloopEq⟩ := hloop
+    refine ⟨{e}, fun _ => true, Finset.singleton_nonempty e, Finset.singleton_subset_iff.mpr heO,
+      fun v => ?_⟩
+    rw [Finset.sum_singleton]; simp [orientInc, hloopEq]
+  push Not at hloop
+  -- Step 2: greedily build an edge-disjoint undirected walk in `O` until a vertex repeats.
+  have hextend : ∀ vs es ds (hw : ValidWalk G O vs es ds), vs.Nodup → 1 ≤ es.length →
+      ∃ e ∈ O, e ∉ es ∧
+        ((G.tail e = vs[es.length]'(by have := hw.1; omega) ∧ True) ∨
+         G.head e = vs[es.length]'(by have := hw.1; omega)) := by
+    intro vs es ds ⟨hlen, hdlen, hnodupE, hsubO, hstep⟩ hnodupV hpos
+    set w := vs[es.length]'(by omega)
+    -- Count how many edges in `es` touch `w` (either head or tail)
+    have htouch_last : es[es.length - 1]'(by omega) ∈ O ∧
+        (G.head (es[es.length - 1]'(by omega)) = w ∨
+         G.tail (es[es.length - 1]'(by omega)) = w) := by
+      refine ⟨hsubO _ (List.getElem_mem (by omega)), ?_⟩
+      have hs := hstep (es.length - 1) (by omega) (by omega) (by omega) (by omega)
+      have hidx : es.length - 1 + 1 = es.length := by omega
+      cases hdb : ds[es.length - 1]'(by omega)
+      · rw [hdb] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs
+        right; simpa [hidx, w] using hs.2
+      · rw [hdb] at hs; simp only [↓reduceIte] at hs
+        left; simpa [hidx, w] using hs.2
+    -- Every earlier edge `es[i]` (`i < es.length - 1`) has both endpoints in `vs[0..es.length-1]`,
+    -- which are all distinct from `w = vs[es.length]` because `vs.Nodup`!
+    have hnotouch_prev : ∀ i (hi : i < es.length - 1),
+        G.head (es[i]' (by omega)) ≠ w ∧ G.tail (es[i]'(by omega)) ≠ w := by
+      intro i hi
+      have hs := hstep i (by omega) (by omega) (by omega) (by omega)
+      have hne1 : vs[i]'(by omega) ≠ w := by
+        intro heq
+        have hfin := List.nodup_iff_injective_getElem.mp hnodupV
+          (a₁ := ⟨i, by omega⟩) (a₂ := ⟨es.length, by omega⟩) heq
+        have : i = es.length := congrArg Fin.val hfin
+        omega
+      have hne2 : vs[i + 1]'(by omega) ≠ w := by
+        intro heq
+        have hfin := List.nodup_iff_injective_getElem.mp hnodupV
+          (a₁ := ⟨i + 1, by omega⟩) (a₂ := ⟨es.length, by omega⟩) heq
+        have : i + 1 = es.length := congrArg Fin.val hfin
+        omega
+      cases hdb : ds[i]'(by omega)
+      · rw [hdb] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs
+        exact ⟨hs.1.symm ▸ hne1, hs.2.symm ▸ hne2⟩
+      · rw [hdb] at hs; simp only [↓reduceIte] at hs
+        exact ⟨hs.2.symm ▸ hne2, hs.1.symm ▸ hne1⟩
+    -- Since `O` has no self-loops, `(O.filter head=w)` and `(O.filter tail=w)` are disjoint,
+    -- so `S_w := O.filter (fun e => head e = w ∨ tail e = w)` has even cardinality ≥ 2.
+    let Sw := O.filter fun e => G.head e = w ∨ G.tail e = w
+    have hSw_card : Sw.card =
+        (O.filter fun e => G.head e = w).card + (O.filter fun e => G.tail e = w).card := by
+      rw [← Finset.card_union_of_disjoint]
+      · congr 1; ext e; simp [Sw, and_or_left]
+      · rw [Finset.disjoint_filter]
+        intro e heO h1 h2
+        exact hloop e heO (h2.trans h1.symm)
+    have hSw_even : Even Sw.card := hSw_card ▸ heven w
+    set eLast := es[es.length - 1]'(by omega)
+    have heLast_in : eLast ∈ Sw := Finset.mem_filter.mpr htouch_last
+    have hSw_ge2 : 2 ≤ Sw.card := by
+      have hposSw : 0 < Sw.card := Finset.card_pos.mpr ⟨eLast, heLast_in⟩
+      obtain ⟨r, hr⟩ := hSw_even
+      omega
+    have hne_erase : (Sw.erase eLast).Nonempty := by
+      rw [← Finset.card_pos, Finset.card_erase_of_mem heLast_in]; omega
+    obtain ⟨eNew, heNew⟩ := hne_erase
+    have heNew_ne : eNew ≠ eLast := (Finset.mem_erase.mp heNew).1
+    have heNew_Sw := Finset.mem_filter.mp (Finset.mem_erase.mp heNew).2
+    refine ⟨eNew, heNew_Sw.1, ?_, ?_⟩
+    · intro hmem
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hmem
+      by_cases hil : i = es.length - 1
+      · subst hil; exact heNew_ne rfl
+      · have hnt := hnotouch_prev i (by omega)
+        rcases heNew_Sw.2 with hh | ht
+        · exact hnt.1 hh
+        · exact hnt.2 ht
+    · rcases heNew_Sw.2 with hh | ht
+      · exact Or.inr hh
+      · exact Or.inl ⟨ht, trivial⟩
+  -- Pick a longest vertex-nodup valid walk of length ≥ 1 (bounded by `Fintype.card E + 1`).
+  haveI : Fintype V := Fintype.ofFinite V
+  obtain ⟨e0, he0O⟩ := hne
+  have hbase : ∃ vs es ds, ValidWalk G O vs es ds ∧ vs.Nodup ∧ 1 ≤ es.length := by
+    refine ⟨[G.tail e0, G.head e0], [e0], [true],
+      ⟨rfl, rfl, List.nodup_singleton e0,
+        fun e he => by simp only [List.mem_singleton] at he; subst he; exact he0O, ?_⟩, ?_, le_refl 1⟩
+    · intro i hi _ _ _
+      have hi0 : i = 0 := by simp at hi; omega
+      subst hi0; simp
+    · simp [List.nodup_cons, hloop e0 he0O]
+  -- Maximize `es.length` over `ValidWalk G O vs es ds ∧ vs.Nodup ∧ 1 ≤ es.length`
+  have hmax : ∃ vs es ds, ValidWalk G O vs es ds ∧ vs.Nodup ∧ 1 ≤ es.length ∧
+      ∀ vs' es' ds', ValidWalk G O vs' es' ds' → vs'.Nodup → es'.length ≤ es.length := by
+    let S := (Finset.range (Fintype.card E + 1)).filter fun m =>
+      ∃ vs es ds, ValidWalk G O vs es ds ∧ vs.Nodup ∧ 1 ≤ es.length ∧ es.length = m
+    have hSne : S.Nonempty := by
+      obtain ⟨vs, es, ds, hw, hnd, h1⟩ := hbase
+      refine ⟨es.length, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, vs, es, ds, hw, hnd, h1, rfl⟩⟩
+      have hcard : es.length = es.toFinset.card := (List.toFinset_card_of_nodup hw.2.2.1).symm
+      have hle : es.toFinset.card ≤ Fintype.card E := Finset.card_le_univ _
+      omega
+    obtain ⟨m, hmS, hmMax⟩ := S.exists_max_image id hSne
+    obtain ⟨_, vs, es, ds, hw, hnd, h1, hml⟩ := Finset.mem_filter.mp hmS
+    refine ⟨vs, es, ds, hw, hnd, h1, fun vs' es' ds' hw' hnd' => ?_⟩
+    by_cases hz : es'.length = 0
+    · omega
+    have hcard' : es'.length = es'.toFinset.card := (List.toFinset_card_of_nodup hw'.2.2.1).symm
+    have hle' : es'.toFinset.card ≤ Fintype.card E := Finset.card_le_univ _
+    have hm' : es'.length ∈ S := Finset.mem_filter.mpr
+      ⟨Finset.mem_range.mpr (by omega), vs', es', ds', hw', hnd', by omega, rfl⟩
+    have := hmMax es'.length hm'
+    dsimp only [id] at this
+    omega
+  obtain ⟨vs, es, ds, hw, hndV, h1, hmaxLen⟩ := hmax
+  obtain ⟨hlen, hdlen, hndE, hsubO, hstep⟩ := hw
+  obtain ⟨eNew, heNewO, heNewNotIn, hinc⟩ := hextend vs es ds ⟨hlen, hdlen, hndE, hsubO, hstep⟩ hndV h1
+  -- Orient `eNew` away from `vs[es.length]` to endpoint `uNew`
+  let dNew : Bool := decide (G.tail eNew = vs[es.length]'(by omega))
+  let uNew : V := if dNew then G.head eNew else G.tail eNew
+  have hNewStep : if dNew then G.tail eNew = vs[es.length]'(by omega) ∧ G.head eNew = uNew
+      else G.head eNew = vs[es.length]'(by omega) ∧ G.tail eNew = uNew := by
+    by_cases ht : G.tail eNew = vs[es.length]'(by omega)
+    · simp [dNew, uNew, ht]
+    · rcases hinc with ⟨ht', _⟩ | hh
+      · exact absurd ht' ht
+      · simp [dNew, uNew, ht, hh]
+  -- `uNew` MUST already appear in `vs` (otherwise extending the walk contradicts maximality!)
+  have huMem : uNew ∈ vs := by
+    by_contra huNot
+    have hndV' : (vs ++ [uNew]).Nodup := by
+      rw [List.nodup_append]
+      exact ⟨hndV, List.nodup_singleton _, fun x hx y hy => by
+        simp only [List.mem_singleton] at hy; subst hy; exact fun h => huNot (h ▸ hx)⟩
+    have hndE' : (es ++ [eNew]).Nodup := by
+      rw [List.nodup_append]
+      exact ⟨hndE, List.nodup_singleton _, fun x hx y hy => by
+        simp only [List.mem_singleton] at hy; subst hy; exact fun h => heNewNotIn (h ▸ hx)⟩
+    have hw' : ValidWalk G O (vs ++ [uNew]) (es ++ [eNew]) (ds ++ [dNew]) := by
+      refine ⟨by simp [hlen], by simp [hdlen], hndE', fun e he => ?_, fun i hi hv1 hv2 hd => ?_⟩
+      · simp only [List.mem_append, List.mem_singleton] at he
+        rcases he with h | rfl; exact hsubO e h; exact heNewO
+      · simp only [List.length_append, List.length_singleton] at hi
+        by_cases hilt : i < es.length
+        · simp only [List.getElem_append_left hilt,
+            List.getElem_append_left (by omega : i < vs.length),
+            List.getElem_append_left (by omega : i + 1 < vs.length),
+            List.getElem_append_left (by omega : i < ds.length)]
+          exact hstep i hilt (by omega) (by omega) (by omega)
+        · have hiEq : i = es.length := by omega
+          subst hiEq
+          simp only [List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
+            List.getElem_append_left (by omega : es.length < vs.length),
+            List.getElem_append_right (by omega : ds.length ≤ es.length),
+            show es.length - ds.length = 0 by omega,
+            List.getElem_append_right (by omega : vs.length ≤ es.length + 1),
+            show es.length + 1 - vs.length = 0 by omega]
+          exact hNewStep
+    have hle := hmaxLen (vs ++ [uNew]) (es ++ [eNew]) (ds ++ [dNew]) hw' hndV'
+    simp at hle
+  -- Let `k = vs.idxOf uNew`. Since `vs[es.length] ≠ uNew` (no self-loop), `k < es.length`.
+  obtain ⟨k, hk_def⟩ : ∃ k, k = vs.idxOf uNew := ⟨_, rfl⟩
+  have hk_lt_vs : k < vs.length := hk_def ▸ List.idxOf_lt_length_of_mem huMem
+  have hvk : vs[k]'hk_lt_vs = uNew := by
+    have h := List.getElem_idxOf (List.idxOf_lt_length_of_mem huMem)
+    simpa [← hk_def] using h
+  clear hk_def
+  have hk_ne : k ≠ es.length := by
+    intro hkeq
+    have huEq : vs[es.length]'(by omega) = uNew := by simpa [hkeq] using hvk
+    by_cases ht : G.tail eNew = vs[es.length]'(by omega)
+    · have huDef : uNew = G.head eNew := by simp [uNew, dNew, ht]
+      exact hloop eNew heNewO (ht.trans (huEq.trans huDef))
+    · have huDef : uNew = G.tail eNew := by simp [uNew, dNew, ht]
+      rcases hinc with ⟨ht', _⟩ | hh
+      · exact absurd ht' ht
+      · exact hloop eNew heNewO ((huDef.symm.trans huEq.symm).trans hh.symm)
+  have hk_lt : k < es.length := by omega
+  -- Take the cycle edges: `es.drop k ++ [eNew]` with orientations `ds.drop k ++ [dNew]`!
+  let esC := es.drop k ++ [eNew]
+  let dsC := ds.drop k ++ [dNew]
+  have hesC_len : esC.length = (es.length - k) + 1 := by simp [esC]
+  have hdsC_len : dsC.length = esC.length := by simp [esC, dsC, hdlen]
+  have hesC_nodup : esC.Nodup := by
+    rw [List.nodup_append]
+    exact ⟨hndE.drop, List.nodup_singleton _, fun x hx y hy => by
+      simp only [List.mem_singleton] at hy; subst hy
+      exact fun h => heNewNotIn (h ▸ List.mem_of_mem_drop hx)⟩
+  let dir : E → Bool := fun e =>
+    if h : e ∈ esC then dsC[esC.idxOf e]'(by rw [hdsC_len]; exact List.idxOf_lt_length_of_mem h)
+    else true
+  refine ⟨esC.toFinset, dir, ⟨eNew, List.mem_toFinset.mpr (by simp [esC])⟩, fun e he => ?_,
+    fun v => ?_⟩
+  · have hmem := List.mem_toFinset.mp he
+    simp only [esC, List.mem_append, List.mem_singleton] at hmem
+    rcases hmem with h1 | rfl
+    · exact hsubO e (List.mem_of_mem_drop h1)
+    · exact heNewO
+  · -- Convert sum over `esC.toFinset` to sum over `Fin esC.length` and telescope!
+    have hsum_fin : ∑ e ∈ esC.toFinset, orientInc G e (dir e) v =
+        ∑ i : Fin esC.length, orientInc G (esC[i.val]'i.isLt) (dsC[i.val]'(by omega)) v := by
+      refine Finset.sum_bij
+        (fun e he => (⟨esC.idxOf e, List.idxOf_lt_length_of_mem (List.mem_toFinset.mp he)⟩ :
+          Fin esC.length))
+        (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
+      · intro a1 ha1 a2 ha2 hidx
+        have h1 := List.getElem_idxOf (List.idxOf_lt_length_of_mem (List.mem_toFinset.mp ha1))
+        have h2 := List.getElem_idxOf (List.idxOf_lt_length_of_mem (List.mem_toFinset.mp ha2))
+        have hval : esC.idxOf a1 = esC.idxOf a2 := congrArg Fin.val hidx
+        rw [← h1, ← h2]; congr 1
+      · intro b _
+        refine ⟨esC[b.val]'b.isLt, List.mem_toFinset.mpr (List.getElem_mem b.isLt), ?_⟩
+        have hlt := List.idxOf_lt_length_of_mem (List.getElem_mem b.isLt)
+        have hget : esC[esC.idxOf (esC[b.val]'b.isLt)]'hlt = esC[b.val]'b.isLt :=
+          List.getElem_idxOf hlt
+        exact List.nodup_iff_injective_getElem.mp hesC_nodup
+          (a₁ := ⟨esC.idxOf (esC[b.val]'b.isLt), hlt⟩) (a₂ := b) hget
+      · intro e he
+        have hmem := List.mem_toFinset.mp he
+        have hlt := List.idxOf_lt_length_of_mem hmem
+        have hget : esC[esC.idxOf e]'hlt = e := List.getElem_idxOf hlt
+        simp only [dir, hmem, ↓reduceDIte, hget]
+    rw [hsum_fin]
+    -- Split off the last term `eNew` and telescope `0 .. es.length - k - 1`
+    have htel : ∀ (m : ℕ) (hm : m ≤ es.length - k),
+        ∑ i ∈ Finset.range m,
+          (if h : i < esC.length then
+            orientInc G (esC[i]'h) (dsC[i]'(by omega)) v else 0) =
+        (if vs[k + m]'(by omega) = v then (1 : ℤ) else 0) -
+        (if vs[k]'(by omega) = v then (1 : ℤ) else 0) := by
+      intro m hm
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih (by omega), dif_pos (by omega)]
+        have hm1 : m < (es.drop k).length := by simp; omega
+        have hm2 : m < (ds.drop k).length := by simp [hdlen]; omega
+        have hm_esC : m < esC.length := by omega
+        have hm_dsC : m < dsC.length := by omega
+        have he_eq : esC[m]'hm_esC = es[k + m]'(by omega) :=
+          (List.getElem_append_left hm1).trans List.getElem_drop
+        have hd_eq : dsC[m]'hm_dsC = ds[k + m]'(by omega) :=
+          (List.getElem_append_left hm2).trans List.getElem_drop
+        rw [he_eq, hd_eq]
+        have hs := hstep (k + m) (by omega) (by omega) (by omega) (by omega)
+        unfold orientInc
+        have hvs_eq : vs[k + (m + 1)]'(by omega) = vs[k + m + 1]'(by omega) := rfl
+        rw [hvs_eq]
+        cases hdb : ds[k + m]'(by omega)
+        · rw [hdb] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs ⊢
+          rw [hs.1, hs.2]; ring
+        · rw [hdb] at hs; simp only [↓reduceIte] at hs ⊢
+          rw [hs.1, hs.2]; ring
+    have hconv := Fin.sum_univ_eq_sum_range (fun i =>
+      if h : i < esC.length then orientInc G (esC[i]'h) (dsC[i]'(by omega)) v else 0) esC.length
+    have hsum_range : ∑ i : Fin esC.length,
+        orientInc G (esC[i.val]'i.isLt) (dsC[i.val]'(by omega)) v =
+        ∑ i ∈ Finset.range ((es.length - k) + 1),
+          (if h : i < esC.length then orientInc G (esC[i]'h) (dsC[i]'(by omega)) v else 0) := by
+      rw [← hesC_len, ← hconv]
+      refine Finset.sum_congr rfl fun i _ => by simp [i.isLt]
+    rw [hsum_range, Finset.sum_range_succ, htel (es.length - k) (le_refl _), dif_pos (by omega)]
+    have he_last : esC[es.length - k]'(by omega) = eNew := by
+      simp [esC, List.getElem_append_right (by simp : (es.drop k).length ≤ es.length - k)]
+    have hd_last : dsC[es.length - k]'(by omega) = dNew := by
+      simp [dsC, List.getElem_append_right (by simp [hdlen] : (ds.drop k).length ≤ es.length - k),
+        hdlen]
+    have hvs_end : vs[k + (es.length - k)]'(by omega) = vs[es.length]'(by omega) := by
+      congr 1; omega
+    rw [he_last, hd_last, hvs_end, hvk]
+    unfold orientInc
+    cases hdb : dNew
+    · rw [hdb] at hNewStep; simp only [Bool.false_eq_true, ↓reduceIte] at hNewStep ⊢
+      rw [hNewStep.1, hNewStep.2]; ring
+    · rw [hdb] at hNewStep; simp only [↓reduceIte] at hNewStep ⊢
+      rw [hNewStep.1, hNewStep.2]; ring
+
+/-- Single halving pass: any circulation `k` with capacities `2 * u` can be rounded to a
+circulation `k'` with capacities `u` and `2 * flowCost c k' ≤ flowCost c k`. -/
+theorem dyadic_round_one_pass [Finite V] (G : Network V E) (u : E → ℕ) (c : E → ℤ) (k : E → ℕ)
+    (hk : IsCirc G (fun e => 2 * u e) k) :
+    ∃ k' : E → ℕ, IsCirc G u k' ∧ 2 * flowCost c k' ≤ flowCost c k := by
+  classical
+  -- Induct on the number of odd edges `|(univ.filter (k e % 2 = 1))|`.
+  suffices H : ∀ m (k : E → ℕ), IsCirc G (fun e => 2 * u e) k →
+      (Finset.univ.filter fun e : E => k e % 2 = 1).card = m →
+      ∃ kEven : E → ℕ, IsCirc G (fun e => 2 * u e) kEven ∧
+        (∀ e, kEven e % 2 = 0) ∧ flowCost c kEven ≤ flowCost c k by
+    obtain ⟨kEven, hkEven, heven, hcost⟩ := H _ k hk rfl
+    refine ⟨fun e => kEven e / 2, ⟨fun e => ?_, fun v => ?_⟩, ?_⟩
+    · have hle := hkEven.1 e; dsimp only at hle ⊢; omega
+    · have h2 : 2 * netIn G (fun e => kEven e / 2) v = netIn G kEven v := by
+        unfold netIn
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro e _
+        have he := heven e
+        have hcast : 2 * ((kEven e / 2 : ℕ) : ℤ) = (kEven e : ℤ) := by omega
+        split_ifs <;> linarith
+      linarith [hkEven.2 v]
+    · have h2 : 2 * flowCost c (fun e => kEven e / 2) = flowCost c kEven := by
+        unfold flowCost
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro e _
+        have he := heven e
+        have hcast : 2 * ((kEven e / 2 : ℕ) : ℤ) = (kEven e : ℤ) := by omega
+        dsimp only
+        rw [← hcast]; ring
+      linarith
+  intro m
+  induction m using Nat.strongRecOn with
+  | ind m ih =>
+    intro k hk hcard
+    set O := Finset.univ.filter fun e : E => k e % 2 = 1
+    by_cases hO : O = ∅
+    · refine ⟨k, hk, fun e => ?_, le_refl _⟩
+      have hnot : e ∉ O := hO ▸ Finset.notMem_empty e
+      simp only [O, Finset.mem_filter, Finset.mem_univ, true_and] at hnot
+      omega
+    have hOne : O.Nonempty := Finset.nonempty_iff_ne_empty.mpr hO
+    have hevenO : ∀ v, Even ((O.filter fun e => G.head e = v).card +
+                             (O.filter fun e => G.tail e = v).card) := by
+      intro v
+      have h := even_odd_degree G k hk.2 v
+      have h1 : (O.filter fun e => G.head e = v) =
+          Finset.univ.filter fun e : E => k e % 2 = 1 ∧ G.head e = v := by ext e; simp [O]
+      have h2 : (O.filter fun e => G.tail e = v) =
+          Finset.univ.filter fun e : E => k e % 2 = 1 ∧ G.tail e = v := by ext e; simp [O]
+      rwa [h1, h2]
+    obtain ⟨C, dir, hCne, hCO, hCbal⟩ := exists_odd_cycle G O hOne hevenO
+    let deltaCost : ℤ := ∑ e ∈ C, (if dir e then c e else -c e)
+    let flip : Bool := decide (0 < deltaCost)
+    let k1 : E → ℕ := applyCycle k C dir flip
+    have hk1_odd : ∀ e ∈ C, k e % 2 = 1 := fun e he =>
+      (Finset.mem_filter.mp (hCO he)).2
+    have hk1_circ : IsCirc G (fun e => 2 * u e) k1 := by
+      refine ⟨fun e => ?_, fun v => ?_⟩
+      · simp only [k1, applyCycle]
+        have hle := hk.1 e; dsimp only at hle ⊢
+        split_ifs with heC hdir
+        · have hodd := hk1_odd e heC; omega
+        · omega
+        · exact hle
+      · have hcast : ∀ e, (k1 e : ℤ) = (k e : ℤ) +
+            if e ∈ C then (if xor (dir e) flip then (1 : ℤ) else -1) else 0 := by
+          intro e; simp only [k1, applyCycle]
+          split_ifs with heC hdir
+          · push_cast; ring
+          · have hodd := hk1_odd e heC; omega
+          · ring
+        have hdiff : netIn G k1 v = netIn G k v +
+            (if flip then -1 else 1) * ∑ e ∈ C, orientInc G e (dir e) v := by
+          unfold netIn
+          have hterm : ∀ e : E,
+              ((if G.head e = v then (k1 e : ℤ) else 0) -
+               (if G.tail e = v then (k1 e : ℤ) else 0)) =
+              ((if G.head e = v then (k e : ℤ) else 0) -
+               (if G.tail e = v then (k e : ℤ) else 0)) +
+              if e ∈ C then (if flip then -1 else 1) * orientInc G e (dir e) v else 0 := by
+            intro e; rw [hcast e]
+            by_cases heC : e ∈ C
+            · simp only [heC, ↓reduceIte, orientInc]
+              cases dir e <;> cases flip <;> simp <;> split_ifs <;> ring
+            · simp [heC]
+          rw [Finset.sum_congr rfl fun e _ => hterm e, Finset.sum_add_distrib]
+          congr 1
+          rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
+            ← Finset.mul_sum]
+        rw [hdiff, hk.2 v, hCbal v]; ring
+    have hcost1 : flowCost c k1 ≤ flowCost c k := by
+      have hcast : ∀ e, c e * (k1 e : ℤ) = c e * (k e : ℤ) +
+          if e ∈ C then (if flip then -1 else 1) * (if dir e then c e else -c e) else 0 := by
+        intro e; simp only [k1, applyCycle]
+        by_cases heC : e ∈ C
+        · have hodd := hk1_odd e heC
+          have hsub : ((k e - 1 : ℕ) : ℤ) = (k e : ℤ) - 1 := by omega
+          simp only [heC, ↓reduceIte]
+          cases dir e <;> cases flip <;> simp [hsub] <;> ring
+        · simp [heC]
+      unfold flowCost
+      rw [Finset.sum_congr rfl fun e _ => hcast e, Finset.sum_add_distrib,
+        ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter, ← Finset.mul_sum]
+      change ∑ e, c e * (k e : ℤ) + (if flip then -1 else 1) * deltaCost ≤ ∑ e, c e * (k e : ℤ)
+      by_cases hpos : 0 < deltaCost
+      · simp [flip, hpos]; linarith
+      · simp [flip, hpos]; linarith
+    -- New odd set is `O \ C`, which has strictly smaller cardinality!
+    have hO1 : (Finset.univ.filter fun e : E => k1 e % 2 = 1) = O \ C := by
+      ext e
+      simp only [O, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and, k1, applyCycle]
+      by_cases heC : e ∈ C
+      · have hodd := hk1_odd e heC
+        simp only [heC, ↓reduceIte, not_true_eq_false, and_false, iff_false]
+        split_ifs <;> omega
+      · simp [heC]
+    have hlt : (Finset.univ.filter fun e : E => k1 e % 2 = 1).card < m := by
+      rw [hO1, ← hcard, Finset.card_sdiff_of_subset hCO]
+      have hCpos : 0 < C.card := Finset.card_pos.mpr hCne
+      have hCle : C.card ≤ O.card := Finset.card_le_card hCO
+      omega
+    obtain ⟨kEven, hkEven, hev, hcost2⟩ := ih _ hlt k1 hk1_circ rfl
+    exact ⟨kEven, hkEven, hev, hcost2.trans hcost1⟩
+
+/-- Iterated dyadic rounding: after `p` passes, any feasible circulation `k` with capacities
+`2^p * u` rounds to an exact integral circulation `f` with capacities `u` and
+`2^p * flowCost c f ≤ flowCost c k`. -/
+theorem dyadic_round_iter [Finite V] (G : Network V E) (u : E → ℕ) (c : E → ℤ)
+    (p : ℕ) (k : E → ℕ) (hk : IsCirc G (fun e => 2 ^ p * u e) k) :
+    ∃ f : E → ℕ, IsCirc G u f ∧ (2 ^ p : ℤ) * flowCost c f ≤ flowCost c k := by
+  induction p generalizing k with
+  | zero => exact ⟨k, by simpa using hk, by simp⟩
+  | succ p ih =>
+    have hk' : IsCirc G (fun e => 2 * (2 ^ p * u e)) k := by
+      refine ⟨fun e => ?_, hk.2⟩
+      have h := hk.1 e
+      dsimp only at h ⊢
+      rw [pow_succ', mul_assoc] at h; exact h
+    obtain ⟨k1, hk1, hcost1⟩ := dyadic_round_one_pass G (fun e => 2 ^ p * u e) c k hk'
+    obtain ⟨f, hf, hcost2⟩ := ih k1 hk1
+    refine ⟨f, hf, ?_⟩
+    have hpow : ((2 ^ (p + 1) : ℕ) : ℤ) = 2 * ((2 ^ p : ℕ) : ℤ) := by push_cast; ring
+    have h2 : (2 : ℤ) * ((2 ^ p : ℤ) * flowCost c f) ≤ 2 * flowCost c k1 := by linarith
+    have : (2 ^ (p + 1) : ℤ) * flowCost c f = 2 * ((2 ^ p : ℤ) * flowCost c f) := by ring
+    linarith
+
+/-! ### Cost-2 dummy-star reduction from max flow to min-cost circulation -/
+
+/-- Arc type for the dummy-star circulation network:
+- `inl e`: original arc `e` of `G` (capacity `u e`, cost `0`)
+- `inr (inl ())`: return arc `t → s` (capacity `capRet`, cost `-1`)
+- `inr (inr (inl v))`: dummy arc `v_0 → v` (capacity `capDummy`, cost `2`)
+- `inr (inr (inr v))`: dummy arc `v → v_0` (capacity `capDummy`, cost `2`) -/
+abbrev AugArc (V E : Type*) := E ⊕ (Unit ⊕ (V ⊕ V))
+
+/-- Augmented vertex type: `none` is the auxiliary star hub `v_0`, `some v` is vertex `v`. -/
+def augNet (G : Network V E) (s t : V) : Network (Option V) (AugArc V E) where
+  tail
+    | .inl e => some (G.tail e)
+    | .inr (.inl ()) => some t
+    | .inr (.inr (.inl _)) => none
+    | .inr (.inr (.inr v)) => some v
+  head
+    | .inl e => some (G.head e)
+    | .inr (.inl ()) => some s
+    | .inr (.inr (.inl v)) => some v
+    | .inr (.inr (.inr _)) => none
+
+/-- Capacities on `augNet G s t`. -/
+def augCap (u : E → ℕ) (capRet capDummy : ℕ) : AugArc V E → ℕ
+  | .inl e => u e
+  | .inr (.inl ()) => capRet
+  | .inr (.inr _) => capDummy
+
+/-- Edge costs on `augNet G s t`: `0` on original arcs, `-1` on return arc, `+2` on dummy arcs. -/
+def augCost : AugArc V E → ℤ
+  | .inl _ => 0
+  | .inr (.inl ()) => -1
+  | .inr (.inr _) => 2
+
+/-- Any feasible `s`-`t` flow of value `k ≤ capRet` on `(G, u)` induces a circulation on
+`augNet G s t` of cost `-k`. -/
+theorem augNet_of_flow [Fintype V] (G : Network V E) (s t : V) (u f : E → ℕ) (k capRet capDummy : ℕ)
+    (hf : HasValue G s t u f k) (hk : k ≤ capRet) :
+    let F : AugArc V E → ℕ := fun a =>
+      match a with
+      | .inl e => f e
+      | .inr (.inl ()) => k
+      | .inr (.inr _) => 0
+    IsCirc (augNet G s t) (augCap u capRet capDummy) F ∧ flowCost augCost F = -(k : ℤ) := by
+  intro F
+  refine ⟨⟨fun a => ?_, fun ov => ?_⟩, ?_⟩
+  · cases a with
+    | inl e => exact hf.1 e
+    | inr x =>
+      rcases x with ⟨⟩ | y
+      · exact hk
+      · exact Nat.zero_le _
+  · unfold netIn
+    rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit)]
+    have hzero : ∑ y : V ⊕ V,
+        ((if (augNet G s t).head (.inr (.inr y)) = ov then (F (.inr (.inr y)) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inr (.inr y)) = ov then (F (.inr (.inr y)) : ℤ) else 0)) = 0 := by
+      apply Finset.sum_eq_zero; intro y _; simp [F]
+    rw [hzero, add_zero]
+    cases ov with
+    | none =>
+      have h1 : ∑ e : E, ((if some (G.head e) = (none : Option V) then (f e : ℤ) else 0) -
+          (if some (G.tail e) = (none : Option V) then (f e : ℤ) else 0)) = 0 := by
+        apply Finset.sum_eq_zero; intro e _; simp
+      simpa [augNet, F] using h1
+    | some v =>
+      have horig : ∑ e : E, ((if some (G.head e) = some v then (f e : ℤ) else 0) -
+          (if some (G.tail e) = some v then (f e : ℤ) else 0)) = netIn G f v := by
+        unfold netIn
+        apply Finset.sum_congr rfl; intro e _; simp
+      change (∑ e : E, ((if some (G.head e) = some v then (f e : ℤ) else 0) -
+          (if some (G.tail e) = some v then (f e : ℤ) else 0))) +
+        ((if some s = some v then (k : ℤ) else 0) - (if some t = some v then (k : ℤ) else 0)) = 0
+      rw [horig, hf.2 v]
+      simp only [Option.some.injEq]
+      ring
+  · unfold flowCost
+    rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit)]
+    have h1 : ∑ e : E, augCost (V := V) (.inl e) * (F (.inl e) : ℤ) = 0 := by
+      apply Finset.sum_eq_zero; intro e _; simp [augCost]
+    have h2 : ∑ y : V ⊕ V, augCost (E := E) (.inr (.inr y)) * (F (.inr (.inr y)) : ℤ) = 0 := by
+      apply Finset.sum_eq_zero; intro y _; simp [F]
+    rw [h1, h2, zero_add, add_zero]
+    simp [augCost, F]
+
+/-- **Core Reduction Theorem**: if `(G, u)` has optimal `s`-`t` flow value `opt` (witnessed by
+some cut `S` of capacity `opt`), then any integral circulation `F` on `augNet G s t` with
+`flowCost augCost F ≤ -(opt : ℤ)` puts ZERO flow on every dummy arc, achieves
+`F (.inr (.inl ())) = opt`, and its restriction `fun e => F (.inl e)` is an exact optimal
+`s`-`t` flow on `(G, u)`. -/
+theorem augNet_to_opt_flow [Fintype V] (G : Network V E) (s t : V) (u : E → ℕ)
+    (capRet capDummy opt : ℕ)
+    (S : Finset V) (hs : s ∈ S) (ht : t ∉ S)
+    (hcut : (∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then u e else 0) = opt)
+    (F : AugArc V E → ℕ)
+    (hF : IsCirc (augNet G s t) (augCap u capRet capDummy) F)
+    (hcost : flowCost augCost F ≤ -(opt : ℤ)) :
+    HasValue G s t u (fun e => F (.inl e)) opt ∧
+    ∀ f' k', HasValue G s t u f' k' → k' ≤ opt := by
+  let D : ℤ := (∑ v : V, (F (.inr (.inr (.inl v))) : ℤ)) +
+               (∑ v : V, (F (.inr (.inr (.inr v))) : ℤ))
+  have hD_nonneg : 0 ≤ D := by
+    dsimp only [D]
+    apply add_nonneg <;> exact Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+  -- Compute `flowCost augCost F = 2 * D - F (.inr (.inl ()))`
+  have hcost_eq : flowCost augCost F = 2 * D - (F (.inr (.inl ())) : ℤ) := by
+    unfold flowCost
+    rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit), Fintype.sum_sum_type]
+    have h0 : ∑ e : E, augCost (V := V) (.inl e) * (F (.inl e) : ℤ) = 0 := by
+      apply Finset.sum_eq_zero; intro e _; simp [augCost]
+    rw [h0, zero_add]
+    simp only [augCost, neg_one_mul, ← Finset.mul_sum]
+    dsimp only [D]; ring
+  -- Sum `netIn (augNet G s t) F` over `S' = S.image some` (which excludes `none = v_0` and `some t`)
+  let S' : Finset (Option V) := S.image some
+  have hsumS' : ∑ ov ∈ S', netIn (augNet G s t) F ov = 0 :=
+    Finset.sum_eq_zero fun ov _ => hF.2 ov
+  rw [sum_netIn_eq_cut] at hsumS'
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit), Fintype.sum_sum_type] at hsumS'
+  have hmemS' : ∀ v : V, some v ∈ S' ↔ v ∈ S := by
+    intro v; simp [S']
+  have hnoneS' : (none : Option V) ∉ S' := by simp [S']
+  -- Bound the return arc flow using the cut `S'`:
+  -- Return arc `t → s` enters `S'`, contributing `+F(ret)`.
+  -- Original arcs exiting `S'` contribute `≥ -opt`.
+  -- Dummy arcs entering `S'` (`v_0 → v`, `v ∈ S`) contribute `≤ D`, exiting contribute `≤ 0`.
+  -- Actually `hsumS' = 0` gives:
+  -- `F(ret) + ∑_{v ∈ S} F(v_0 → v) + ∑_{G enters S} F(e) = ∑_{G exits S} F(e) + ∑_{v ∈ S} F(v → v_0)`
+  -- Hence `F(ret) ≤ ∑_{G exits S} u(e) + ∑_{v ∈ S} F(v → v_0) ≤ opt + D`!
+  have hret_bound : (F (.inr (.inl ())) : ℤ) ≤ (opt : ℤ) + D := by
+    have horig : ∑ e : E,
+        ((if (augNet G s t).head (.inl e) ∈ S' ∧ (augNet G s t).tail (.inl e) ∉ S'
+          then (F (.inl e) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inl e) ∈ S' ∧ (augNet G s t).head (.inl e) ∉ S'
+          then (F (.inl e) : ℤ) else 0)) ≥ -(opt : ℤ) := by
+      have hcutZ : (opt : ℤ) = ∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then (u e : ℤ) else 0 := by
+        rw [← hcut]; push_cast; apply Finset.sum_congr rfl; intro e _; split_ifs <;> rfl
+      rw [hcutZ, ← Finset.sum_neg_distrib]
+      apply Finset.sum_le_sum; intro e _
+      have hfe : (F (.inl e) : ℤ) ≤ u e := by exact_mod_cast hF.1 (.inl e)
+      simp only [augNet, hmemS']
+      split_ifs <;> omega
+    have hret : ((if (augNet G s t).head (.inr (.inl ())) ∈ S' ∧
+                  (augNet G s t).tail (.inr (.inl ())) ∉ S' then (F (.inr (.inl ())) : ℤ) else 0) -
+                 (if (augNet G s t).tail (.inr (.inl ())) ∈ S' ∧
+                  (augNet G s t).head (.inr (.inl ())) ∉ S' then (F (.inr (.inl ())) : ℤ) else 0)) =
+        (F (.inr (.inl ())) : ℤ) := by
+      simp [augNet, hmemS', hs, ht]
+    have hdum1 : 0 ≤ ∑ v : V,
+        ((if (augNet G s t).head (.inr (.inr (.inl v))) ∈ S' ∧
+          (augNet G s t).tail (.inr (.inr (.inl v))) ∉ S'
+          then (F (.inr (.inr (.inl v))) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inr (.inr (.inl v))) ∈ S' ∧
+          (augNet G s t).head (.inr (.inr (.inl v))) ∉ S'
+          then (F (.inr (.inr (.inl v))) : ℤ) else 0)) := by
+      apply Finset.sum_nonneg; intro v _
+      simp only [augNet, hmemS', hnoneS', not_false_eq_true, and_true, false_and, ↓reduceIte,
+        sub_zero]
+      split_ifs <;> positivity
+    have hdum2 : -(∑ v : V, (F (.inr (.inr (.inr v))) : ℤ)) ≤ ∑ v : V,
+        ((if (augNet G s t).head (.inr (.inr (.inr v))) ∈ S' ∧
+          (augNet G s t).tail (.inr (.inr (.inr v))) ∉ S'
+          then (F (.inr (.inr (.inr v))) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inr (.inr (.inr v))) ∈ S' ∧
+          (augNet G s t).head (.inr (.inr (.inr v))) ∉ S'
+          then (F (.inr (.inr (.inr v))) : ℤ) else 0)) := by
+      rw [← Finset.sum_neg_distrib]
+      apply Finset.sum_le_sum; intro v _
+      simp only [augNet, hmemS', hnoneS', not_false_eq_true, and_true, false_and, ↓reduceIte,
+        zero_sub]
+      split_ifs <;> linarith [Nat.cast_nonneg (α := ℤ) (F (.inr (.inr (.inr v))))]
+    have hdum_le : ∑ v : V, (F (.inr (.inr (.inr v))) : ℤ) ≤ D := by
+      dsimp only [D]
+      linarith [Finset.sum_nonneg fun v (_ : v ∈ Finset.univ) =>
+        Nat.cast_nonneg (α := ℤ) (F (.inr (.inr (.inl v))))]
+    linarith
+  -- Now `2 * D - F(ret) ≤ -opt` and `F(ret) ≤ opt + D` imply `D = 0` and `F(ret) = opt`!
+  have hD0 : D = 0 := by linarith
+  have hretEq : F (.inr (.inl ())) = opt := by
+    have : (F (.inr (.inl ())) : ℤ) = opt := by linarith
+    exact_mod_cast this
+  have hdumZero1 : ∀ v : V, F (.inr (.inr (.inl v))) = 0 := by
+    have hsum1 : ∑ v : V, (F (.inr (.inr (.inl v))) : ℤ) = 0 := by
+      have h1 : 0 ≤ ∑ v : V, (F (.inr (.inr (.inl v))) : ℤ) :=
+        Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+      have h2 : 0 ≤ ∑ v : V, (F (.inr (.inr (.inr v))) : ℤ) :=
+        Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+      dsimp only [D] at hD0; linarith
+    intro v
+    have hle := Finset.single_le_sum (fun x _ => Nat.cast_nonneg (α := ℤ) (F (.inr (.inr (.inl x)))))
+      (Finset.mem_univ v)
+    have : (F (.inr (.inr (.inl v))) : ℤ) = 0 := by linarith [Nat.cast_nonneg (α := ℤ) (F (.inr (.inr (.inl v))))]
+    exact_mod_cast this
+  have hdumZero2 : ∀ v : V, F (.inr (.inr (.inr v))) = 0 := by
+    have hsum2 : ∑ v : V, (F (.inr (.inr (.inr v))) : ℤ) = 0 := by
+      have h1 : 0 ≤ ∑ v : V, (F (.inr (.inr (.inl v))) : ℤ) :=
+        Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+      have h2 : 0 ≤ ∑ v : V, (F (.inr (.inr (.inr v))) : ℤ) :=
+        Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+      dsimp only [D] at hD0; linarith
+    intro v
+    have hle := Finset.single_le_sum (fun x _ => Nat.cast_nonneg (α := ℤ) (F (.inr (.inr (.inr x)))))
+      (Finset.mem_univ v)
+    have : (F (.inr (.inr (.inr v))) : ℤ) = 0 := by linarith [Nat.cast_nonneg (α := ℤ) (F (.inr (.inr (.inr v))))]
+    exact_mod_cast this
+  -- Conclude `HasValue G s t u (fun e => F (.inl e)) opt` and optimality via cut `S`!
+  refine ⟨⟨fun e => hF.1 (.inl e), fun v => ?_⟩, fun f' k' hf' => ?_⟩
+  · have hv := hF.2 (some v)
+    unfold netIn at hv
+    rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit), Fintype.sum_sum_type] at hv
+    have hd1 : ∑ w : V,
+        ((if (augNet G s t).head (.inr (.inr (.inl w))) = some v
+          then (F (.inr (.inr (.inl w))) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inr (.inr (.inl w))) = some v
+          then (F (.inr (.inr (.inl w))) : ℤ) else 0)) = 0 := by
+      apply Finset.sum_eq_zero; intro w _; simp [hdumZero1 w]
+    have hd2 : ∑ w : V,
+        ((if (augNet G s t).head (.inr (.inr (.inr w))) = some v
+          then (F (.inr (.inr (.inr w))) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inr (.inr (.inr w))) = some v
+          then (F (.inr (.inr (.inr w))) : ℤ) else 0)) = 0 := by
+      apply Finset.sum_eq_zero; intro w _; simp [hdumZero2 w]
+    rw [hd1, hd2, add_zero, add_zero] at hv
+    have horig : ∑ e : E,
+        ((if (augNet G s t).head (.inl e) = some v then (F (.inl e) : ℤ) else 0) -
+         (if (augNet G s t).tail (.inl e) = some v then (F (.inl e) : ℤ) else 0)) =
+        netIn G (fun e => F (.inl e)) v := by
+      unfold netIn; apply Finset.sum_congr rfl; intro e _; simp [augNet]
+    rw [horig] at hv
+    simp only [augNet, hretEq, Option.some.injEq] at hv
+    linarith
+  · have hvc := value_le_cut G s t u f' k' hf' S hs ht
+    have hcutZ : (opt : ℤ) = ∑ e : E, if G.tail e ∈ S ∧ G.head e ∉ S then (u e : ℤ) else 0 := by
+      rw [← hcut]; push_cast; apply Finset.sum_congr rfl; intro e _; split_ifs <;> rfl
+    have : (k' : ℤ) ≤ opt := by linarith
+    exact_mod_cast this
+
+end Rounding
+
+end Formalgo.Algorithms.MaxFlow.LLMUnchecked.Math

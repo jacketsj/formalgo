@@ -1,0 +1,76 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:47:2: error: unsolved goals
+case pos
+a : Array ℕ
+i j x : ℕ
+hi : i < a.size
+hj : j < a.size
+⊢ (if i = j then x else a[j]) = if j = i then x else a[j]
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:67:19: error: Invalid simp theorem: Expected a proposition, but found
+  ℕ → Txn ℕ
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:68:12: error(lean.unknownIdentifier): Unknown constant `Id.bind`
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:68:21: error(lean.unknownIdentifier): Unknown constant `Id.pure`
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:69:2: error: 'change' tactic failed, pattern
+  (if i = 0 then ?m.54 else ?m.55).1 = ?m.59 ∧ rep n ?m.61 ?m.62
+is not definitionally equal to target
+  (match Engine.Access.read 0 a with
+        | (a, s) =>
+          (if i = 0 then
+              if a = 0 then StateT.pure 0
+              else StateT.bind (Engine.Access.read a) fun top => StateT.bind (write 0 (a - 1)) fun x => StateT.pure top
+            else
+              if a < n - 1 then
+                StateT.bind (write (advance n a) x) fun x => StateT.bind (write 0 (advance n a)) fun x => StateT.pure 0
+              else StateT.pure 0)
+            s).1 =
+      (if i = 0 then
+          match s with
+          | [] => (0, [])
+          | y :: ys => (y, ys)
+        else if s.length < n - 1 then (0, x :: s) else (0, s)).1 ∧
+    rep n
+      (match Engine.Access.read 0 a with
+        | (a, s) =>
+          (if i = 0 then
+              if a = 0 then StateT.pure 0
+              else StateT.bind (Engine.Access.read a) fun top => StateT.bind (write 0 (a - 1)) fun x => StateT.pure top
+            else
+              if a < n - 1 then
+                StateT.bind (write (advance n a) x) fun x => StateT.bind (write 0 (advance n a)) fun x => StateT.pure 0
+              else StateT.pure 0)
+            s).2
+      (if i = 0 then
+          match s with
+          | [] => (0, [])
+          | y :: ys => (y, ys)
+        else if s.length < n - 1 then (0, x :: s) else (0, s)).2
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:67:25: warning: This simp argument is unused:
+  write
+
+Hint: Omit it from the simp argument list.
+  simp only [impl, read, w̵r̵i̵t̵e̵,̵ ̵StateT.run, bind, StateT.bind, pure, StateT.pure, Id.run, Id.bind, Id.pure,
+  ̲  ̲ ̲ ̲step]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:67:69: warning: This simp argument is unused:
+  StateT.pure
+
+Hint: Omit it from the simp argument list.
+  simp only [impl, read, write, StateT.run, bind, StateT.bind, pure, S̵t̵a̵t̵e̵T̵.̵p̵u̵r̵e̵,̵
+  ̵ ̵ ̵ ̵ ̵Id.run, Id.bind, Id.pure, step]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:68:4: warning: This simp argument is unused:
+  Id.run
+
+Hint: Omit it from the simp argument list.
+  simp only [impl, read, write, StateT.run, bind, StateT.bind, pure, StateT.pure,
+  ̵  ̵ ̵ ̵Id.r̵u̵n̵,̵ ̵I̵d̵.̵bind, Id.pure,
+  ̲  ̲ ̲ ̲step]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:103:2: error: unsolved goals
+case init
+n : ℕ
+⊢ (if 0 < n then some 0 else none).getD 0 = 0
+compiled with Engine.Access.compile
+/home/jacketsj/proj/formalgo-setup/Applications/Stack.lean:107:0: error: Applications.Stack.fast depends on extra axioms [sorryAx]

@@ -1,0 +1,83 @@
+import Engine.Basic
+open Engine
+
+abbrev I := Nat × Nat
+abbrev O := Nat × Nat × Nat
+abbrev V := Nat × Nat
+
+def refreshDist (a b : Nat) : Nat := a-b + (b-a)
+
+theorem refreshTriangle (a b c : Nat) :
+    refreshDist a c ≤ refreshDist a b + refreshDist b c := by
+  unfold refreshDist
+  omega
+
+def spec : Protocol I O V where
+  initial := (0,0)
+  step i m o n :=
+    n.1 = i.1 ∧ o.1 = n.2 ∧ o.2.1 = refreshDist i.1 m.1 ∧
+    (if i.2 + 1 ≤ refreshDist i.1 m.2 then
+      n.2 = i.1 ∧ o.2.2 = i.2 + 1
+    else
+      n.2 = m.2 ∧ o.2.2 = 0) ∧
+    refreshDist n.1 n.2 < i.2 + 1
+
+def handle (x : V × I) : V × O :=
+  let v := x.2.1
+  let d := x.2.2 + 1
+  let movement := refreshDist v x.1.1
+  if d ≤ refreshDist v x.1.2 then
+    ((v,v),(v,movement,d))
+  else
+    ((v,x.1.2),(x.1.2,movement,0))
+
+theorem one : (Protocol.action default handle).Refines spec := by
+  refine Protocol.represents Eq ?_ ?_
+  · rfl
+  · rintro v _ i rfl
+    refine ⟨(handle (v,i)).1, ?_, rfl⟩
+    by_cases h : i.2 + 1 ≤ refreshDist i.1 v.2
+    · simp [spec, handle, h, refreshDist]
+    · have he : refreshDist i.1 v.2 < i.2 + 1 := by omega
+      simp [spec, handle, h, he]
+
+def refreshBalance (m : V) := refreshDist m.1 m.2
+def refreshCharge (o : O) := o.2.2
+def refreshReceive (o : O) := o.2.1
+
+theorem refreshAccount (i : I) (m : V) (o : O) (n : V)
+    (hs : spec.step i m o n) :
+    refreshCharge o + refreshBalance n ≤ refreshReceive o + refreshBalance m := by
+  rcases hs with ⟨hcur, hcache, hmove, hexact, herror⟩
+  change o.2.2 + refreshDist n.1 n.2 ≤ o.2.1 + refreshDist m.1 m.2
+  rw [hcur, hmove]
+  have ht := refreshTriangle i.1 m.1 m.2
+  by_cases h : i.2 + 1 ≤ refreshDist i.1 m.2
+  · simp only [if_pos h] at hexact
+    rw [hexact.1, hexact.2]
+    have hz : refreshDist i.1 i.1 = 0 := by simp [refreshDist]
+    rw [hz, Nat.add_zero]
+    exact Nat.le_trans h ht
+  · simp only [if_neg h] at hexact
+    rw [hexact.1, hexact.2, Nat.zero_add]
+    exact ht
+
+def allSpec := Protocol.each (fun _ : Nat => spec)
+
+abbrev Input := List (Nat × I) × Nat
+def goal (x : Input) (ys : List O) :=
+  allSpec.accepts x.1 ys ∧
+  (ys.map refreshCharge).sum ≤ (ys.map refreshReceive).sum
+
+theorem ok : (Protocol.replicas handle).batch.RunsFor
+    Protocol.within goal Protocol.volume := by
+  refine one.replicated.refine ?_
+  intro x ys valid trace
+  refine ⟨trace, ?_⟩
+  refine Protocol.each_account (s := fun _ : Nat => spec) trace
+    refreshCharge refreshReceive (fun _ => refreshBalance) ?_ ?_
+  · intro k
+    rfl
+  · intro k i m o n hs
+    exact refreshAccount i m o n hs
+-- build_all verified from ok

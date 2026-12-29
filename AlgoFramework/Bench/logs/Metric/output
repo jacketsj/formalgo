@@ -1,0 +1,3 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Metric.lean:65:48: warning: Try `simp at hxy` instead of `simpa using hxy`
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`

@@ -1,0 +1,34 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Successor.lean:25:4: error: unsolved goals
+case pos
+a : Array ℕ
+n x k : ℕ
+ih : ∀ (i : ℕ), StateT.run (walk step n x k i) a = (hops a k i, a)
+i : ℕ
+h : i = 0
+⊢ pure (0, a) = (0, a)
+/home/jacketsj/proj/formalgo-setup/Applications/Successor.lean:26:33: error: Ambiguous term
+  read
+Possible interpretations:
+  Engine.Access.read : ℕ → Txn ℕ
+  
+  MonadReader.read : ?m.37 ?m.36
+/home/jacketsj/proj/formalgo-setup/Applications/Successor.lean:26:4: error: unsolved goals
+case neg
+a : Array ℕ
+n x k : ℕ
+ih : ∀ (i : ℕ), StateT.run (walk step n x k i) a = (hops a k i, a)
+i : ℕ
+h : ¬i = 0
+⊢ (do
+      let p ← StateT.run (Engine.Access.read i) a
+      StateT.run (walk step n x k p.1) p.2) =
+    (hops a k (a[i]?.getD 0), a)
+/home/jacketsj/proj/formalgo-setup/Applications/Successor.lean:26:45: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  simp [walk, hops, h, step, read, cell,̵ ̵i̵h̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+compiled with Engine.Access.Traversal.compile
+verified Successor.fast (use #machine_check Successor.fast for the full statement)

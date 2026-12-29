@@ -1,0 +1,274 @@
+import Engine.BasicAnalysis
+open Engine
+open Engine.FinitePairing
+
+abbrev Input := Nat × Nat × Nat × Nat × List Nat
+
+abbrev rows (x : Input) := x.1 + 1
+abbrev cols (x : Input) := x.2.1 + 1
+abbrev supply (x : Input) := x.2.2.1
+abbrev bound (x : Input) := x.2.2.2.1
+
+def table (x : Input) : Fin (rows x) → Fin (cols x) → Nat :=
+  Rectangle.matrix (rows x) (cols x) x.2.2.2.2
+
+def rounds (x : Input) : Nat :=
+  rows x * bound x * bound x
+
+def valid (x : Input) : Prop :=
+  0 < supply x ∧ 0 < bound x ∧
+    (∀ i j, table x i j ≤ bound x) ∧
+    (∀ j, supply x ≤ ∑ i, table x i j)
+
+abbrev State (x : Input) :=
+  (Fin (rows x) → Nat) × (Fin (cols x) → Nat)
+
+def initial (x : Input) : State x :=
+  (fun _ => 0, fun _ => 0)
+
+def score (x : Input) (w : Fin (rows x) → Nat)
+    (j : Fin (cols x)) : Nat :=
+  pair w (fun i => table x i j)
+
+def choose (x : Input) (w : Fin (rows x) → Nat) :
+    Fin (cols x) :=
+  IndexFold.argmin (show 0 < cols x from Nat.succ_pos _) (score x w)
+
+def step (x : Input) (z : State x) : State x :=
+  let j := choose x z.1
+  let b := Grid.bounded (score x z.1 j) (total z.1) (bound x)
+  (fun i => z.1 i + table x i j - b,
+   fun k => z.2 k + if j = k then 1 else 0)
+
+def path (x : Input) :=
+  History.atStep (step x) (initial x)
+
+def weights (x : Input) (t : Nat) : Fin (rows x) → Nat :=
+  (path x t).1
+
+def counts (x : Input) (t : Nat) : Fin (cols x) → Nat :=
+  (path x t).2
+
+def chosen (x : Input) (t : Nat) : Fin (cols x) :=
+  choose x (weights x t)
+
+def increments (x : Input) (t : Nat) (i : Fin (rows x)) : Nat :=
+  table x i (chosen x t)
+
+def fee (x : Input) (t : Nat) : Nat :=
+  Grid.bounded (score x (weights x t) (chosen x t))
+    (total (weights x t)) (bound x)
+
+def heaviest (x : Input) (c : Fin (cols x) → Nat) : Fin (rows x) :=
+  IndexFold.argmax (show 0 < rows x from Nat.succ_pos _)
+    (mulVec (table x) c)
+
+def denominator (x : Input) (c : Fin (cols x) → Nat) : Nat :=
+  mulVec (table x) c (heaviest x c)
+
+def result (x : Input) : List Nat × Nat :=
+  let z := History.atStep (step x) (initial x) (rounds x)
+  (Coordinates.materialize z.2, denominator x z.2)
+
+def time (x : Input) : Nat :=
+  (rounds x + 1) * ((rows x + 1) * (cols x + 1) + bound x)
+
+def feasible (x : Input) (y : Fin (cols x) → ℚ) : Prop :=
+  (∀ j, 0 ≤ y j) ∧
+  (∀ i, mulVec (liftMatrix ℚ (table x)) y i ≤ (supply x : ℚ))
+
+def goal (x : Input) (r : List Nat × Nat) : Prop :=
+  valid x →
+    r.1.length = cols x ∧ 0 < r.2 ∧
+    feasible x (scaled ℚ (Coordinates.vector (cols x) r.1)
+      (supply x) r.2) ∧
+    ∀ y, feasible x y →
+      total y ≤ (1 + 2 * (rows x : ℚ) / (supply x : ℚ)) *
+        total (scaled ℚ (Coordinates.vector (cols x) r.1)
+          (supply x) r.2)
+
+theorem path_succ (x : Input) (t : Nat) :
+    path x (t + 1) = step x (path x t) :=
+  History.atStep_succ ..
+
+theorem weights_zero (x : Input) (i : Fin (rows x)) :
+    weights x 0 i = 0 := by
+  simp [weights, path, initial]
+
+theorem counts_zero (x : Input) (j : Fin (cols x)) :
+    counts x 0 j = 0 := by
+  simp [counts, path, initial]
+
+theorem weights_move (x : Input) (t : Nat) (i : Fin (rows x)) :
+    weights x (t + 1) i = weights x t i +
+      increments x t i - fee x t := by
+  change (path x (t + 1)).1 i = _
+  rw [path_succ]
+  rfl
+
+theorem counts_move (x : Input) (t : Nat) (j : Fin (cols x)) :
+    counts x (t + 1) j = counts x t j +
+      (if chosen x t = j then 1 else 0) := by
+  change (path x (t + 1)).2 j = _
+  rw [path_succ]
+  rfl
+
+theorem fee_center (x : Input) (hv : valid x) (t : Nat) :
+    fee x t =
+      Grid.roundUp (pair (weights x t) (increments x t))
+        (total (weights x t)) := by
+  exact Grid.bounded_mean (weights x t) (increments x t)
+    (bound x) (fun i => hv.2.2.1 i (chosen x t))
+
+theorem chosen_min (x : Input) (t : Nat) (j : Fin (cols x)) :
+    score x (weights x t) (chosen x t) ≤
+      pair (weights x t) (fun i => table x i j) :=
+  IndexFold.argmin_le (show 0 < cols x from Nat.succ_pos _)
+    (score x (weights x t)) j
+
+theorem counts_eq (x : Input) (t : Nat) :
+    counts x t = Visits.count (chosen x) t :=
+  Visits.history_pointwise (chosen x) t (counts x)
+    (counts_zero x) (fun u _ j => counts_move x u j)
+
+theorem counts_total (x : Input) (t : Nat) :
+    total (counts x t) = t := by
+  rw [counts_eq, Visits.total_visits]
+
+theorem row_eq (x : Input) (t : Nat) (i : Fin (rows x)) :
+    mulVec (table x) (counts x t) i =
+      ∑ u ∈ Finset.range t, increments x u i := by
+  rw [counts_eq, Visits.mulVec_count]
+  rfl
+
+theorem row_budget (x : Input) (hv : valid x) (i : Fin (rows x)) :
+    mulVec (table x) (counts x (rounds x)) i ≤
+      (∑ t ∈ Finset.range (rounds x), fee x t) + rounds x := by
+  rw [row_eq]
+  apply Quadratic.centered (weights_zero x)
+    (fun t _ i => weights_move x t i)
+    (fun t _ => fee_center x hv t)
+    (fun t _ i => hv.2.2.1 i (chosen x t))
+  simp [rounds, pow_two, Nat.mul_assoc]
+
+theorem denominator_upper (x : Input) (c : Fin (cols x) → Nat)
+    (i : Fin (rows x)) :
+    mulVec (table x) c i ≤ denominator x c :=
+  IndexFold.le_argmax (show 0 < rows x from Nat.succ_pos _)
+    (mulVec (table x) c) i
+
+theorem rounds_pos (x : Input) (hv : valid x) : 0 < rounds x :=
+  Nat.mul_pos (Nat.mul_pos (Nat.succ_pos _) hv.2.1) hv.2.1
+
+theorem unit_lower (x : Input) (hv : valid x) (j : Fin (cols x)) :
+    supply x ≤ pair (fun _ : Fin (rows x) => (1 : Nat))
+      (fun i => table x i j) := by
+  simpa [pair] using hv.2.2.2 j
+
+theorem denominator_pos (x : Input) (hv : valid x) :
+    0 < denominator x (counts x (rounds x)) := by
+  let c := counts x (rounds x)
+  let d := denominator x c
+  have h : total c * supply x ≤
+      total (fun _ : Fin (rows x) => (1 : Nat)) * d := by
+    apply interchange_le (table x) c
+      (fun _ : Fin (rows x) => (1 : Nat)) d (supply x)
+    · intro j
+      exact Nat.zero_le _
+    · intro i
+      exact Nat.zero_le _
+    · exact denominator_upper x c
+    · intro j
+      simpa [mulVec, transpose, pair, Nat.mul_comm] using unit_lower x hv j
+  have hc : total c = rounds x := counts_total x _
+  have hp : 0 < total c * supply x := by
+    rw [hc]
+    exact Nat.mul_pos (rounds_pos x hv) hv.1
+  change 0 < d
+  by_contra hn
+  have hz : d = 0 := by omega
+  rw [hz, Nat.mul_zero] at h
+  omega
+
+theorem feasible_total (x : Input) (hv : valid x)
+    (y : Fin (cols x) → ℚ) (hy : feasible x y) :
+    total y ≤ (rows x : ℚ) := by
+  have h := interchange_cast (table x) y
+    (fun _ : Fin (rows x) => (1 : Nat)) (supply x : ℚ)
+    (supply x) hy.1 hy.2 (unit_lower x hv)
+  have h' : (supply x : ℚ) * total y ≤
+      (rows x : ℚ) * (supply x : ℚ) := by
+    simpa [total] using h
+  have hs : (0 : ℚ) < (supply x : ℚ) := by
+    exact_mod_cast hv.1
+  apply (mul_le_mul_left₀ hs).mp
+  simpa [mul_comm] using h'
+
+theorem fee_bound (x : Input) (hv : valid x)
+    (y : Fin (cols x) → ℚ) (hy : feasible x y) (t : Nat) :
+    (fee x t : ℚ) * total y ≤ (supply x : ℚ) + total y := by
+  have hV : 0 ≤ total y := Finset.sum_nonneg (fun j _ => hy.1 j)
+  have h := interchange_cast (table x) y (weights x t)
+    (supply x : ℚ) (score x (weights x t) (chosen x t))
+    hy.1 hy.2 (chosen_min x t)
+  rw [fee_center x hv t]
+  exact Grid.cast_roundUp_le (weights x t) (increments x t)
+    (by positivity) hV h
+
+theorem approximation (x : Input) (hv : valid x)
+    (y : Fin (cols x) → ℚ) (hy : feasible x y) :
+    total y ≤ (1 + 2 * (rows x : ℚ) / (supply x : ℚ)) *
+      total (scaled ℚ (counts x (rounds x)) (supply x)
+        (denominator x (counts x (rounds x)))) := by
+  let c := counts x (rounds x)
+  let d := denominator x c
+  let V := total y
+  let s : ℚ := supply x
+  let M : ℚ := rows x
+  let T : ℚ := rounds x
+  have hV : 0 ≤ V := Finset.sum_nonneg (fun j _ => hy.1 j)
+  have hVM : V ≤ M := feasible_total x hv y hy
+  have hs : 0 < s := by
+    dsimp [s]
+    exact_mod_cast hv.1
+  have hd : (0 : ℚ) < (d : ℚ) := by
+    exact_mod_cast denominator_pos x hv
+  have hT : 0 ≤ T := by
+    dsimp [T]
+    positivity
+  have hbudget : d ≤ (∑ t ∈ Finset.range (rounds x), fee x t) +
+      rounds x := row_budget x hv (heaviest x c)
+  have hmul : (d : ℚ) * V ≤ T * ((s + V) + V) :=
+    History.mean_scaled_le hV hbudget (fun t _ => fee_bound x hv y hy t)
+  have hcap : T * ((s + V) + V) ≤ T * (s + 2 * M) :=
+    mul_le_mul_of_nonneg_left (by linarith) hT
+  have hfinal : (d : ℚ) * V ≤ T * (s + 2 * M) :=
+    hmul.trans hcap
+  change V ≤ (1 + 2 * M / s) * total (scaled ℚ c (supply x) d)
+  rw [total_scaled, show total c = rounds x from counts_total x _]
+  change V ≤ (1 + 2 * M / s) * (T * s / (d : ℚ))
+  calc
+    V ≤ T * (s + 2 * M) / (d : ℚ) :=
+      (le_div_iff₀ hd).2 (by simpa [mul_comm] using hfinal)
+    _ = (1 + 2 * M / s) * (T * s / (d : ℚ)) := by
+      field_simp [ne_of_gt hs, ne_of_gt hd]
+      <;> ring
+
+theorem ok (x : Input) : goal x (result x) := by
+  unfold goal
+  intro hv
+  unfold result
+  dsimp only
+  rw [Coordinates.vector_materialize]
+  let c := counts x (rounds x)
+  let d := denominator x c
+  have hd : 0 < d := denominator_pos x hv
+  refine ⟨by simp, hd, ⟨?_, ?_⟩, ?_⟩
+  · intro j
+    exact scaled_nonneg c (supply x) d j
+  · exact mulVec_scaled_le (table x) c (supply x) hd
+      (denominator_upper x c)
+  · intro y hy
+    exact approximation x hv y hy
+
+-- build_all verified within time for result from ok

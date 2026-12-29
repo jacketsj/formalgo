@@ -1,0 +1,95 @@
+import Engine.Basic
+open Engine
+open scoped BigOperators
+
+structure LabelInput where
+  n : Nat
+  m : Nat
+  D : Nat
+  K : Nat
+  x : List Nat
+
+def labelEntry (a : LabelInput) (i j : Nat) : Nat :=
+  if a.D ≤ a.n * Rectangle.read a.m a.x i j then 1 else 0
+
+def result (a : LabelInput) := Rectangle.tabulate a.n a.m (labelEntry a)
+
+def time (a : LabelInput) := a.n * a.m + a.n
+
+def good (a : LabelInput) (ys : List Nat) : Prop :=
+  ∀ (allowed : Nat → Nat → Prop) (family : Set (Set Nat))
+    (score : Set Nat → Nat → Nat),
+    0 < a.n →
+    0 < a.D →
+    (∀ S ∈ family, ∀ j ∈ S, j < a.m) →
+    (∀ i j, i < a.n → j < a.m →
+      0 < Rectangle.read a.m a.x i j → allowed i j) →
+    (∀ j, j < a.m →
+      (∑ i ∈ Finset.range a.n, Rectangle.read a.m a.x i j) ≤ a.K * a.D) →
+    (∀ S ∈ family, a.D ≤ ∑ i ∈ Finset.range a.n, score S i) →
+    (∀ S ∈ family, ∀ i, i < a.n → ∀ j ∈ S,
+      score S i ≤ Rectangle.read a.m a.x i j) →
+    ys.length = a.n * a.m ∧
+    (∀ i j, i < a.n → j < a.m →
+      Rectangle.read a.m ys i j =
+        if a.D ≤ a.n * Rectangle.read a.m a.x i j then 1 else 0) ∧
+    (∀ i j, i < a.n → j < a.m →
+      (Rectangle.read a.m ys i j = 1 ↔
+        a.D ≤ a.n * Rectangle.read a.m a.x i j)) ∧
+    (∀ i j, i < a.n → j < a.m →
+      Rectangle.read a.m ys i j = 1 → allowed i j) ∧
+    (∀ S ∈ family, ∃ i, i < a.n ∧
+      ∀ j ∈ S, Rectangle.read a.m ys i j = 1) ∧
+    (∀ j, j < a.m →
+      ((Finset.range a.n).filter
+        (fun i => Rectangle.read a.m ys i j = 1)).card ≤ a.n * a.K)
+
+theorem ok (a : LabelInput) : good a (result a) := by
+  unfold good
+  intro allowed family score hn hD hsets hsupport hload hscore hbound
+  have hread (i j : Nat) (hi : i < a.n) (hj : j < a.m) :
+      Rectangle.read a.m (result a) i j = labelEntry a i j := by
+    unfold result
+    exact Rectangle.read_tabulate (labelEntry a) hi hj
+  have hthreshold (i j : Nat) (hi : i < a.n) (hj : j < a.m) :
+      Rectangle.read a.m (result a) i j = 1 ↔
+        a.D ≤ a.n * Rectangle.read a.m a.x i j := by
+    rw [hread i j hi hj]
+    by_cases h : a.D ≤ a.n * Rectangle.read a.m a.x i j
+    · simp [labelEntry, h]
+    · simp [labelEntry, h]
+  refine ⟨?_, ?_, hthreshold, ?_, ?_, ?_⟩
+  · unfold result
+    exact Rectangle.length_tabulate a.n a.m (labelEntry a)
+  · intro i j hi hj
+    exact hread i j hi hj
+  · intro i j hi hj hsel
+    apply hsupport i j hi hj
+    have hth := (hthreshold i j hi hj).mp hsel
+    by_contra hp
+    have hz : Rectangle.read a.m a.x i j = 0 := by omega
+    rw [hz, Nat.mul_zero] at hth
+    omega
+  · intro S hS
+    obtain ⟨i, hi, hlarge⟩ := FiniteSum.exists_large
+      (show (Finset.range a.n).Nonempty from ⟨0, Finset.mem_range.mpr hn⟩)
+      (hscore S hS)
+    rw [Finset.card_range] at hlarge
+    have hi' : i < a.n := Finset.mem_range.mp hi
+    refine ⟨i, hi', ?_⟩
+    intro j hj
+    apply (hthreshold i j hi' (hsets S hS j hj)).mpr
+    exact le_trans hlarge (Nat.mul_le_mul_left a.n (hbound S hS i hi' j hj))
+  · intro j hj
+    have hcharge := FiniteSum.charge_filter
+      (s := Finset.range a.n)
+      (p := fun i => Rectangle.read a.m (result a) i j = 1)
+      (f := fun i => Rectangle.read a.m a.x i j)
+      (q := a.D) (k := a.n)
+      (fun i hi hsel => (hthreshold i j (Finset.mem_range.mp hi) hj).mp hsel)
+    have hweighted := Nat.mul_le_mul_left a.n (hload j hj)
+    have hmult := le_trans hcharge hweighted
+    rw [← Nat.mul_assoc] at hmult
+    exact Nat.le_of_mul_le_mul_right hmult hD
+
+-- build_all verified within time for result from ok

@@ -1,0 +1,46 @@
+import Engine.Basic
+open Engine
+
+abbrev Cell := Nat × Nat
+abbrev Request := Nat × Nat
+abbrev Reply := Nat × Nat × Nat
+
+def spec : Protocol Request Reply Cell where
+  initial := (0, 0)
+  step i m o n :=
+    n.1 = i.1 ∧
+    o.1 = n.2 ∧
+    o.2.1 = Nat.dist i.1 m.1 ∧
+    (if i.2 + 1 ≤ Nat.dist i.1 m.2 then
+      n.2 = i.1 ∧ o.2.2 = i.2 + 1
+    else
+      n.2 = m.2 ∧ o.2.2 = 0) ∧
+    Nat.dist n.1 n.2 < i.2 + 1
+
+def handle (x : Cell × Request) : Cell × Reply :=
+  let m := x.1
+  let i := x.2
+  let movement := Nat.dist i.1 m.1
+  if i.2 + 1 ≤ Nat.dist i.1 m.2 then
+    ((i.1, i.1), (i.1, movement, i.2 + 1))
+  else
+    ((i.1, m.2), (m.2, movement, 0))
+
+def charge (o : Reply) : Nat := o.2.2
+def receive (o : Reply) : Nat := o.2.1
+def bal (m : Cell) : Nat := Nat.dist m.1 m.2
+
+abbrev Input := List (Nat × Request) × Nat
+def allSpec := Protocol.each (fun _ : Nat => spec)
+def goal (x : Input) (ys : List Reply) :=
+  allSpec.accepts x.1 ys ∧ (ys.map charge).sum ≤ (ys.map receive).sum
+
+theorem ok : (Protocol.replicas handle).batch.RunsFor
+    Protocol.within goal Protocol.volume := by
+  refine Protocol.replicateAccount spec charge receive bal rfl rfl ?_
+  intro i m
+  have tri := Nat.dist.triangle_inequality i.1 m.1 m.2
+  by_cases h : i.2 + 1 ≤ Nat.dist i.1 m.2
+  · simp [handle, spec, charge, receive, bal, h] <;> omega
+  · simp [handle, spec, charge, receive, bal, h] <;> omega
+-- build_all verified from ok

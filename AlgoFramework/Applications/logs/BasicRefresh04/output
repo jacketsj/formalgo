@@ -1,0 +1,45 @@
+Source.lean:40:4: error: unsolved goals
+case pos
+v : V
+i : I
+h : i.2 + 1 ≤ refreshDist i.1 v.2
+⊢ (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+          else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.1 =
+      i.1 ∧
+    (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+            else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).2.1 =
+        (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+            else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.2 ∧
+      (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).2.2.1 =
+          i.1 - v.1 + (v.1 - i.1) ∧
+        (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then
+            (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                    else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.2 =
+                i.1 ∧
+              (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                      else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).2.2.2 =
+                i.2 + 1
+          else
+            (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                    else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.2 =
+                v.2 ∧
+              (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                      else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).2.2.2 =
+                0) ∧
+          (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                    else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.1 -
+                (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                    else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.2 +
+              ((if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                    else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.2 -
+                (if i.2 + 1 ≤ i.1 - v.2 + (v.2 - i.1) then ((i.1, i.1), i.1, i.1 - v.1 + (v.1 - i.1), i.2 + 1)
+                    else ((i.1, v.2), v.2, i.1 - v.1 + (v.1 - i.1), 0)).1.1) <
+            i.2 + 1
+Source.lean:40:26: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [spec, handle, h̵,̵ ̵refreshDist]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

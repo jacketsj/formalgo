@@ -1,0 +1,58 @@
+import Engine.Basic
+open Engine
+
+-- A present input pushes its value; an absent input requests a pop.
+-- The left reply records push success, the right reply records a popped value.
+abbrev Request := Option Nat
+abbrev Reply := Sum Bool (Option Nat)
+
+-- The mathematical list is ordered with the most recent element first.
+def initial (_ : Nat) : List Nat := []
+def update (p : Nat) : List Nat × Request → List Nat × Reply
+  | (xs, some n) => if xs.length < p then (n :: xs, .inl true) else (xs, .inl false)
+  | ([], none) => ([], .inr none)
+  | (n :: xs, none) => (xs, .inr (some n))
+def spec (p : Nat) := Protocol.action (initial p) (update p)
+
+abbrev Storage := Nat × List Nat
+def start (p : Nat) : Charged Storage := .free (p, [])
+def step (s : Storage) (i : Request) : Charged (Storage × Reply) :=
+  match i with
+  | some n =>
+    if s.2.length < s.1 then .free ((s.1, n :: s.2), .inl true)
+    else .free (s, .inl false)
+  | none =>
+    match s.2 with
+    | [] => .free (s, .inr none)
+    | n :: xs => .free ((s.1, xs), .inr (some n))
+
+def view (_ : Nat) (s : Storage) : List Nat := s.2
+def inv (p : Nat) (s : Storage) : Prop := s.1 = p ∧ s.2.length ≤ p
+def credit (_ : Nat) (_ : Storage) : Nat := 0
+def cost (p : Nat) : Nat := p
+def fee (_ : Nat) : Nat := 0
+
+theorem localProof : (service start step).Provides spec
+    (fun p => cost p + 1) (fun p _ => fee p + 1) := by
+  refine service.action (build := cost) (fee := fee) view inv credit initial update ?_ ?_
+  · intro p
+    simp [start, inv, view, credit, initial, cost, Charged.free]
+  · intro p s i hs
+    rcases s with ⟨c, xs⟩
+    rcases hs with ⟨hc, hl⟩
+    change c = p at hc
+    subst c
+    change xs.length ≤ p at hl
+    cases i with
+    | none =>
+      cases xs <;> simp [step, view, update, inv, credit, fee, Charged.free] at * <;> omega
+    | some n =>
+      by_cases h : xs.length < p <;>
+        simp [step, view, update, inv, credit, fee, Charged.free, h, hl] <;> omega
+
+def work (x : List Request × Nat) : Nat := x.2 + 1 + 2 * x.1.length + 2
+
+theorem ok : (service start step).batch.Solves
+    (fun x ys => (spec x.2).accepts x.1 ys) work :=
+  localProof.uniform
+-- build_all verified within work from ok

@@ -1,0 +1,80 @@
+import Engine.Basic
+open Engine
+
+abbrev Request := Option Nat
+abbrev Reply := Sum Bool (Option Nat)
+abbrev Store := Nat × List Nat
+
+def update (p : Store × Request) : Store × Reply :=
+  let s := p.1
+  match p.2 with
+  | some v =>
+      if s.2.length < s.1 then
+        ((s.1, v :: s.2), .inl true)
+      else (s, .inl false)
+  | none =>
+      if s.2.length = 0 then (s, .inr none)
+      else ((s.1, s.2.tail), .inr (some (s.2.headD 0)))
+
+inductive Legal (cap : Nat) : Request → List Nat → Reply → List Nat → Prop
+  | pushGood {v xs} : xs.length < cap →
+      Legal cap (some v) xs (.inl true) (v :: xs)
+  | pushFull {v xs} : xs.length = cap →
+      Legal cap (some v) xs (.inl false) xs
+  | popEmpty : Legal cap none [] (.inr none) []
+  | popGood {v xs} : Legal cap none (v :: xs) (.inr (some v)) xs
+
+def spec (cap : Nat) : Protocol Request Reply (List Nat) where
+  initial := []
+  step := Legal cap
+
+def rel (cap : Nat) (s : Store) (m : List Nat) : Prop :=
+  s.1 = cap ∧ s.2 = m ∧ m.length ≤ cap
+
+theorem operation_correct (cap : Nat) :
+    (Protocol.action ((cap, []) : Store) update).Refines (spec cap) := by
+  refine Protocol.represents (rel cap) ?_ ?_
+  · simp [rel, spec]
+  · intro s m i hs
+    rcases s with ⟨c, ys⟩
+    change c = cap ∧ ys = m ∧ m.length ≤ cap at hs
+    rcases hs with ⟨hc, hm, hb⟩
+    subst c
+    subst ys
+    cases i with
+    | none =>
+        cases m with
+        | nil =>
+            refine ⟨[], ?_, ?_⟩
+            · simp [spec, update]
+              exact .popEmpty
+            · simp [rel, update]
+        | cons v vs =>
+            refine ⟨vs, ?_, ?_⟩
+            · simp [spec, update]
+              exact .popGood
+            · simp [rel, update] at *
+              omega
+    | some v =>
+        by_cases h : m.length < cap
+        · refine ⟨v :: m, ?_, ?_⟩
+          · simp [spec, update, h]
+            exact .pushGood h
+          · simp [rel, update, h]
+            omega
+        · refine ⟨m, ?_, ?_⟩
+          · simp [spec, update, h]
+            exact .pushFull (by omega)
+          · simp [rel, update, h, hb]
+
+def solve (x : Nat × List Request) : List Reply :=
+  (Kernel.scanResult (fun s i => update (s, i)) x.2 (x.1, [])).1
+
+theorem correct (x : Nat × List Request) :
+    (spec x.1).accepts x.2 (solve x) := by
+  exact (operation_correct x.1).scan x.2
+
+def work (x : Nat × List Request) : Nat :=
+  x.1 + x.2.length
+
+-- build_all verified within work for solve from correct

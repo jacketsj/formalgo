@@ -1,0 +1,97 @@
+Source.lean:31:17: error: unsolved goals
+case cons.false.false
+xs : List (Bool × Bool)
+ih :
+  { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs none =
+    Option.map code (List.find? (fun p => p != (true, true)) xs)
+⊢ { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs (some 0) =
+    some 0
+
+case cons.false.true
+xs : List (Bool × Bool)
+ih :
+  { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs none =
+    Option.map code (List.find? (fun p => p != (true, true)) xs)
+⊢ { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs (some 1) =
+    some 1
+
+case cons.true.false
+xs : List (Bool × Bool)
+ih :
+  { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs none =
+    Option.map code (List.find? (fun p => p != (true, true)) xs)
+⊢ { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs (some 2) =
+    some 2
+Source.lean:45:35: error: Type mismatch: After simplification, term
+  h
+ has type
+  { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs (some 0) =
+    some k
+but is expected to have type
+  (Process.retry attempt).run xs none = some k
+Source.lean:45:35: error: Type mismatch: After simplification, term
+  h
+ has type
+  { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs (some 1) =
+    some k
+but is expected to have type
+  (Process.retry attempt).run xs none = some k
+Source.lean:45:35: error: Type mismatch: After simplification, term
+  h
+ has type
+  { stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs (some 2) =
+    some k
+but is expected to have type
+  (Process.retry attempt).run xs none = some k
+Source.lean:45:35: error: Type mismatch: After simplification, term
+  h
+ has type
+  @Eq (Option ℕ)
+    ({ stop := Option.isSome,
+          step := fun x x_1 =>
+            if x_1 = (true, true) then none else some (if x_1.1 = true then 2 else if x_1.2 = true then 1 else 0) }.run
+      xs none)
+    (some k)
+but is expected to have type
+  @Eq (Option ℕ) ((Process.retry attempt).run xs none) (some k)
+Source.lean:47:72: error: unsolved goals
+case false
+⊢ {x ∈ {true, false} | x = false}.card = 1
+
+case true
+⊢ {x ∈ {true, false} | x = true}.card = 1
+Source.lean:62:18: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  (fair.product ?e).event fun z => ?P z.1 ∧ ?Q z.2
+in the target expression
+  ((fair.product fair).event fun z => z.1 = p.1 ∧ z.2 = p.2) = 1 / 4
+
+p : Bool × Bool
+h : (fun z => z = p) = fun z => z.1 = p.1 ∧ z.2 = p.2
+⊢ ((fair.product fair).event fun z => z.1 = p.1 ∧ z.2 = p.2) = 1 / 4

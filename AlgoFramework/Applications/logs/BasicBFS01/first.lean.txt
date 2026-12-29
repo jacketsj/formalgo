@@ -1,0 +1,237 @@
+import Engine.Basic
+open Engine
+
+abbrev Input := List (List Nat) × Nat
+def row (g : List (List Nat)) (v : Nat) := (g[v]?).getD []
+def cell (a : List (Option Nat)) (v : Nat) := (a[v]?).getD none
+
+inductive Walk (g : List (List Nat)) (s : Nat) : Nat → Nat → Prop where
+  | zero : Walk g s s 0
+  | step {u v k} : Walk g s u k → v ∈ row g u → Walk g s v (k+1)
+
+structure State where
+  g : List (List Nat)
+  a : List (Option Nat)
+  cur : List Nat
+  nxt : List Nat
+  d : Nat
+
+def start (x : Input) : State :=
+  ⟨x.1, List.replicate x.1.length none, [x.2], [], 0⟩
+
+def more (s : State) : Prop := s.cur ≠ [] ∨ s.nxt ≠ []
+
+def push (q r : List Nat) := r.foldl (fun q v => q ++ [v]) q
+
+theorem push_eq (q r : List Nat) : push q r = q ++ r := by
+  induction r generalizing q with
+  | nil => simp [push]
+  | cons v r ih =>
+    simp [push, List.foldl_cons, ← push, ih, List.append_assoc]
+
+def fresh (s : State) (u : Nat) : Bool :=
+  u < s.a.length && (cell s.a u).isNone
+
+def next (s : State) : State :=
+  match s.cur with
+  | [] => {s with cur := s.nxt, nxt := [], d := s.d+1}
+  | u::us =>
+    if fresh s u then
+      {s with cur := us, nxt := push s.nxt (row s.g u), a := s.a.set u (some s.d)}
+    else {s with cur := us}
+
+def fee (s : State) : Nat :=
+  match s.cur with
+  | [] => 1
+  | u::_ => if fresh s u then 1 + (row s.g u).length else 1
+
+def credit : List (List Nat) → List (Option Nat) → Nat
+  | r::rs, a::as => (if a.isNone then 4*r.length+2 else 0) + credit rs as
+  | _, _ => 0
+
+theorem update_cell (a : List (Option Nat)) (u v d : Nat) (h : u < a.length) :
+    cell (a.set u (some d)) v = if u = v then some d else cell a v := by
+  by_cases e : u = v <;> simp [cell, List.getElem?_set, e, h, eq_comm]
+
+theorem credit_set (g : List (List Nat)) (a : List (Option Nat)) (u d : Nat)
+    (hl : g.length = a.length) (hu : u < a.length) (he : cell a u = none) :
+    credit g a = 4*(row g u).length + 2 + credit g (a.set u (some d)) := by
+  induction g generalizing a u with
+  | nil => simp at hl; omega
+  | cons r rs ih =>
+    cases a with
+    | nil => simp at hl
+    | cons b bs =>
+      cases u with
+      | zero =>
+        have : b = none := by simpa [cell] using he
+        subst b
+        simp [credit, row]
+      | succ u =>
+        simp at hl hu
+        have h := ih bs u hl hu (by simpa [cell] using he)
+        simp [credit, row] at *
+        omega
+
+def rank (_ : Input) (s : State) :=
+  credit s.g s.a + 2*s.cur.length + 3*s.nxt.length
+
+def promised (x : Input) (a : List (Option Nat)) : Prop :=
+  x.2 < x.1.length →
+  (∀ u, u < x.1.length → ∀ v ∈ row x.1 u, v < x.1.length) →
+  a.length = x.1.length ∧
+  ∀ v, v < x.1.length →
+    (∀ k, cell a v = some k → Walk x.1 x.2 v k ∧
+      ∀ l, Walk x.1 x.2 v l → k ≤ l) ∧
+    (cell a v = none ↔ ∀ k, ¬ Walk x.1 x.2 v k)
+
+def avail (s : State) (v k : Nat) : Prop :=
+  (∃ j, cell s.a v = some j ∧ j ≤ k) ∨
+  (v ∈ s.cur ∧ s.d ≤ k) ∨ (v ∈ s.nxt ∧ s.d+1 ≤ k)
+
+def inv (x : Input) (s : State) : Prop :=
+  s.g = x.1 ∧ s.a.length = s.g.length ∧
+  (∀ v k, cell s.a v = some k → Walk s.g x.2 v k ∧ k ≤ s.d) ∧
+  (∀ v ∈ s.cur, Walk s.g x.2 v s.d) ∧
+  (∀ v ∈ s.nxt, Walk s.g x.2 v (s.d+1)) ∧
+  avail s x.2 0 ∧
+  (∀ u k, cell s.a u = some k → ∀ v ∈ row s.g u, avail s v (k+1))
+
+theorem cell_repl (n v : Nat) : cell (List.replicate n none) v = none := by
+  simp [cell, List.getElem?_replicate]
+  split <;> rfl
+
+theorem initial (x : Input) : inv x (start x) := by
+  simp [inv, start, avail, cell_repl, Walk.zero]
+
+theorem progress (x : Input) (s : State) (hi : inv x s) (hm : more s) :
+    inv x (next s) ∧ rank x (next s) < rank x s ∧
+      fee s + rank x (next s) ≤ rank x s := by
+  rcases hi with ⟨hg,hl,ha,hc,hn,hs,he⟩
+  cases hcur : s.cur with
+  | nil =>
+    have hn' : s.nxt ≠ [] := by simpa [more,hcur] using hm
+    have hpos : 0 < s.nxt.length := List.length_pos.mpr hn'
+    have lift (v k : Nat) (h : avail s v k) : avail (next s) v k := by
+      simp [avail,next,hcur] at *
+      omega
+    refine ⟨?_,?_,?_⟩
+    · simp only [inv,next,hcur]
+      exact ⟨hg,hl,fun v k h => ⟨(ha v k h).1, by omega⟩,hn,
+        by simp, lift _ _ hs,fun u k h v hv => lift _ _ (he u k h v hv)⟩
+    · simp [rank,next,hcur]; omega
+    · simp [rank,next,fee,hcur]; omega
+  | cons u us =>
+    have wu : Walk s.g x.2 u s.d := hc _ (by simp [hcur])
+    by_cases hf : fresh s u = true
+    · have hb : u < s.a.length := by
+        simpa [fresh] using (Bool.and_eq_true.mp hf).1
+      have hz : cell s.a u = none := by
+        simpa [Option.isNone] using (Bool.and_eq_true.mp hf).2
+      have ce := credit_set s.g s.a u s.d hl.symm hb hz
+      have upd := update_cell s.a u
+      have lift (v k : Nat) (h : avail s v k) : avail (next s) v k := by
+        simp [avail,next,hcur,hf,push_eq,upd _ _ hb] at *
+        rcases h with (⟨j,hj,hjk⟩ | ⟨hv,hvk⟩ | ⟨hv,hvk⟩)
+        · by_cases e : u = v
+          · subst v; simp [hz] at hj
+          · exact Or.inl ⟨j,by simpa [e] using hj,hjk⟩
+        · rcases hv with rfl | hv
+          · exact Or.inl ⟨s.d,by simp,hvk⟩
+          · exact Or.inr (Or.inl ⟨hv,hvk⟩)
+        · exact Or.inr (Or.inr ⟨Or.inl hv,hvk⟩)
+      refine ⟨?_,?_,?_⟩
+      · simp only [inv,next,hcur,hf,if_true,List.length_set,push_eq]
+        refine ⟨hg,hl,?_,?_,?_,lift _ _ hs,?_⟩
+        · intro v k hv
+          rw [upd _ _ hb] at hv
+          split at hv
+          · rename_i e
+            subst v
+            simp at hv
+            subst k
+            exact ⟨wu,le_rfl⟩
+          · exact ha _ _ hv
+        · intro v hv
+          exact hc v (by simp [hcur,hv])
+        · intro v hv
+          rcases List.mem_append.mp hv with h | h
+          · exact hn _ h
+          · exact Walk.step wu h
+        · intro v k hv w hw
+          rw [upd _ _ hb] at hv
+          split at hv
+          · rename_i e
+            subst v
+            simp at hv
+            subst k
+            simp [avail,next,hcur,hf,push_eq,hw]
+          · exact lift _ _ (he _ _ hv _ hw)
+      · simp [rank,next,hcur,hf,push_eq]; omega
+      · simp [rank,next,fee,hcur,hf,push_eq]; omega
+    · have hf' : fresh s u = false := by cases h : fresh s u <;> simp_all
+      have hnz : u < s.a.length → cell s.a u ≠ none := by
+        intro hb hz
+        simp [fresh,hb,hz] at hf'
+      have lift (v k : Nat) (hv : v < s.a.length) (h : avail s v k) :
+          avail (next s) v k := by
+        simp [avail,next,hcur,hf'] at *
+        rcases h with h | ⟨h,hk⟩ | h
+        · exact Or.inl h
+        · rcases h with rfl | h
+          · cases hcell : cell s.a u with
+            | none => exact False.elim (hnz hv hcell)
+            | some j => exact Or.inl ⟨j,rfl,le_trans (ha _ _ hcell).2 hk⟩
+          · exact Or.inr (Or.inl ⟨h,hk⟩)
+        · exact Or.inr (Or.inr h)
+      -- Invalid vertices may be dequeued.  Obligations are only needed on valid graphs.
+      refine ⟨?_,?_,?_⟩
+      · simp only [inv,next,hcur,hf',Bool.false_eq_true,if_false]
+        refine ⟨hg,hl,ha,fun v hv => hc v (by simp [hcur,hv]),hn,?_,?_⟩
+        · exact lift _ _ (by omega) hs
+        · intro v k hv w hw
+          exact lift _ _ (by omega) (he _ _ hv _ hw)
+      · simp [rank,next,hcur,hf']; omega
+      · simp [rank,next,fee,hcur,hf']; omega
+
+def answer (s : State) := s.a
+
+theorem finish (x : Input) (s : State) (hi : inv x s) (hm : ¬ more s) :
+    promised x (answer s) := by
+  rcases hi with ⟨hg,hl,ha,hc,hn,hs,he⟩
+  intro hb hv
+  subst hg
+  have hc' : s.cur = [] ∧ s.nxt = [] := by simpa [more] using hm
+  have discharge (v k : Nat) (h : avail s v k) : ∃ j, cell s.a v = some j ∧ j ≤ k := by
+    simpa [avail,hc'.1,hc'.2] using h
+  have path (v k : Nat) (h : Walk s.g x.2 v k) : ∃ j, cell s.a v = some j ∧ j ≤ k := by
+    induction h with
+    | zero => exact discharge _ _ hs
+    | step h hw ih =>
+      obtain ⟨j,hj,hb⟩ := ih
+      obtain ⟨l,hh,hle⟩ := discharge _ _ (he _ _ hj _ hw)
+      exact ⟨l,hh,by omega⟩
+  refine ⟨hl,fun v hv => ⟨?_,?_⟩⟩
+  · intro k hk
+    refine ⟨(ha _ _ hk).1,?_⟩
+    intro l h
+    obtain ⟨j,hj,hjl⟩ := path _ _ h
+    rw [hk] at hj
+    simp_all
+  · constructor
+    · intro h k hw
+      obtain ⟨j,hj,_⟩ := path _ _ hw
+      simp_all
+    · intro h
+      cases e : cell s.a v with
+      | none => rfl
+      | some k => exact False.elim (h k (ha _ _ e).1)
+
+theorem correct : (Kernel.iterateCalls start (fun x => x.1.length) more next fee answer).RunsIn
+    promised (fun x => x.1.length + rank x (start x)) := by
+  apply Kernel.runs_calls start (fun x => x.1.length) more next fee answer inv rank
+  · exact initial
+  · exact progress
+  · exact finish
+
+-- build_all verified within work from correct

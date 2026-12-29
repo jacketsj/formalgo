@@ -1,0 +1,6 @@
+Deploy.lean:4:0: error: expected an observation of pair in fun v =>
+  if (pair.1, none).1.2.length < (pair.1, none).1.1 then (((pair.1, none).1.1, v :: (pair.1, none).1.2), Sum.inl true)
+  else ((pair.1, none).1, Sum.inl false)
+Deploy.lean:5:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:6:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

@@ -1,0 +1,83 @@
+Source.lean:64:17: error: unsolved goals
+case neg
+k : ℕ
+p : ℕ × ℕ
+ps : List (ℕ × ℕ)
+ih : vdSearch.eval (k, ps) = vdLookup k ps
+h : ¬p.1 = k
+⊢ {
+          step := fun x =>
+            match x.2 with
+            | [] => Equation.done none
+            | p :: ps => if p.1 = x.1 then Equation.done (some p.2) else Equation.recur (x.1, ps) fun y => y,
+          rank := fun x => List.length x.2, decrease := vdSearch._proof_1 }.eval
+      (k, ps) =
+    vdLookup k ps
+Source.lean:66:60: warning: This simp argument is unused:
+  ih
+
+Hint: Omit it from the simp argument list.
+  simp [vdSearch, vdLookup, h,̵ ̵i̵h̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:85:14: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdOp, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.pure_cost, Recursive.call_cost, vdSearch_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:85:33: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdOp, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵
+  ̵ ̵ ̵ ̵ ̵Recursive.call_cost, vdSearch_rank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:124:38: error: omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
+Source.lean:117:10: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView, vdAsMap, vdSearch_correct,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲vdSearch_rank, vdSize, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.bind_value, Charged.pure_cost, Charged.pure_value,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Recursive.call_cost, Recursive.call_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:117:29: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView, vdAsMap, vdSearch_correct,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲vdSearch_rank, vdSize, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵ ̵Charged.pure_cost, Charged.pure_value,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Recursive.call_cost, Recursive.call_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:117:49: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView, vdAsMap, vdSearch_correct,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲vdSearch_rank, vdSize, Charged.bind_cost, Charged.bind_value, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵Charged.pure_value,
+            Recursive.call_cost, Recursive.call_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:118:10: warning: This simp argument is unused:
+  Charged.pure_value
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView, vdAsMap, vdSearch_correct,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲vdSearch_rank, vdSize, Charged.bind_cost, Charged.bind_value, Charged.pure_cost,
+            C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵v̵a̵l̵u̵e̵,̵ ̵Recursive.call_cost, Recursive.call_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:123:23: warning: This simp argument is unused:
+  vdLookup
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdUpdate, vdView, vdAsMap, v̵d̵L̵o̵o̵k̵u̵p̵,̵ ̵vdSize,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

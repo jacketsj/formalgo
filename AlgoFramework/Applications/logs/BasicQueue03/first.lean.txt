@@ -1,0 +1,43 @@
+import Engine.Basic
+open Engine
+
+def initial : List Nat := []
+
+def update : List Nat × Option Nat → List Nat × Option Nat
+  | (q, some x) => (q ++ [x], none)
+  | (q, none) => (q.tail, q.head?)
+
+def spec := Protocol.action initial update
+
+def start : List Nat × List Nat := ([], [])
+
+def view (s : List Nat × List Nat) : List Nat :=
+  s.1 ++ s.2.reverse
+
+def credit (s : List Nat × List Nat) : Nat := s.2.length
+
+def step : (List Nat × List Nat) → Option Nat →
+    Charged ((List Nat × List Nat) × Option Nat)
+  | (f, r), some x => .free ((f, x :: r), none)
+  | ([], r), none =>
+    let q := r.reverse
+    (((q.tail, []), q.head?), r.length)
+  | (x :: f, r), none => .free ((f, r), some x)
+
+def work (xs : List (Option Nat)) : Nat := xs.length
+
+theorem ok : (serve start step).RunsIn spec.accepts List.length := by
+  refine serve.action 1 view (fun _ => True) credit ?_ ?_
+  · simp [start, view, initial, credit]
+  · intro s i hs
+    rcases s with ⟨f, r⟩
+    cases i with
+    | none =>
+      cases f with
+      | nil => simp [step, view, update, credit]
+      | cons x f => simp [step, view, update, credit, Charged.free]
+    | some x =>
+      simp [step, view, update, credit, Charged.free, List.reverse_cons,
+        List.append_assoc] <;> omega
+
+-- build_all verified within work from ok

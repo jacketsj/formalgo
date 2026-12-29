@@ -1,0 +1,192 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:29:13: error(lean.invalidField): Invalid field notation: Type of
+  rows.get w
+is not known; cannot resolve field `get`
+
+Hint: Consider replacing the field projection with a call to one of the following:
+  • `BinaryTree.get`
+  • `ByteArray.get`
+  • `ByteSlice.get`
+  • `Computation.get`
+  • `EStateM.get`
+  • `FloatArray.get`
+  • `List.get`
+  • `get`
+  • `MonadStateOf.get`
+  • `Option.get`
+  • `Part.get`
+  • `Semiquot.get`
+  • `StateRefT'.get`
+  • `StateT.get`
+  • `Stream'.get`
+  • `String.get`
+  • `Subarray.get`
+  • `Task.get`
+  • `Thunk.get`
+  • `Tree.get`
+  • `Vector.get`
+  • `Aesop.Check.get`
+  • `Aesop.ForwardIndex.get`
+  • `Aesop.RulePatternIndex.get`
+  • `Batteries.BinaryHeap.get`
+  • `Answer.get`
+  • `Lean.KVMap.get`
+  • `Lean.OLeanEntries.get`
+  • `Lean.Option.get`
+  • `Lean.Options.get`
+  • `Lean.RArray.get`
+  • `List.Forall₂.get`
+  • `List.Vector.get`
+  • `Monoid.Foldl.get`
+  • `Monoid.Foldr.get`
+  • `Monoid.foldlM.get`
+  • `Monoid.foldrM.get`
+  • `MvPFunctor.comp.get`
+  • `MvPFunctor.const.get`
+  • `MvQPF.Comp.get`
+  • `MvQPF.Const.get`
+  • `Nat.Primrec'.get`
+  • `PFunctor.comp.get`
+  • `Plausible.NoShrink.get`
+  • `ST.Ref.get`
+  • `ShareCommon.StateFactory.get`
+  • `SimpleGraph.EdgeLabeling.get`
+  • `Std.DHashMap.get`
+  • `Std.DTreeMap.get`
+  • `Std.ExtDHashMap.get`
+  • `Std.ExtDTreeMap.get`
+  • `Std.ExtHashMap.get`
+  • `Std.ExtHashSet.get`
+  • `Std.ExtTreeMap.get`
+  • `Std.ExtTreeSet.get`
+  • `Std.HashMap.get`
+  • `Std.HashSet.get`
+  • `Std.TreeMap.get`
+  • `Std.TreeSet.get`
+  • `Stream'.WSeq.get`
+  • `String.Internal.get`
+  • `String.Pos.get`
+  • `Substring.Raw.get`
+  • `Batteries.Tactic.Cache.get`
+  • `Batteries.Tactic.DeclCache.get`
+  • `Dictionary.Cache.get`
+  • `Routing.Index.get`
+  • `Lean.Export.OfState.get`
+  • `Lean.Language.SnapshotTask.get`
+  • `Lean.Linter.LinterOptions.get`
+  • `Lean.Meta.FVarSubst.get`
+  • `Lean.Meta.SimpCongrTheorems.get`
+  • `Lean.Omega.Coeffs.get`
+  • `Lean.Omega.IntList.get`
+  • `Lean.Parser.InputContext.get`
+  • `Lean.Server.ServerTask.get`
+  • `Nat.Primrec'.below.get`
+  • `ST.Prim.Ref.get`
+  • `Std.Async.MaybeTask.get`
+  • `Std.DHashMap.Const.get`
+  • `Std.DHashMap.Raw.get`
+  • `Std.DTreeMap.Const.get`
+  • `Std.DTreeMap.Raw.get`
+  • `Std.ExtDHashMap.Const.get`
+  • `Std.ExtDTreeMap.Const.get`
+  • `Std.HashMap.Raw.get`
+  • `Std.HashSet.Raw.get`
+  • `Std.Http.Extensions.get`
+  • `Std.Http.Headers.get`
+  • `Std.Http.Method.get`
+  • `Std.Http.Request.get`
+  • `Std.Internal.IndexMultiMap.get`
+  • `Std.TreeMap.Raw.get`
+  • `Std.TreeSet.Raw.get`
+  • `String.Pos.Raw.get`
+  • `String.Slice.Pos.get`
+  • `Substring.Raw.Internal.get`
+  • `Substring.Raw.Valid.get`
+  • `Substring.Raw.ValidFor.get`
+  • `Mathlib.Meta.FunProp.MaybeFunctionData.get`
+  • `Mathlib.Tactic.Linarith.Linexp.get`
+  • `Std.DHashMap.Internal.AssocList.get`
+  • `Std.DHashMap.Internal.Raw₀.get`
+  • `Std.DHashMap.Raw.Const.get`
+  • `Std.DTreeMap.Internal.Impl.get`
+  • `Std.DTreeMap.Raw.Const.get`
+  • `Std.Do.SVal.GetTy.get`
+  • `Std.Do.Spec.UnfoldLift.get`
+  • `Std.Http.URI.Query.get`
+  • `Std.Sat.AIG.RefVec.get`
+  • `Std.DHashMap.Internal.Raw₀.Const.get`
+  • `Std.DTreeMap.Internal.Impl.Const.get`
+  • `Std.Internal.Do.Spec.UnfoldLift.get`
+  • `Std.Tactic.BVDecide.BVExpr.Assignment.get`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:27:4: error: Type mismatch
+  Dictionary.tabulate Dictionary.indexed customers customerCover fun i => a.within i (deadline i)
+has type
+  Dictionary.Cache Dictionary.indexed fun i => a.within i (deadline i)
+but is expected to have type
+  ?m.52
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:32:4: error: Function expected at
+  hit deadline provider
+but this term has type
+  Bool
+
+Note: Expected a function because this term is being applied to the argument
+  actions
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:34:51: error(lean.unknownIdentifier): Unknown identifier `provider`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:34:14: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:44:18: error: Function expected at
+  hit deadline provider
+but this term has type
+  Bool
+
+Note: Expected a function because this term is being applied to the argument
+  actions
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:50:29: error(lean.unknownIdentifier): Unknown identifier `provider`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:48:86: error: unsolved goals
+K I Ω : Type
+inst✝⁵ : Fintype I
+inst✝⁴ : Fintype Ω
+inst✝³ : DecidableEq I
+inst✝² : DecidableEq Ω
+inst✝¹ : Dictionary.Storage I
+inst✝ : Dictionary.Storage Ω
+systems : Ω → Pipeline.System K
+budget : ℕ
+members : I → List K
+deadline : I → ℕ
+actions : List Ω
+law : Law Ω
+q : ℚ
+factor : 0 ≤ q ∧ q < 1
+miss : ∀ (i : I), missMass law systems budget members deadline i ≤ q
+n : ℕ
+s : Finset I
+⊢ let cached := sorry;
+  let p := Obligations.process cached;
+  p.failureProbability law n s ≤ ↑s.card * q ^ n ∧
+    (↑s.card * q ^ n < 1 → p.stop (GreedyPolicy.run p id (fun t => ↑t.card) actions n s) = true)
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:63:2: error: Function expected at
+  hit deadline fun w => Pipeline.answer (systems w) budget members
+but this term has type
+  Bool
+
+Note: Expected a function because this term is being applied to the argument
+  actions
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:70:19: error: Invalid argument name `systems` for function
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:76:4: error: Application type mismatch: The argument
+  actions
+has type
+  List Ω
+but is expected to have type
+  Law ?m.79
+in the application
+  @guarantees ?m.77 I ?m.79 ?m.80 ?m.81 ?m.82 ?m.83 ?m.84 ?m.85 ?m.86 ?m.87 ?m.88 deadline ?m.95 actions
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:76:12: error(lean.unknownIdentifier): Unknown identifier `actionCover`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:76:24: error(lean.unknownIdentifier): Unknown identifier `customers`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:76:34: error(lean.unknownIdentifier): Unknown identifier `customerCover`
+/home/jacketsj/proj/formalgo-setup/Applications/Composite.lean:75:22: error: Application type mismatch: The argument
+  fun w => Pipeline.answer (systems w) budget members
+has type
+  (w : Ω) → Answer (Pipeline.Feasible (systems w) budget members) id
+but is expected to have type
+  List ?m.79
+in the application
+  guarantees deadline fun w => Pipeline.answer (systems w) budget members

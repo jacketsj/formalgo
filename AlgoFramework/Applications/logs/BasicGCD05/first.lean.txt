@@ -1,0 +1,111 @@
+import Engine.Basic
+
+open Engine
+
+def euInit (x : Nat × Nat) : Nat × Nat := x
+
+def euMore (s : Nat × Nat) : Prop := 0 < s.2
+
+def euNext (s : Nat × Nat) : Nat × Nat :=
+  (s.2, s.1 % s.2)
+
+def euAnswer (s : Nat × Nat) : Nat := s.1
+
+def euGoal (x : Nat × Nat) (a : Nat) : Prop :=
+  ∀ d : Nat, d ∣ a ↔ d ∣ x.1 ∧ d ∣ x.2
+
+def euInv (x s : Nat × Nat) : Prop :=
+  ∀ d : Nat, (d ∣ s.1 ∧ d ∣ s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+
+def euMeasure (s : Nat × Nat) : Nat := s.2
+
+theorem euInitial (x : Nat × Nat) : euInv x (euInit x) := by
+  intro d
+  rfl
+
+theorem euPreserve (x s : Nat × Nat)
+    (hi : euInv x s) (hm : euMore s) :
+    euInv x (euNext s) := by
+  intro d
+  change (d ∣ s.2 ∧ d ∣ s.1 % s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+  constructor
+  · intro hd
+    exact (hi d).mp ⟨(Nat.dvd_mod_iff hd.1).mp hd.2, hd.1⟩
+  · intro hd
+    have hs := (hi d).mpr hd
+    exact ⟨hs.2, (Nat.dvd_mod_iff hs.2).mpr hs.1⟩
+
+theorem euPositive (x s : Nat × Nat)
+    (hi : euInv x s) (hm : euMore s) :
+    0 < euMeasure s := hm
+
+theorem euHalf (x s : Nat × Nat)
+    (hi : euInv x s) (hm : euMore s)
+    (hn : euMore (euNext s))
+    (hnn : euMore (euNext (euNext s))) :
+    2 * euMeasure (euNext (euNext s)) ≤ euMeasure s := by
+  change 0 < s.2 at hm
+  let r := s.1 % s.2
+  change 0 < r at hn
+  change 2 * (s.2 % r) ≤ s.2
+  have hr : r < s.2 := Nat.mod_lt _ hm
+  by_cases h : 2 * r ≤ s.2
+  · have hb : s.2 % r < r := Nat.mod_lt _ hn
+    omega
+  · have hle : r ≤ s.2 := by omega
+    rw [Nat.mod_eq_sub_mod hle]
+    have hb : (s.2 - r) % r ≤ s.2 - r := Nat.mod_le _ _
+    omega
+
+theorem euFinish (x s : Nat × Nat)
+    (hi : euInv x s) (hm : ¬ euMore s) :
+    euGoal x (euAnswer s) := by
+  change ¬ 0 < s.2 at hm
+  have hz : s.2 = 0 := by omega
+  intro d
+  change d ∣ s.1 ↔ d ∣ x.1 ∧ d ∣ x.2
+  have hd0 : d ∣ s.2 := by
+    rw [hz]
+    exact Nat.dvd_zero d
+  constructor
+  · intro hd
+    exact (hi d).mp ⟨hd, hd0⟩
+  · intro hd
+    exact ((hi d).mpr hd).1
+
+theorem rounds :
+    (Kernel.recurrence euInit euMore
+      (Kernel.act euNext) euAnswer).RunsIn
+      euGoal (fun x => x.2.log2) :=
+  Kernel.runs_halving₂ euInit euMore euNext euAnswer euInv euMeasure
+    euInitial euPreserve euPositive euHalf euFinish
+
+def euUpper (s : Nat × Nat) : Nat := s.1
+
+def euLower (s : Nat × Nat) : Nat := s.2
+
+def euPeak (s : Nat × Nat) : Nat := max s.1 s.2
+
+theorem euFits (s : Nat × Nat) (h : euMore s) :
+    euUpper s ≤ euPeak s ∧
+    euPeak (euNext s) ≤ euLower s ∧
+    euPeak (euNext s) ≤ euPeak s := by
+  change 0 < s.2 at h
+  have hnext : euPeak (euNext s) = s.2 := by
+    change max s.2 (s.1 % s.2) = s.2
+    exact Nat.max_eq_left (Nat.le_of_lt (Nat.mod_lt _ h))
+  refine ⟨Nat.le_max_left _ _, ?_, ?_⟩
+  · change euPeak (euNext s) ≤ s.2
+    rw [hnext]
+    <;> exact Nat.le_refl _
+  · rw [hnext]
+    exact Nat.le_max_right _ _
+
+theorem ok :
+    (Kernel.recurrence euInit euMore
+      (Kernel.call euNext (fun s => levels (euUpper s) (euLower s)))
+      euAnswer).RunsIn euGoal
+      (fun x => x.2.log2 + (max x.1 x.2).log2) :=
+  rounds.scales euUpper euLower euPeak euFits
+
+-- build_all verified from ok

@@ -1,0 +1,7 @@
+BlockFlow.Ipm.Nonlinear.Words.Runtime.CallSetup.Transaction.globalInput	def	2699094530	4254594986
+BlockFlow.Ipm.Nonlinear.Words.Runtime.CallSetup.Transaction.globalInput_local	theorem	496695226	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.CallSetup.Transaction.global_state	theorem	458808612	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.CallSetup.Transaction.global_work_live	theorem	2292738646	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.GlobalBlockTable.Transaction.input_of	theorem	1540925464	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.GlobalBlockTable.Transaction.work_ofCall_bound	theorem	2420724336	-
+BlockFlow.Ipm.Nonlinear.Words.Runtime.GlobalBlockTable.work_ofCall_bound	theorem	1926973236	-

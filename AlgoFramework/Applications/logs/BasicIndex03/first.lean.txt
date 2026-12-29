@@ -1,0 +1,92 @@
+import Engine.BasicChance
+
+open Engine.Independent Engine.Stochastic
+
+def fairBit : Law Bool := Law.uniform Bool
+def pairLaw : Law (Bool × Bool) := fairBit.product fairBit
+
+def decision : Bool × Bool → Option Nat
+  | (false, false) => some 0
+  | (false, true) => some 1
+  | (true, false) => some 2
+  | (true, true) => none
+
+def solve (xs : List (Bool × Bool)) : Option Nat :=
+  (Process.retry decision).run xs none
+
+def accept (z : Bool × Bool) : Bool :=
+  !(z.1 && z.2)
+
+def observe (z : Bool × Bool) : Nat :=
+  if z.1 then 2 else if z.2 then 1 else 0
+
+def spec (xs : List (Bool × Bool)) : Option Nat :=
+  ((xs.filter accept).map observe).head?
+
+def work (xs : List (Bool × Bool)) : Nat := xs.length
+
+theorem ok (xs : List (Bool × Bool)) : solve xs = spec xs := by
+  unfold solve spec
+  apply Process.retry_filter_map decision accept observe
+  intro x
+  rcases x with ⟨a, b⟩
+  cases a <;> cases b <;> rfl
+
+-- build_all verified within work for solve from ok
+
+theorem one_failure :
+    pairLaw.event (fun z => decision z = none) = (1 / 4 : ℚ) := by
+  rw [Law.event_eq_sum, Fintype.sum_prod_type]
+  simp [pairLaw, fairBit, decision] <;> norm_num
+
+theorem one_zero :
+    pairLaw.event (fun z => decision z = some 0) = (1 / 4 : ℚ) := by
+  rw [Law.event_eq_sum, Fintype.sum_prod_type]
+  simp [pairLaw, fairBit, decision] <;> norm_num
+
+theorem one_one :
+    pairLaw.event (fun z => decision z = some 1) = (1 / 4 : ℚ) := by
+  rw [Law.event_eq_sum, Fintype.sum_prod_type]
+  simp [pairLaw, fairBit, decision] <;> norm_num
+
+theorem one_two :
+    pairLaw.event (fun z => decision z = some 2) = (1 / 4 : ℚ) := by
+  rw [Law.event_eq_sum, Fintype.sum_prod_type]
+  simp [pairLaw, fairBit, decision] <;> norm_num
+
+theorem one_index (i : Nat) (hi : i < 3) :
+    pairLaw.event (fun z => decision z = some i) = (1 / 4 : ℚ) := by
+  have h : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases h with h | h | h
+  · subst i
+    exact one_zero
+  · subst i
+    exact one_one
+  · subst i
+    exact one_two
+
+theorem failure (n : Nat) :
+    pairLaw.probability n (fun xs => solve xs = none) = (1 / 4 : ℚ) ^ n := by
+  unfold solve
+  rw [Process.retry_none, one_failure]
+
+theorem mass (n i : Nat) (hi : i < 3) :
+    pairLaw.probability n (fun xs => solve xs = some i) =
+      (1 / 4 : ℚ) * opportunities (1 / 4 : ℚ) n := by
+  unfold solve
+  rw [Process.retry_some, one_failure, one_index i hi]
+
+theorem support (xs : List (Bool × Bool)) (i : Nat)
+    (h : solve xs = some i) : i < 3 := by
+  unfold solve at h
+  apply Process.retry_support decision (fun b => b < 3) _ xs h
+  intro x b hb
+  rcases x with ⟨u, v⟩
+  cases u <;> cases v <;> simp [decision] at hb <;> omega
+
+def bits (xs : List (Bool × Bool)) : Nat := 2 * work xs
+
+theorem bit_bound (xs : List (Bool × Bool)) (n : Nat)
+    (h : xs.length ≤ n) : bits xs ≤ 2 * n := by
+  unfold bits work
+  omega

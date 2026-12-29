@@ -1,0 +1,43 @@
+import Bench.Paths
+import Engine.Selection
+
+namespace Workshop.Greedy
+open DijkstraTrial
+
+noncomputable section
+variable {n : ℕ}
+
+def result (g : Graph n) (source : Fin n) :=
+  Engine.Selection.greedy (Paths.candidates g) Prod.snd
+    (fun s p => settle s p.1 p.2) rank (initial source)
+
+theorem result_spec (g : Graph n) (source : Fin n) :
+    (∀ v, Distance g source v (answer (result g source).1 v)) ∧
+      (result g source).2 ≤ rank (initial source) := by
+  classical
+  have h := Engine.Selection.greedy_spec (Paths.candidates g) Prod.snd
+    (fun s p => settle s p.1 p.2) rank (Valid g source) (by
+      intro s ⟨v, d⟩ hs hm hmin
+      have hc : Cross g s d v := Paths.mem_candidates.mp hm
+      refine ⟨settle_valid hs hc ?_, ?_⟩
+      · intro k ⟨u, hu⟩
+        exact hmin (u, k) (Paths.mem_candidates.mpr hu)
+      · have he := Finset.card_erase_of_mem hc.1
+        have hp := Finset.card_pos.mpr ⟨v, hc.1⟩
+        change (s.unseen.erase v).card < s.unseen.card
+        omega) (initial source) (initial_valid g source)
+  refine ⟨?_, h.2.2⟩
+  intro v
+  by_cases hv : v ∈ (result g source).1.unseen
+  · simp only [answer, hv, if_true, Distance]
+    intro k walk
+    obtain ⟨d, ⟨u, hu⟩, _⟩ := cross_le h.1 walk hv
+    have hm := Paths.mem_candidates.mpr hu
+    rw [h.2.1] at hm
+    simp at hm
+  · rw [answer, if_neg hv]
+    change Optimal g source ((result g source).1.dist v) v
+    exact h.1.2 v hv
+
+end
+end Workshop.Greedy

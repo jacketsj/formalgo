@@ -1,0 +1,13 @@
+Source.lean:24:4: error: Type mismatch
+  (((q.tail, []), q.head?), r.length)
+has type
+  ((List ℕ × List ?m.30) × Option ℕ) × ℕ
+but is expected to have type
+  Charged ((List ℕ × List ℕ) × Option ℕ)
+Source.lean:37:12: error: unsolved goals
+case refine_2.none.nil
+hs : True
+r : List ℕ
+⊢ ((sorry ()).value.1.1 ++ (sorry ()).value.1.2.reverse = r.dropLast.reverse ∧ (sorry ()).value.2 = r.getLast?) ∧
+    (sorry ()).cost + (sorry ()).value.1.2.length ≤ 1 + r.length
+Source.lean:37:21: warning: declaration uses `sorry`

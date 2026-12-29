@@ -1,0 +1,77 @@
+Source.lean:79:2: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:82:49: error: Application type mismatch: The argument
+  queueMore
+has type
+  QueueState → Bool
+but is expected to have type
+  QueueState → Prop
+in the application
+  Kernel.iterateCalls startQueue (fun x => 1) queueMore
+Source.lean:85:51: error: Application type mismatch: The argument
+  queueMore
+has type
+  QueueState → Bool
+but is expected to have type
+  QueueState → Prop
+in the application
+  Kernel.runs_calls startQueue (fun x => 1) queueMore
+Source.lean:92:11: error: unsolved goals
+case refine_2.true
+cs todo : List (Option ℕ)
+front rear : List ℕ
+replies : List (Option ℕ)
+hs : queueInv cs { todo := todo, front := front, rear := rear, replies := replies, done := true }
+hm : sorry () { todo := todo, front := front, rear := rear, replies := replies, done := true }
+⊢ queueInv cs (queueNext { todo := todo, front := front, rear := rear, replies := replies, done := true }) ∧
+    queueRank cs (queueNext { todo := todo, front := front, rear := rear, replies := replies, done := true }) <
+        queueRank cs { todo := todo, front := front, rear := rear, replies := replies, done := true } ∧
+      queueFee { todo := todo, front := front, rear := rear, replies := replies, done := true } +
+          queueRank cs (queueNext { todo := todo, front := front, rear := rear, replies := replies, done := true }) ≤
+        queueRank cs { todo := todo, front := front, rear := rear, replies := replies, done := true }
+Source.lean:109:2: error: unsolved goals
+case refine_3.false
+cs todo : List (Option ℕ)
+front rear : List ℕ
+replies : List (Option ℕ)
+hs : replies.reverse ++ listQueue todo (front ++ rear.reverse) = listQueue cs []
+hm : ¬sorry () { todo := todo, front := front, rear := rear, replies := replies, done := false }
+⊢ replies = listQueue cs []
+Source.lean:92:20: warning: This simp argument is unused:
+  queueMore
+
+Hint: Omit it from the simp argument list.
+  simp [̵q̵u̵e̵u̵e̵M̵o̵r̵e̵]̵ ̵at hm
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:96:30: warning: This simp argument is unused:
+  queueMore
+
+Hint: Omit it from the simp argument list.
+  simp_all [queueInv, queueM̵o̵r̵e̵,̵ ̵q̵u̵e̵u̵e̵Next, queueFee, queueRank, listQueue]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:101:34: warning: This simp argument is unused:
+  queueMore
+
+Hint: Omit it from the simp argument list.
+  simp_all [queueInv, q̵u̵e̵u̵e̵M̵o̵r̵e̵,̵ ̵queueNext, queueFee, queueRank, listQueue, List.reverse_cons,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲List.append_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:106:36: warning: This simp argument is unused:
+  queueMore
+
+Hint: Omit it from the simp argument list.
+  simp_all [queueInv, q̵u̵e̵u̵e̵M̵o̵r̵e̵,̵ ̵queueNext, queueFee, queueRank, listQueue, List.reverse_cons,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲List.append_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:111:39: warning: This simp argument is unused:
+  queueMore
+
+Hint: Omit it from the simp argument list.
+  simp_all [queueInv, queueM̵o̵r̵e̵,̵ ̵q̵u̵e̵u̵e̵Answer]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

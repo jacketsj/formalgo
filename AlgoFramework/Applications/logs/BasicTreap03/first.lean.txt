@@ -1,0 +1,277 @@
+import Engine.Basic
+open Engine
+open Engine.Tree
+
+abbrev Label := Nat × Nat
+abbrev T := BinaryTree Label
+def L (a b : Label) : Prop := b.1 < a.1 ∧ a.2 ≤ b.2
+def R (a b : Label) : Prop := a.1 < b.1 ∧ a.2 ≤ b.2
+def D (a b : Label) : Prop := a.1 < b.1
+abbrev V := Valid L R
+
+def cut : Recursive (Nat × T) (T × T) where
+  step x := match x.2 with
+    | .nil => .done (.nil, .nil)
+    | .node a l r =>
+      if a.1 < x.1 then
+        .recur (x.1,r) fun z => (.node a l z.1,z.2)
+      else
+        .recur (x.1,l) fun z => (z.1,.node a z.2 r)
+  rank x := x.2.height
+  decrease x := by
+    rcases x with ⟨k,t⟩
+    cases t with
+    | nil => simp
+    | node a l r =>
+      by_cases h : a.1 < k
+      · simp [h, BinaryTree.height]
+        omega
+      · simp [h, BinaryTree.height]
+        omega
+
+def cutPost (k : Nat) (t : T) (z : T × T) : Prop :=
+  Selection L R (fun a => a.1 < k) t z.1 ∧
+  Selection L R (fun a => k ≤ a.1) t z.2
+
+theorem cutCorrect : cut.Correct₂ (fun _ t => V t) cutPost := by
+  apply Recursive.verify₂
+  intro k t ht
+  cases t with
+  | nil =>
+    simp [cut]
+    exact ⟨Selection.nil L R _, Selection.nil L R _⟩
+  | node a l r =>
+    by_cases h : a.1 < k
+    · simp [cut,h]
+      refine ⟨ht.right, ?_⟩
+      intro z hz
+      have hl : All (fun b : Label => b.1 < k) l :=
+        ht.all_left.mono (fun b hb => by have := hb.1; omega)
+      exact ⟨hz.1.keep_left ht h hl,
+        hz.2.omit_left (by omega) (hl.mono (fun b hb => by omega))⟩
+    · simp [cut,h]
+      refine ⟨ht.left, ?_⟩
+      intro z hz
+      have hr : All (fun b : Label => k ≤ b.1) r :=
+        ht.all_right.mono (fun b hb => by have := hb.1; omega)
+      exact ⟨hz.1.omit_right h (hr.mono (fun b hb => by omega)),
+        hz.2.keep_right ht (by omega) hr⟩
+
+def join : Recursive (T × T) T where
+  step x := match x.1, x.2 with
+    | .nil, t => .done t
+    | s, .nil => .done s
+    | .node a l r, .node b u v =>
+      if a.2 ≤ b.2 then
+        .recur (r,x.2) fun z => .node a l z
+      else
+        .recur (x.1,u) fun z => .node b z v
+  rank x := x.1.height + x.2.height
+  decrease x := by
+    rcases x with ⟨s,t⟩
+    cases s with
+    | nil => simp
+    | node a l r =>
+      cases t with
+      | nil => simp
+      | node b u v =>
+        by_cases h : a.2 ≤ b.2
+        · simp [h, BinaryTree.height]
+          omega
+        · simp [h, BinaryTree.height]
+          omega
+
+theorem heapRoot {a : Label} {l r : T} (h : V (.node a l r)) :
+    All (fun b => a.2 ≤ b.2) (.node a l r) := by
+  intro b hb
+  simp at hb
+  have hL := h.all_left
+  have hR := h.all_right
+  rcases hb with hb | hb | hb
+  · subst b
+    omega
+  · exact (hL b hb).2
+  · exact (hR b hb).2
+
+def joinPre (s t : T) : Prop := V s ∧ V t ∧ Across D s t
+
+theorem joinCorrect : join.Correct₂ joinPre (UnionModel L R) := by
+  apply Recursive.verify₂
+  intro s t ht
+  rcases ht with ⟨hs,ht,ho⟩
+  cases s with
+  | nil =>
+    simp [join]
+    exact UnionModel.nil_left ht
+  | node a l r =>
+    cases t with
+    | nil =>
+      simp [join]
+      exact UnionModel.nil_right hs
+    | node b u v =>
+      by_cases h : a.2 ≤ b.2
+      · simp [join,h]
+        refine ⟨⟨hs.right,ht,ho.left_right⟩,?_⟩
+        intro z hz
+        apply hz.node_left hs
+        intro c hc
+        exact ⟨ho.root_left c hc, Nat.le_trans h (heapRoot ht c hc)⟩
+      · simp [join,h]
+        refine ⟨⟨hs,ht.left,ho.right_left⟩,?_⟩
+        intro z hz
+        apply hz.node_right ht
+        intro c hc
+        exact ⟨ho.root_right c hc, Nat.le_trans (by omega) (heapRoot hs c hc)⟩
+
+theorem cutCharge (k : Nat) (t : T) : (cut.call (k,t)).cost = t.height := by
+  simp [cut, Recursive.call_cost]
+
+theorem joinCharge (s t : T) : (join.call (s,t)).cost = s.height + t.height := by
+  simp [join, Recursive.call_cost]
+
+abbrev Req := Nat × Option Nat
+def start : T := .nil
+def one (a : Label) : T := .node a .nil .nil
+
+def runUpdate (i : Req) (s : T) : Charged (T × Unit) := do
+  let p ← cut.call (i.1,s)
+  let q ← cut.call (i.1+1,p.2)
+  match i.2 with
+  | none =>
+    let z ← join.call (p.1,q.2)
+    pure (z,())
+  | some v =>
+    let u ← join.call (p.1,one (i.1,v))
+    let z ← join.call (u,q.2)
+    pure (z,())
+
+def removeKey (S : Set Label) (k : Nat) : Set Label :=
+  {a ∈ S | a.1 ≠ k}
+def update (x : Set Label × Req) : Set Label × Unit :=
+  let (S,i) := x
+  match i.2 with
+  | none => (removeKey S i.1,())
+  | some v => (insert (i.1,v) (removeKey S i.1),())
+
+def spec := Protocol.action (∅ : Set Label) update
+def size (s : T) : Nat := 5*s.numNodes+2
+
+theorem sep : Tree.Separated L R := by
+  constructor
+  · intro x h
+    have := h.1
+    omega
+  · intro x h
+    have := h.1
+    omega
+  · intro x y h g
+    have := h.1
+    have := g.1
+    omega
+
+theorem localUpdate (s : T) (S : Set Label) (hs : Model L R s S)
+    (k : Nat) (p : Option Nat) :
+    (runUpdate (k,p) s).Ensures
+      (fun y c => Model L R y.1 (update (S,(k,p))).1 ∧
+        y.2 = (update (S,(k,p))).2 ∧ c ≤ size s) := by
+  let a := cut.eval (k,s)
+  let b := cut.eval (k+1,a.2)
+  have ha : cutPost k s a := cutCorrect k s hs.valid
+  have hb : cutPost (k+1) a.2 b := cutCorrect (k+1) a.2 ha.2.model.valid
+  have h1 := ha.1.height
+  have h2 := ha.2.height
+  have h3 := hb.2.height
+  have hn := BinaryTree.height_le_numNodes s
+  have hA : contents a.1 = {x ∈ S | x.1 < k} := (ha.1.on hs).eq
+  have hB : contents a.2 = {x ∈ S | k ≤ x.1} := (ha.2.on hs).eq
+  have hC : contents b.2 = {x ∈ {x ∈ S | k ≤ x.1} | k+1 ≤ x.1} :=
+    (hb.2.on (ha.2.on hs)).eq
+  cases p with
+  | none =>
+    have hOrder : Across D a.1 b.2 := by
+      intro x hx y hy
+      rw [hA] at hx
+      rw [hC] at hy
+      simp only [Set.mem_sep_iff] at hx hy
+      change x.1 < y.1
+      omega
+    let z := join.eval (a.1,b.2)
+    have hz : UnionModel L R a.1 b.2 z :=
+      joinCorrect a.1 b.2 ⟨ha.1.model.valid,hb.2.model.valid,hOrder⟩
+    unfold Charged.Ensures
+    simp only [runUpdate, Charged.bind_cost, Charged.bind_value,
+      Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+      Recursive.call_value]
+    change Model L R z (removeKey S k) ∧ () = () ∧
+      s.height + (a.2.height + (a.1.height+b.2.height+0)) ≤ size s
+    refine ⟨⟨hz.model.valid,?_⟩,rfl,?_⟩
+    · rw [hz.model.eq, hA, hC]
+      ext x
+      simp [removeKey]
+      omega
+    · unfold size
+      omega
+  | some v =>
+    have hOne : Model L R (one (k,v)) ({(k,v)} : Set Label) := Model.one L R _
+    have hOrder : Across D a.1 (one (k,v)) := by
+      intro x hx y hy
+      rw [hA] at hx
+      rw [hOne.eq] at hy
+      simp only [Set.mem_sep_iff, Set.mem_singleton_iff] at hx hy
+      subst y
+      exact hx.2
+    let u := join.eval (a.1,one (k,v))
+    have hu : UnionModel L R a.1 (one (k,v)) u :=
+      joinCorrect a.1 (one (k,v)) ⟨ha.1.model.valid,hOne.valid,hOrder⟩
+    have hU := hu.height
+    have hOrder2 : Across D u b.2 := by
+      intro x hx y hy
+      rw [hu.model.eq,hA,hOne.eq] at hx
+      rw [hC] at hy
+      simp only [Set.mem_union,Set.mem_sep_iff,Set.mem_singleton_iff] at hx hy
+      change x.1 < y.1
+      rcases hx with hx | hx
+      · omega
+      · subst x
+        omega
+    let z := join.eval (u,b.2)
+    have hz : UnionModel L R u b.2 z :=
+      joinCorrect u b.2 ⟨hu.model.valid,hb.2.model.valid,hOrder2⟩
+    unfold Charged.Ensures
+    simp only [runUpdate, Charged.bind_cost, Charged.bind_value,
+      Charged.pure_cost, Charged.pure_value, Recursive.call_cost,
+      Recursive.call_value]
+    change Model L R z (insert (k,v) (removeKey S k)) ∧ () = () ∧
+      s.height+(a.2.height+(a.1.height+(one (k,v)).height+
+        (u.height+b.2.height+0))) ≤ size s
+    refine ⟨⟨hz.model.valid,?_⟩,rfl,?_⟩
+    · rw [hz.model.eq,hu.model.eq,hA,hOne.eq,hC]
+      ext x
+      simp [removeKey]
+      grind
+    · simp [one, BinaryTree.height] at hU ⊢
+      unfold size
+      omega
+
+theorem ok : PricedSimulation start runUpdate spec (Model L R) size 5 := by
+  apply PricedSimulation.action
+  · exact Model.nil L R
+  · intro i s m t hs ht
+    rcases i with ⟨k,p⟩
+    cases p with
+    | none =>
+      have h := ht.nodes_le hs sep (by intro x hx; exact hx.1)
+      unfold size
+      omega
+    | some v =>
+      have h := ht.nodes_le_insert hs sep (by
+        intro x hx
+        change x ∈ insert (k,v) (removeKey m k) at hx
+        simp [removeKey] at hx ⊢
+        tauto)
+      unfold size
+      omega
+  · intro i s m hs
+    rcases i with ⟨k,p⟩
+    exact localUpdate s m hs k p
+-- build_all verified from ok

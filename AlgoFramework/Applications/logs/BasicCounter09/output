@@ -1,0 +1,26 @@
+Source.lean:35:62: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:64:57: warning: This simp argument is unused:
+  List.sum_replicate_nat
+
+Hint: Omit it from the simp argument list.
+  simp [start, view, spec, credit, List.map_replicate, L̵i̵s̵t̵.̵s̵u̵m̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵_̵n̵a̵t̵,̵bitWeight,
+        weighted.replicate_zero 2 bitWeight false (by rfl)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := fun x ys => (spec x.2).accepts x.1 ys } fun i => C * MachineKit.Control.total work i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin { valid := fun x ys => (spec x.2).accepts x.1 ys }
+      fun i => C * MachineKit.Control.total work i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := fun x ys => (spec x.2).accepts x.1 ys }
+      fun i => C * MachineKit.Control.total work i

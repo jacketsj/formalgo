@@ -1,0 +1,96 @@
+import Applications.Feasibility
+import Engine.IterationDriver
+
+open MeasureTheory EllipsoidCuts FeasibilityTrial Engine.Progress Engine.IterationDriver
+
+namespace Descent
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {K : Set E}
+
+/-- A normalized cut that retains the feasible part of the current region. -/
+def Transition (m : ℕ) (K : Set E) (a b : Chart E) : Prop :=
+  ∃ e : E, ‖e‖ = 1 ∧ K ∩ region a.point ⊆ retained a.point e ∧ b = update m a e
+
+private theorem update_point (m : ℕ) (a : Chart E) (e u : E) :
+    (update m a e).point u = a.point (cutMap m e u) := by
+  simp [Chart.point, update, cutMap_eq_shift_add_linear, map_add, add_assoc]
+
+private theorem initial_contains {R : ℝ} (hR : 0 < R)
+    (outer : K ⊆ Metric.closedBall 0 R) : K ⊆ region (initial R : Chart E).point := by
+  intro x hx
+  have hn : ‖x‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using outer hx
+  refine ⟨R⁻¹ • x, ?_, ?_⟩
+  · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR), ← div_eq_inv_mul]
+    exact (div_le_iff₀ hR).mpr (by simpa using hn)
+  · simp [initial, Chart.point, smul_smul, hR.ne']
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- The determinant of the chart axis contracts at each retained central cut.
+The inner ball supplies the positive floor. -/
+noncomputable def certificate (μ : Measure E) [μ.IsAddHaarMeasure]
+    {p : ℕ} (hdim : Module.finrank ℝ E = p + 1) (hp : 1 ≤ p)
+    {r : ℝ} (hr : 0 < r) {z : E} (innerBall : Metric.closedBall z r ⊆ K)
+    (Success : Chart E → Prop) :
+    LogDescent (Transition (p + 1) K) Success where
+  invariant a := K ⊆ region a.point
+  potential a := |LinearMap.det a.axis|
+  floor := r ^ Module.finrank ℝ E
+  ratio := axisRatio (p + 1)
+  rate := 1 / (2 * (((p + 1 : ℕ) : ℝ) + 1))
+  floor_pos := pow_pos hr _
+  ratio_pos := axisRatio_pos _ (by omega)
+  rate_pos := by positivity
+  log_ratio := by
+    rw [neg_div]
+    exact log_axisRatio _ (by omega)
+  floor_le a ha := det_ge_of_innerBall μ a.axis hr (innerBall.trans ha)
+  progress := by
+    intro a b ha _ hab
+    obtain ⟨e, he, hretained, rfl⟩ := hab
+    constructor
+    · intro x hx
+      obtain ⟨u, hu, eq⟩ := cut_contains (p + 1) (by omega) a.point he (hretained ⟨hx, ha hx⟩)
+      exact ⟨u, hu, (update_point _ _ _ _).trans eq⟩
+    · change |LinearMap.det (a.axis.comp (cutLinear (p + 1) e))| ≤ _
+      rw [LinearMap.det_comp, abs_mul, det_cutLinear he hdim,
+        abs_of_pos (axisRatio_pos _ (by omega))]
+
+/-- The oracle's accepted branch supplies a membership proof for the center. -/
+def Accepted (oracle : Oracle K) (a : Chart E) : Prop :=
+  ∃ h : PLift (a.center ∈ K), oracle a = .inr h
+
+def stop (oracle : Oracle K) (a : Chart E) : Bool :=
+  match oracle a with
+  | .inl _ => false
+  | .inr _ => true
+
+noncomputable def implementation (μ : Measure E) [μ.IsAddHaarMeasure]
+    {p : ℕ} (hdim : Module.finrank ℝ E = p + 1) (hp : 1 ≤ p)
+    (oracle : Oracle K) {r R : ℝ} (hr : 0 < r) (hR : 0 < R)
+    {z : E} (innerBall : Metric.closedBall z r ⊆ K) (outer : K ⊆ Metric.closedBall 0 R) :
+    Implementation (certificate μ hdim hp hr innerBall (Accepted oracle)) (Chart E) where
+  project := id
+  initial := initial R
+  stop := stop oracle
+  step := step (p + 1) oracle
+  initial_valid := initial_contains hR outer
+  stop_iff a := by
+    cases h : oracle a <;> simp [stop, Accepted, h]
+  step_sound a _ hs := by
+    cases h : oracle a with
+    | inl e => exact ⟨e.val, e.property.1, e.property.2, by simp [step, h]⟩
+    | inr hmem => simp [stop, h] at hs
+
+theorem run_feasible (μ : Measure E) [μ.IsAddHaarMeasure]
+    {p : ℕ} (hdim : Module.finrank ℝ E = p + 1) (hp : 1 ≤ p)
+    (oracle : Oracle K) {r R : ℝ} (hr : 0 < r) (hR : 0 < R)
+    {z : E} (innerBall : Metric.closedBall z r ⊆ K) (outer : K ⊆ Metric.closedBall 0 R) :
+    let impl := implementation μ hdim hp oracle hr hR innerBall outer
+    (impl.run impl.budget).center ∈ K := by
+  let impl := implementation μ hdim hp oracle hr hR innerBall outer
+  obtain ⟨h, _⟩ := impl.run_budget_correct.1
+  exact h.down
+
+end Descent

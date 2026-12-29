@@ -1,0 +1,77 @@
+import Engine.Basic
+open Engine
+
+def runsMeaning : List (Nat × Nat) → List Nat
+  | [] => []
+  | p :: ps => List.replicate p.2 p.1 ++ runsMeaning ps
+
+def decodeRuns (xs : List (Nat × Nat)) : List Nat :=
+  xs.flatMap (fun p => List.replicate p.2 p.1)
+
+theorem decodeRuns_ok (xs : List (Nat × Nat)) : decodeRuns xs = runsMeaning xs := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih =>
+    simp only [decodeRuns, List.flatMap_cons, runsMeaning] at *
+    rw [ih]
+
+def decodeRunsWork (xs : List (Nat × Nat)) : Nat :=
+  xs.length + (xs.map (fun p => p.2)).sum
+
+-- build_all decodeRunsResult within decodeRunsWork for decodeRuns from decodeRuns_ok
+
+def runStep (a : Nat) (s : List (Nat × Nat)) : List (Nat × Nat) :=
+  match s with
+  | [] => [(a, 1)]
+  | p :: rest =>
+    if a = p.1 then (p.1, p.2 + 1) :: rest else (a, 1) :: p :: rest
+
+theorem meaning_step (a : Nat) (s : List (Nat × Nat)) :
+    runsMeaning (runStep a s) = a :: runsMeaning s := by
+  cases s with
+  | nil => simp [runStep, runsMeaning]
+  | cons p rest =>
+    rcases p with ⟨v, n⟩
+    by_cases h : a = v
+    · subst a
+      simp [runStep, runsMeaning, List.replicate_succ]
+    · simp [runStep, h, runsMeaning]
+
+theorem linked_step (a : Nat) (s : List (Nat × Nat))
+    (hs : Linked (fun p : Nat × Nat => 0 < p.2) (fun p q => p.1 ≠ q.1) s) :
+    Linked (fun p : Nat × Nat => 0 < p.2) (fun p q => p.1 ≠ q.1) (runStep a s) := by
+  cases s with
+  | nil => simp [runStep]
+  | cons p rest =>
+    rcases p with ⟨v, n⟩
+    by_cases h : a = v
+    · subst a
+      have hh : runStep v ((v, n) :: rest) = (v, n + 1) :: rest := by
+        simp [runStep]
+      rw [hh]
+      exact hs.replace (by simp) (by intro c hc; exact hc)
+    · have hh : runStep a ((v, n) :: rest) = (a, 1) :: (v, n) :: rest := by
+        simp [runStep, h]
+      rw [hh]
+      exact hs.prepend (by simp) h
+
+def encodeRuns (xs : List Nat) : List (Nat × Nat) :=
+  xs.foldr runStep []
+
+theorem encodeRuns_ok (xs : List Nat) :
+    runsMeaning (encodeRuns xs) = xs ∧
+    Linked (fun p : Nat × Nat => 0 < p.2) (fun p q => p.1 ≠ q.1) (encodeRuns xs) := by
+  unfold encodeRuns
+  induction xs with
+  | nil => simp [runsMeaning]
+  | cons a xs ih =>
+    simp only [List.foldr_cons]
+    exact ⟨by rw [meaning_step, ih.1], linked_step a _ ih.2⟩
+
+theorem runs_lossless (xs : List Nat) : decodeRuns (encodeRuns xs) = xs := by
+  rw [decodeRuns_ok]
+  exact (encodeRuns_ok xs).1
+
+def encodeRunsWork (xs : List Nat) : Nat := xs.length
+
+-- build_all encodeRunsResult within encodeRunsWork for encodeRuns from encodeRuns_ok

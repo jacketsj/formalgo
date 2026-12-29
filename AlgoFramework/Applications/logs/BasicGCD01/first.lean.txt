@@ -1,0 +1,82 @@
+import Engine.Basic
+
+open Engine
+
+def euclidSpec (x : Nat × Nat) (g : Nat) : Prop :=
+  ∀ d : Nat, d ∣ g ↔ d ∣ x.1 ∧ d ∣ x.2
+
+def euclidInit (x : Nat × Nat) : Nat × Nat := x
+
+def euclidMore (s : Nat × Nat) : Prop := 0 < s.2
+
+def euclidNext (s : Nat × Nat) : Nat × Nat := (s.2, s.1 % s.2)
+
+def euclidAnswer (s : Nat × Nat) : Nat := s.1
+
+def euclidInv (x s : Nat × Nat) : Prop :=
+  ∀ d : Nat, (d ∣ s.1 ∧ d ∣ s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+
+theorem euclidInitial (x : Nat × Nat) : euclidInv x (euclidInit x) :=
+  fun _ => Iff.rfl
+
+theorem euclidPreserve (x s : Nat × Nat) (hs : euclidInv x s)
+    (_h : euclidMore s) : euclidInv x (euclidNext s) := by
+  intro d
+  change (d ∣ s.2 ∧ d ∣ s.1 % s.2) ↔ (d ∣ x.1 ∧ d ∣ x.2)
+  apply Iff.trans _ (hs d)
+  constructor
+  · rintro ⟨hb, hr⟩
+    exact ⟨(Nat.dvd_mod_iff hb).mp hr, hb⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨hb, (Nat.dvd_mod_iff hb).mpr ha⟩
+
+theorem euclidHalf (x s : Nat × Nat) (_hs : euclidInv x s)
+    (h : euclidMore s) (hn : euclidMore (euclidNext s))
+    (_hnn : euclidMore (euclidNext (euclidNext s))) :
+    2 * (euclidNext (euclidNext s)).2 ≤ s.2 := by
+  change 2 * (s.2 % (s.1 % s.2)) ≤ s.2
+  have hr : s.1 % s.2 < s.2 := Nat.mod_lt _ h
+  have hp : 0 < s.1 % s.2 := hn
+  have hrr := Nat.mod_lt s.2 hp
+  by_cases hh : 2 * (s.1 % s.2) ≤ s.2
+  · omega
+  · rw [Nat.mod_eq_sub_mod (Nat.le_of_lt hr)]
+    rw [Nat.mod_eq_of_lt (by omega : s.2 - s.1 % s.2 < s.1 % s.2)]
+    omega
+
+theorem euclidFinish (x s : Nat × Nat) (hs : euclidInv x s)
+    (h : ¬ euclidMore s) : euclidSpec x (euclidAnswer s) := by
+  intro d
+  have hz : s.2 = 0 := by
+    change ¬ 0 < s.2 at h
+    omega
+  calc
+    d ∣ euclidAnswer s ↔ d ∣ s.1 ∧ d ∣ s.2 := by
+      simp [euclidAnswer, hz, Nat.dvd_zero]
+    _ ↔ _ := hs d
+
+theorem euclidRounds :
+    (Kernel.recurrence euclidInit euclidMore (Kernel.act euclidNext) euclidAnswer).RunsIn
+      euclidSpec (fun x => x.2.log2) :=
+  Kernel.runs_halving₂ euclidInit euclidMore euclidNext euclidAnswer euclidInv
+    (fun s => s.2) euclidInitial euclidPreserve (fun _ _ _ h => h)
+    euclidHalf euclidFinish
+
+def euclidUpper (s : Nat × Nat) : Nat := s.1
+
+def euclidLower (s : Nat × Nat) : Nat := s.2
+
+def euclidPeak (s : Nat × Nat) : Nat := if s.1 ≤ s.2 then s.2 else s.1
+
+theorem euclidFits (s : Nat × Nat) (h : euclidMore s) :
+    euclidUpper s ≤ euclidPeak s ∧ euclidPeak (euclidNext s) ≤ euclidLower s ∧
+      euclidPeak (euclidNext s) ≤ euclidPeak s := by
+  have hr : s.1 % s.2 < s.2 := Nat.mod_lt _ h
+  have hnr : ¬ s.2 ≤ s.1 % s.2 := by omega
+  by_cases he : s.1 ≤ s.2
+  · simp [euclidUpper, euclidLower, euclidPeak, euclidNext, he, hnr]
+  · have hle : s.2 ≤ s.1 := by omega
+    simp [euclidUpper, euclidLower, euclidPeak, euclidNext, he, hnr, hle]
+
+def euclidFull := euclidRounds.scales euclidUpper euclidLower euclidPeak euclidFits
+-- build_all verified from euclidFull

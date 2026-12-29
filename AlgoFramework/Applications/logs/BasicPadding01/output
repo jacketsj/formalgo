@@ -1,0 +1,48 @@
+Source.lean:80:20: error(lean.unknownIdentifier): Unknown constant `Engine.Bounded.allBelow_fin.mp`
+Source.lean:79:14: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp [h̵,̵ ̵padCandidate, ha, c]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:128:14: error(lean.unknownIdentifier): Unknown constant `Engine.Bounded.allBelow_fin.mpr`
+Source.lean:129:14: error: No goals to be solved
+Source.lean:124:58: error: unsolved goals
+a : PaddingData
+D : ℕ
+inst✝¹ : NeZero a.n
+inst✝ : NeZero D
+y : List ℕ
+q : ℚ
+zero : ∀ (v : Fin a.n), pd a ↑v ↑v = 0
+symm : ∀ (v w : Fin a.n), pd a ↑v ↑w = pd a ↑w ↑v
+triangle : ∀ (u v w : Fin a.n), pd a ↑u ↑w ≤ pd a ↑u ↑v + pd a ↑v ↑w
+xbound : ∀ (c v : Fin a.n), px a ↑c ↑v ≤ D
+ybound : ∀ (c v : Fin a.n), padY a y c v ≤ D
+capacity : ∀ (v : Fin a.n), ∑ c, px a ↑c ↑v ≤ D
+coverage : ∀ (v : Fin a.n), q ≤ (∑ c, ↑(padY a y c v)) / ↑D
+contain : ∀ (c v w : Fin a.n), pd a ↑v ↑w ≤ 2 * a.r → padY a y c v ≤ px a ↑c ↑w
+v : Fin a.n
+law : Law (Fin a.n × Fin D) := (uniform (Fin a.n)).product (uniform (Fin D))
+G : Fin a.n × Fin D → Prop := fun z => ↑z.2 < padY a y z.1 v
+B : Fin a.n × Fin D → Prop := fun z => ↑z.2 < px a ↑z.1 ↑v
+this✝ : DecidablePred G := fun z => (↑z.2).decLt (padY a y z.1 v)
+this : DecidablePred B := fun z => (↑z.2).decLt (px a ↑z.1 ↑v)
+hv : pd a ↑v ↑v ≤ a.r
+sub : ∀ (z : Fin a.n × Fin D), G z → B z
+z : Fin a.n × Fin D
+xs : List (Fin a.n × Fin D)
+hz : G z
+w : Fin a.n
+hw : pd a ↑v ↑w ≤ a.r
+hall : Bounded.allBelow a.n fun u => pd a (↑w) u ≤ a.r → ↑z.2 < px a (↑z.1) u
+⊢ (FirstValue.pick 0 (List.range a.n) fun i => if pd a (↑w) i ≤ a.r → ↑z.2 < px a (↑z.1) i then 0 else 1) = 0
+Source.lean:145:13: error(lean.unknownIdentifier): Unknown constant `Engine.Bounded.allBelow_fin.mp`
+Source.lean:132:45: warning: This simp argument is unused:
+  hall
+
+Hint: Omit it from the simp argument list.
+  simp [padCandidate, padDraw, z.1.isLt,̵ ̵h̵a̵l̵l̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

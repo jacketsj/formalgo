@@ -1,0 +1,28 @@
+import CompilerLab.Coin
+
+open CompilerLab
+
+namespace RandomIndex
+
+def choose : ℕ → Coin (Option (Fin 3))
+  | 0 => .done none
+  | n + 1 => .flip (.flip (.done (some 0)) (.done (some 1)))
+      (.flip (.done (some 2)) (choose n))
+
+theorem bit_bound (n : ℕ) : (choose n).bits ≤ 2 * n := by
+  induction n with
+  | zero => simp [choose, Coin.bits]
+  | succ n ih => simp only [choose, Coin.bits]; omega
+
+def failure (x : Option (Fin 3)) (_ : ℕ) : ℚ := if x = none then 1 else 0
+
+theorem failure_exact (n : ℕ) : (choose n).expect failure = (1 / 4 : ℚ) ^ n := by
+  induction n with
+  | zero => simp [choose, Coin.expect, failure]
+  | succ n ih =>
+    simp only [choose, Coin.expect, failure, Option.some_ne_none, if_false]
+    change (0 + 0) / 2 / 2 + ((0 + (choose n).expect (fun x _ => if x = none then 1 else 0)) / 2) / 2 = _
+    rw [show (fun x (_ : ℕ) => if x = none then (1 : ℚ) else 0) = failure from rfl, ih, pow_succ]
+    ring
+
+end RandomIndex

@@ -1,0 +1,16 @@
+import Engine.AccessEmit
+import Engine.AccessDriver
+import Engine.AccessQuote
+
+namespace Engine.Access
+open Formalgo
+
+theorem Tree.linear (t : Tree) :
+    ∃ C : ℕ, (tdWordRAM (operations (driver (t.emit 0)))).SolvableWithin (spec t.request)
+      (fun p => C * MachineKit.length p) := Access.linear t.implements
+
+@[machine_frontend Engine.Access.spec]
+def compile : MachineKit.Frontend := fun s => do
+  return Lean.mkApp (Lean.mkConst ``Tree.linear) (← quoteRequest s.appArg!)
+
+end Engine.Access

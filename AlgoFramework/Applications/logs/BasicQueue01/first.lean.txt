@@ -1,0 +1,113 @@
+import Engine.Basic
+open Engine
+
+structure QueueState where
+  todo : List (Option Nat)
+  front : List Nat
+  rear : List Nat
+  replies : List (Option Nat)
+  done : Bool
+
+-- A request is some n for enqueue n, and none for dequeue.
+-- Enqueue has no returned element. A dequeue returns its optional element.
+def listQueue : List (Option Nat) → List Nat → List (Option Nat)
+  | [], _ => []
+  | some n :: cs, q => none :: listQueue cs (q ++ [n])
+  | none :: cs, q => q.head? :: listQueue cs q.tail
+
+def startQueue (cs : List (Option Nat)) : QueueState :=
+  ⟨cs, [], [], [], false⟩
+
+def queueMore (s : QueueState) : Bool := !s.done
+
+def takeFront (r : List Nat) : Option Nat × List Nat :=
+  match r with
+  | [] => (none, [])
+  | n :: ns => (some n, ns)
+
+@[simp] theorem takeFront_reply (r : List Nat) :
+    (takeFront r).1 = r.head? := by
+  cases r <;> rfl
+
+@[simp] theorem takeFront_state (r : List Nat) :
+    (takeFront r).2 = r.tail := by
+  cases r <;> rfl
+
+def queueNext (s : QueueState) : QueueState :=
+  match s.todo with
+  | [] => { s with replies := s.replies.reverse, done := true }
+  | some n :: cs =>
+      { s with todo := cs, rear := n :: s.rear, replies := none :: s.replies }
+  | none :: cs =>
+      match s.front with
+      | [] =>
+          let p := takeFront s.rear.reverse
+          { s with todo := cs, front := p.2, rear := [],
+                   replies := p.1 :: s.replies }
+      | n :: ns =>
+          { s with todo := cs, front := ns, replies := some n :: s.replies }
+
+def queueFee (s : QueueState) : Nat :=
+  match s.todo with
+  | [] => 2 * s.replies.length + 1
+  | some _ :: _ => 1
+  | none :: _ =>
+      match s.front with
+      | [] => 2 * s.rear.length + 1
+      | _ :: _ => 1
+
+def queueAnswer (s : QueueState) : List (Option Nat) := s.replies
+
+def queueInv (cs : List (Option Nat)) (s : QueueState) : Prop :=
+  if s.done then
+    s.replies = listQueue cs []
+  else
+    s.replies.reverse ++ listQueue s.todo (s.front ++ s.rear.reverse) =
+      listQueue cs []
+
+-- Stored credit pays for every element transferred from the rear
+-- and for the final reversal of the reply list.
+def queueRank (_ : List (Option Nat)) (s : QueueState) : Nat :=
+  if s.done then 0 else
+    8 * s.todo.length + 3 * s.rear.length + 2 * s.replies.length + 2
+
+def work (cs : List (Option Nat)) : Nat :=
+  1 + queueRank cs (startQueue cs)
+
+theorem work_linear (cs : List (Option Nat)) : work cs = 8 * cs.length + 3 := by
+  simp [work, queueRank, startQueue]
+  <;> omega
+
+theorem correct :
+    (Kernel.iterateCalls startQueue (fun _ => 1) queueMore queueNext queueFee
+      queueAnswer).RunsIn (fun cs output => output = listQueue cs []) work := by
+  unfold work
+  refine Kernel.runs_calls startQueue (fun _ => 1) queueMore queueNext queueFee
+    queueAnswer queueInv queueRank ?_ ?_ ?_
+  · intro cs
+    simp [queueInv, startQueue]
+  · intro cs s hs hm
+    rcases s with ⟨todo, front, rear, replies, done⟩
+    cases done with
+    | true => simp [queueMore] at hm
+    | false =>
+      cases todo with
+      | nil =>
+          simp_all [queueInv, queueMore, queueNext, queueFee, queueRank, listQueue]
+          <;> omega
+      | cons i todo =>
+          cases i with
+          | some n =>
+              simp_all [queueInv, queueMore, queueNext, queueFee, queueRank,
+                listQueue, List.reverse_cons, List.append_assoc]
+              <;> omega
+          | none =>
+              cases front <;>
+                simp_all [queueInv, queueMore, queueNext, queueFee, queueRank,
+                  listQueue, List.reverse_cons, List.append_assoc]
+              <;> omega
+  · intro cs s hs hm
+    rcases s with ⟨todo, front, rear, replies, done⟩
+    cases done <;> simp_all [queueInv, queueMore, queueAnswer]
+
+-- build_all verified within work from correct

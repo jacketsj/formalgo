@@ -1,0 +1,122 @@
+Source.lean:69:4: error: unsolved goals
+case pos.refine_1
+a : PartitionInput
+R : ℕ
+x : Fin a.n → Fin a.n → ℕ
+hzero : ∀ (v : Fin a.n), _root_.dist a ↑v ↑v = 0
+hsupport : ∀ (c v : Fin a.n), 0 < x c v → _root_.dist a ↑c ↑v ≤ R
+hlocal : ∀ (u v : Fin a.n), _root_.dist a ↑u ↑v ≤ 2 * a.r → ∀ (c : Fin a.n), lowerEntry a ↑c ↑u ≤ x c v
+v : Fin a.n
+k : ℕ := FirstValue.pick 0 a.draws (candidate a ↑v)
+hout : (result a)[↑v]? = some (vertexLabel a a.draws ↑v)
+hk : k = 0
+⊢ ¬FirstValue.pick 0 a.draws (candidate a ↑v) = 0 → FirstValue.pick 0 a.draws (candidate a ↑v) - 1 = ↑v
+Source.lean:89:10: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  FirstValue.pick 0 a.draws (candidate a ↑v)
+in the target expression
+  k = ↑c + 1
+
+a : PartitionInput
+R : ℕ
+x : Fin a.n → Fin a.n → ℕ
+hzero : ∀ (v : Fin a.n), _root_.dist a ↑v ↑v = 0
+hsupport : ∀ (c v : Fin a.n), 0 < x c v → _root_.dist a ↑c ↑v ≤ R
+hlocal : ∀ (u v : Fin a.n), _root_.dist a ↑u ↑v ≤ 2 * a.r → ∀ (c : Fin a.n), lowerEntry a ↑c ↑u ≤ x c v
+v : Fin a.n
+k : ℕ := FirstValue.pick 0 a.draws (candidate a ↑v)
+hout : (result a)[↑v]? = some (vertexLabel a a.draws ↑v)
+hk : ¬k = 0
+z : ℕ × ℕ
+left✝ : z ∈ a.draws
+hz : candidate a (↑v) z = FirstValue.pick 0 a.draws (candidate a ↑v)
+hcand : candidate a (↑v) z ≠ 0
+hguard : z.1 < a.n ∧ Bounded.someBelow a.n fun u => _root_.dist a u ↑v ≤ a.r ∧ z.2 < lowerEntry a z.1 u
+c : Fin a.n := ⟨z.1, ⋯⟩
+u : Fin a.n
+hu : _root_.dist a ↑u ↑v ≤ a.r ∧ z.2 < lowerEntry a z.1 ↑u
+hx : lowerEntry a ↑c ↑u ≤ x c v
+hnear : _root_.dist a ↑c ↑v ≤ R
+⊢ k = ↑c + 1
+Source.lean:70:25: warning: This simp argument is unused:
+  ← show k = _ from rfl
+
+Hint: Omit it from the simp argument list.
+  simp [vertexLabel, ←̵ ̵s̵h̵o̵w̵ ̵k̵ ̵=̵ ̵_̵ ̵f̵r̵o̵m̵ ̵r̵f̵l̵,̵ ̵hk]
+
+Note: Simp arguments with `←` have the additional effect of removing the other direction from the simp set, even if the simp argument itself is unused. If the hint above does not work, try replacing `←` with `-` to only get that effect and silence this warning.
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:70:48: warning: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  simp [vertexLabel, ← show k = _ from rfl,̵ ̵h̵k̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:94:10: warning: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  simp [hk̵,̵ ̵h̵c]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:107:44: error: Invalid simp theorem: Expected a proposition, but found
+  PartitionInput → ℕ → ℕ → ℕ
+Source.lean:107:2: error: Type mismatch: After simplification, term
+  (ok (withDraws a xs)).right v
+ has type
+  @Eq (Option ℕ)
+    (result { n := a.n, r := a.r, distances := a.distances, lower := a.lower, draws := List.map encodeDraw xs })[↑v]?
+    (some
+      (if
+          (FirstValue.pick 0 xs fun x =>
+              if
+                  (encodeDraw x).1 < a.n ∧
+                    Bounded.someBelow a.n fun i =>
+                      _root_.dist
+                            { n := a.n, r := a.r, distances := a.distances, lower := a.lower,
+                              draws := List.map encodeDraw xs }
+                            i ↑v ≤
+                          a.r ∧
+                        (encodeDraw x).2 < Rectangle.read a.n a.lower (encodeDraw x).1 i then
+                (encodeDraw x).1 + 1
+              else 0) =
+            0 then
+        ↑v
+      else
+        (FirstValue.pick 0 xs fun x =>
+            if
+                (encodeDraw x).1 < a.n ∧
+                  Bounded.someBelow a.n fun i =>
+                    _root_.dist
+                          { n := a.n, r := a.r, distances := a.distances, lower := a.lower,
+                            draws := List.map encodeDraw xs }
+                          i ↑v ≤
+                        a.r ∧
+                      (encodeDraw x).2 < Rectangle.read a.n a.lower (encodeDraw x).1 i then
+              (encodeDraw x).1 + 1
+            else 0) -
+          1))
+but is expected to have type
+  @Eq (Option ℕ)
+    (result { n := a.n, r := a.r, distances := a.distances, lower := a.lower, draws := List.map encodeDraw xs })[↑v]?
+    (some
+      (if
+          (FirstValue.pick 0 xs fun x =>
+              if
+                  (encodeDraw x).1 < a.n ∧
+                    Bounded.someBelow a.n fun i =>
+                      _root_.dist a i ↑v ≤ a.r ∧ (encodeDraw x).2 < Rectangle.read a.n a.lower (encodeDraw x).1 i then
+                (encodeDraw x).1 + 1
+              else 0) =
+            0 then
+        ↑v
+      else
+        (FirstValue.pick 0 xs fun x =>
+            if
+                (encodeDraw x).1 < a.n ∧
+                  Bounded.someBelow a.n fun i =>
+                    _root_.dist a i ↑v ≤ a.r ∧ (encodeDraw x).2 < Rectangle.read a.n a.lower (encodeDraw x).1 i then
+              (encodeDraw x).1 + 1
+            else 0) -
+          1))

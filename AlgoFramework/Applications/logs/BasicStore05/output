@@ -1,0 +1,124 @@
+Source.lean:88:17: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdOp, h, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.pure_cost, Recursive.call_cost, vdLookupRank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:88:36: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdOp, h, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵
+  ̵ ̵ ̵ ̵ ̵Recursive.call_cost, vdLookupRank]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:105:20: warning: This simp argument is unused:
+  Charged.bind_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate, vdSize, hr, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵c̵o̵s̵t̵,̵ ̵Charged.bind_value,
+        Charged.pure_cost, Charged.pure_value, Recursive.call_cost, Recursive.call_value,
+  ̲  ̲ ̲ ̲ ̲ ̲vdLookupRank, vdLookupCorrect]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:105:39: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate, vdSize, hr, Charged.bind_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵Charged.pure_cost, Charged.pure_value, Recursive.call_cost, Recursive.call_value,
+        vdLookupRank, vdLookupCorrect]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:106:8: warning: This simp argument is unused:
+  Charged.pure_cost
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate, vdSize, hr, Charged.bind_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲Charged.bind_value, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵c̵o̵s̵t̵,̵ ̵Charged.pure_value, Recursive.call_cost, Recursive.call_value,
+  ̲  ̲ ̲ ̲ ̲ ̲vdLookupRank, vdLookupCorrect]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:106:27: warning: This simp argument is unused:
+  Charged.pure_value
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate, vdSize, hr, Charged.bind_cost,
+  ̲  ̲ ̲ ̲ ̲ ̲Charged.bind_value, Charged.pure_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵v̵a̵l̵u̵e̵,̵ ̵Recursive.call_cost, Recursive.call_value,
+  ̲  ̲ ̲ ̲ ̲ ̲vdLookupRank, vdLookupCorrect]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:110:25: warning: This simp argument is unused:
+  hr
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate, vdSize, vdMap, h̵r̵,̵ ̵hp,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, Charged.pure_value, funext_iff]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:111:30: warning: This simp argument is unused:
+  funext_iff
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate, vdSize, vdMap, hr, hp,
+  ̲  ̲ ̲ ̲ ̲ ̲ ̲ ̲Charged.pure_cost, C̵h̵a̵r̵g̵e̵d̵.̵p̵u̵r̵e̵_̵v̵a̵l̵u̵e̵,̵ ̵f̵u̵n̵e̵x̵t̵_̵i̵f̵f̵]̵C̲h̲a̲r̲g̲e̲d̲.̲p̲u̲r̲e̲_̲v̲a̲l̲u̲e̲]̲
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:114:20: warning: This simp argument is unused:
+  hr
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+  ̵  ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵vdSize, hr̵,̵ ̵h̵p, hs, Charged.pure_cost,
+             ̵ ̵Charged.pure_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:114:24: warning: This simp argument is unused:
+  hp
+
+Hint: Omit it from the simp argument list.
+  simp [vdSpec, Protocol.action, vdOp, vdView, vdUpdate,
+  ̵  ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵ ̵vdSize, hr, hp̵,̵ ̵h̵s, Charged.pure_cost,
+             ̵ ̵Charged.pure_value]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:107:65: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:115:36: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:120:40: warning: 'omega' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+Source.lean:107:65: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:115:36: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:120:40: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+Source.lean:111:42: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:124:36: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := vdSpec.accepts } fun i => C * MachineKit.Control.total ok.work i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin { valid := vdSpec.accepts } fun i =>
+      C * MachineKit.Control.total ok.work i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := vdSpec.accepts } fun i =>
+      C * MachineKit.Control.total ok.work i

@@ -1,0 +1,63 @@
+import Engine.OfflineCompiler
+import Engine.Visit
+
+namespace Applications.Reverse
+
+open Engine.Access
+
+/-- Slot 1 holds the head of the reversed prefix. -/
+def step : Request := fun _ i _ => do
+  let next ← read i
+  let prev ← read 1
+  write i prev
+  write 1 i
+  pure next
+
+derive_machine fast for Offline.spec step
+
+theorem preserves_outside (S : Set ℕ) (n x fuel i j : ℕ) (a : Array ℕ)
+    (hslot : (1 : ℕ) ∉ S) (hj : j ∉ S) (hj1 : j ≠ 1)
+    (hi : i ∈ S ∨ i = 0)
+    (hlinks : ∀ k ∈ S, cell a k ∈ S ∨ cell a k = 0)
+    (hprev : cell a 1 ∈ S ∨ cell a 1 = 0) :
+    cell ((walk step n x fuel i).run a).2 j = cell a j := by
+  let allowed := fun k : ℕ => k ∈ S ∨ k = 0
+  let invariant := fun cur (b : Array ℕ) =>
+    allowed cur ∧ (∀ k ∈ S, allowed (cell b k)) ∧
+    allowed (cell b 1) ∧ cell b j = cell a j
+  have visit : ∀ cur b, cur ≠ 0 → invariant cur b →
+      let r := (step n cur x).run b
+      invariant r.1 r.2 := by
+    intro cur b hcur h
+    obtain ⟨hc, hl, hp, hout⟩ := h
+    have hcS : cur ∈ S := hc.resolve_right hcur
+    have hc1 : cur ≠ 1 := fun e => hslot (e ▸ hcS)
+    have hjc : j ≠ cur := fun e => hj (e.symm ▸ hcS)
+    change allowed _ ∧ (∀ k ∈ S, allowed (cell _ k)) ∧
+      allowed (cell _ 1) ∧ cell _ j = cell a j
+    walk_step [step]
+    refine ⟨hl cur hcS, ?_, ?_, ?_⟩
+    · intro k hk
+      have hk1 : k ≠ 1 := fun e => hslot (e ▸ hk)
+      simp only [hk1, and_false, if_false]
+      split
+      · exact hp
+      · exact hl k hk
+    · simp only [Ne.symm hc1, and_false, if_false]
+      split
+      · exact hc
+      · exact hp
+    · simp [hj1, hjc, hout]
+  exact (walk_preserves invariant visit fuel i a ⟨hi, hlinks, hprev, rfl⟩).2.2.2
+
+private def threeNodes : Offline.Image where
+  capacity := 5
+  entries := [(2, 3), (3, 4)]
+  cursor := 2
+  output := [1, 2, 3, 4]
+  present := by decide
+  readable := by decide
+
+example : threeNodes.result step = [4, 0, 2, 3] := by decide
+
+end Applications.Reverse

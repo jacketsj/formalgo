@@ -1,0 +1,8 @@
+selected Engine.Table.maintainSum
+compiled with MachineKit.Rule.linear
+Workshop.Records.fast
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      yourSpec fun p => C * MachineKit.length p

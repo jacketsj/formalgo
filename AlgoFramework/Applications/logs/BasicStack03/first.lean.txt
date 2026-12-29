@@ -1,0 +1,75 @@
+import Engine.Basic
+open Engine
+
+inductive Request where
+  | push : Nat → Request
+  | pop : Request
+
+inductive Reply where
+  | pushed : Bool → Reply
+  | popped : Option Nat → Reply
+
+def initial (_ : Nat) : List Nat := []
+
+def update (p : Nat) : List Nat × Request → List Nat × Reply
+  | (xs, .push x) =>
+      if xs.length < p then (x :: xs, .pushed true)
+      else (xs, .pushed false)
+  | ([], .pop) => ([], .popped none)
+  | (x :: xs, .pop) => (xs, .popped (some x))
+
+def spec (p : Nat) := Protocol.action (initial p) (update p)
+
+def State := Nat × List Nat
+
+def start (p : Nat) : Charged State := .free (p, [])
+
+def step (s : State) (i : Request) : Charged (State × Reply) :=
+  match i with
+  | .push x =>
+    if s.2.length < s.1 then .free ((s.1, x :: s.2), .pushed true)
+    else .free (s, .pushed false)
+  | .pop => .free ((s.1, s.2.tail), .popped s.2.head?)
+
+def view (_ : Nat) (s : State) : List Nat := s.2
+
+def inv (p : Nat) (s : State) : Prop := s.1 = p ∧ s.2.length ≤ p
+
+def credit (_ : Nat) (_ : State) : Nat := 0
+
+def buildCost (p : Nat) : Nat := p
+
+def fee (_ : Nat) : Nat := 0
+
+theorem localProof : (service start step).Provides spec
+    (fun p => buildCost p + 1) (fun p _ => fee p + 1) := by
+  refine service.action (build := buildCost) (fee := fee)
+    view inv credit initial update ?_ ?_
+  · intro p
+    simp [start, view, inv, credit, initial, buildCost, Charged.free]
+  · intro p s i hs
+    rcases s with ⟨c, xs⟩
+    change c = p ∧ xs.length ≤ p at hs
+    have hc := hs.1
+    have hb := hs.2
+    subst c
+    cases i with
+    | push x =>
+      by_cases h : xs.length < p
+      · simp [step, view, inv, update, credit, fee, Charged.free, h] <;> omega
+      · simp [step, view, inv, update, credit, fee, Charged.free, h, hb]
+    | pop =>
+      cases xs with
+      | nil =>
+        simp [step, view, inv, update, credit, fee, Charged.free]
+      | cons x xs =>
+        simp [step, view, inv, update, credit, fee, Charged.free] <;> simp at hb <;> omega
+
+def work (x : List Request × Nat) : Nat :=
+  buildCost x.2 + 1 + (1 + (fee x.2 + 1)) * x.1.length + 2
+
+theorem ok : (service start step).batch.Solves
+    (fun x ys => (spec x.2).accepts x.1 ys)
+    work :=
+  localProof.uniform
+-- build_all verified within work from ok

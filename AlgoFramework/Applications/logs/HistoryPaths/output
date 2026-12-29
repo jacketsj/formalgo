@@ -1,0 +1,10 @@
+/home/jacketsj/proj/formalgo-setup/Applications/HistoryPaths.lean:19:68: error(lean.synthInstanceFailed): failed to synthesize instance of type class
+  Ord (Fin n × Bool × Bool)
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+/home/jacketsj/proj/formalgo-setup/Applications/HistoryPaths.lean:21:8: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo-setup/Applications/HistoryPaths.lean:26:69: error(lean.synthInstanceFailed): failed to synthesize instance of type class
+  Ord (?m.4 × Bool × Bool)
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+/home/jacketsj/proj/formalgo-setup/Applications/HistoryPaths.lean:37:55: error: Tactic `native_decide` failed: Could not evaluate decidable instance. Error: cannot evaluate code because 'HistoryPaths.shortest' uses 'sorry' and/or contains errors

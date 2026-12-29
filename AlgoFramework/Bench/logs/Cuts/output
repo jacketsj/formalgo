@@ -1,0 +1,26 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:17:17: error: expected ';' or line break
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:22:48: error: unexpected identifier; expected ')'
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:98:32: error: unexpected identifier; expected '=>' or '}'
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:100:8: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:100:30: warning: Variable name `hm` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:101:5: warning: Variable name `he` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:104:2: warning: 'obtain ⟨v, hv, heq⟩ := central_cut m hm he hu hcut' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:105:2: warning: 'exact ⟨v, hv, congrArg chart heq⟩' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:104:2: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+/home/jacketsj/proj/formalgo-setup/Bench/Cuts.lean:105:2: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`

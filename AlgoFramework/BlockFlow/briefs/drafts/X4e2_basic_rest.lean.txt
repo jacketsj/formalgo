@@ -1,0 +1,212 @@
+theorem x4e_Rf_split (G : Digraph n m) (f : Fin (m + (n + (n + n))) → ℝ)
+    (S : Finset (Fin (n + 3))) (u : Fin n)
+    (hs : Fin.natAdd n 1 ∈ S) (ht : Fin.natAdd n 2 ∉ S)
+    (huS : Fin.castAdd 3 u ∉ S) :
+    ((∑ e with ((auxGraph G).tail e ∈ S ∧ (auxGraph G).head e = Fin.castAdd 3 u), f e) -
+      (∑ e with ((auxGraph G).head e ∈ S ∧ (auxGraph G).tail e = Fin.castAdd 3 u), f e)) =
+    ((∑ e : Fin m, (if (Fin.castAdd 3 (G.tail e) ∈ S ∧ G.head e = u)
+        then f (x4e_oEdge n m e) else 0)) -
+      (∑ e : Fin m, (if (Fin.castAdd 3 (G.head e) ∈ S ∧ G.tail e = u)
+        then f (x4e_oEdge n m e) else 0))) +
+      (if Fin.natAdd n 0 ∈ S then f (x4e_xEdge n m u) else 0) +
+      f (x4e_sEdge n m u) := by
+  classical
+  have hfirst : (∑ e with ((auxGraph G).tail e ∈ S ∧
+        (auxGraph G).head e = Fin.castAdd 3 u), f e) =
+      (∑ e : Fin m, (if (Fin.castAdd 3 (G.tail e) ∈ S ∧ G.head e = u)
+        then f (x4e_oEdge n m e) else 0)) +
+        (if Fin.natAdd n 0 ∈ S then f (x4e_xEdge n m u) else 0) +
+        f (x4e_sEdge n m u) := by
+    rw [Finset.sum_filter]
+    rw [x4e_sum_edges (fun e =>
+      if ((auxGraph G).tail e ∈ S ∧ (auxGraph G).head e = Fin.castAdd 3 u)
+        then f e else 0)]
+    have hO : (∑ e : Fin m, (if ((auxGraph G).tail (x4e_oEdge n m e) ∈ S ∧
+          (auxGraph G).head (x4e_oEdge n m e) = Fin.castAdd 3 u)
+          then f (x4e_oEdge n m e) else 0)) =
+        ∑ e : Fin m, (if (Fin.castAdd 3 (G.tail e) ∈ S ∧ G.head e = u)
+          then f (x4e_oEdge n m e) else 0) := by
+      apply Finset.sum_congr rfl
+      intro e _
+      rw [x4e_tail_oEdge, x4e_head_oEdge, Fin.castAdd_inj]
+    have hX : (∑ v : Fin n, (if ((auxGraph G).tail (x4e_xEdge n m v) ∈ S ∧
+          (auxGraph G).head (x4e_xEdge n m v) = Fin.castAdd 3 u)
+          then f (x4e_xEdge n m v) else 0)) =
+        (if Fin.natAdd n 0 ∈ S then f (x4e_xEdge n m u) else 0) := by
+      rw [x4e_tail_xEdge, x4e_head_xEdge]
+      by_cases hx : Fin.natAdd n 0 ∈ S
+      · simp only [hx, true_and, Fin.castAdd_inj]
+        rw [Finset.sum_eq_single u]
+        · simp
+        · intro v _ hv; simp [hv]
+        · intro h; exact absurd (Finset.mem_univ u) h
+      · simp [hx]
+    have hS : (∑ v : Fin n, (if ((auxGraph G).tail (x4e_sEdge n m v) ∈ S ∧
+          (auxGraph G).head (x4e_sEdge n m v) = Fin.castAdd 3 u)
+          then f (x4e_sEdge n m v) else 0)) = f (x4e_sEdge n m u) := by
+      rw [x4e_tail_sEdge, x4e_head_sEdge]
+      simp only [hs, true_and, Fin.castAdd_inj]
+      rw [Finset.sum_eq_single u]
+      · simp
+      · intro v _ hv; simp [hv]
+      · intro h; exact absurd (Finset.mem_univ u) h
+    have hT : (∑ v : Fin n, (if ((auxGraph G).tail (x4e_tEdge n m v) ∈ S ∧
+          (auxGraph G).head (x4e_tEdge n m v) = Fin.castAdd 3 u)
+          then f (x4e_tEdge n m v) else 0)) = 0 := by
+      rw [x4e_tail_tEdge]
+      have hnot : ¬ (Fin.natAdd n 2 ∈ S) := ht
+      simp [hnot]
+    rw [hO, hX, hS, hT]
+    ring
+  have hsecond : (∑ e with ((auxGraph G).head e ∈ S ∧
+        (auxGraph G).tail e = Fin.castAdd 3 u), f e) =
+      ∑ e : Fin m, (if (Fin.castAdd 3 (G.head e) ∈ S ∧ G.tail e = u)
+        then f (x4e_oEdge n m e) else 0) := by
+    rw [Finset.sum_filter]
+    rw [x4e_sum_edges (fun e =>
+      if ((auxGraph G).head e ∈ S ∧ (auxGraph G).tail e = Fin.castAdd 3 u)
+        then f e else 0)]
+    have hO : (∑ e : Fin m, (if ((auxGraph G).head (x4e_oEdge n m e) ∈ S ∧
+          (auxGraph G).tail (x4e_oEdge n m e) = Fin.castAdd 3 u)
+          then f (x4e_oEdge n m e) else 0)) =
+        ∑ e : Fin m, (if (Fin.castAdd 3 (G.head e) ∈ S ∧ G.tail e = u)
+          then f (x4e_oEdge n m e) else 0) := by
+      apply Finset.sum_congr rfl
+      intro e _
+      rw [x4e_tail_oEdge, x4e_head_oEdge, Fin.castAdd_inj]
+    have hX : (∑ v : Fin n, (if ((auxGraph G).head (x4e_xEdge n m v) ∈ S ∧
+          (auxGraph G).tail (x4e_xEdge n m v) = Fin.castAdd 3 u)
+          then f (x4e_xEdge n m v) else 0)) = 0 := by
+      rw [x4e_tail_xEdge]
+      have hne : Fin.natAdd n 0 ≠ Fin.castAdd 3 u :=
+        (x4e_castAdd_ne_natAdd u 0).symm
+      simp [hne]
+    have hS : (∑ v : Fin n, (if ((auxGraph G).head (x4e_sEdge n m v) ∈ S ∧
+          (auxGraph G).tail (x4e_sEdge n m v) = Fin.castAdd 3 u)
+          then f (x4e_sEdge n m v) else 0)) = 0 := by
+      rw [x4e_tail_sEdge]
+      have hne : Fin.natAdd n 1 ≠ Fin.castAdd 3 u :=
+        (x4e_castAdd_ne_natAdd u 1).symm
+      simp [hne]
+    have hT : (∑ v : Fin n, (if ((auxGraph G).head (x4e_tEdge n m v) ∈ S ∧
+          (auxGraph G).tail (x4e_tEdge n m v) = Fin.castAdd 3 u)
+          then f (x4e_tEdge n m v) else 0)) = 0 := by
+      rw [x4e_tail_tEdge]
+      have hne : Fin.natAdd n 2 ≠ Fin.castAdd 3 u :=
+        (x4e_castAdd_ne_natAdd u 2).symm
+      simp [hne]
+    rw [hO, hX, hS, hT]
+    ring
+  rw [hfirst, hsecond]
+  ring
+
+theorem x4e_inflow_orig_split (G : Digraph n m)
+    (A : Finset (Fin n)) (S : Finset (Fin (n + 3)))
+    (f : Fin (m + (n + (n + n))) → ℝ) (u : Fin n)
+    (huA : u ∈ A) (huS : Fin.castAdd 3 u ∉ S)
+    (hozero : ∀ e : Fin m, ¬ (G.tail e ∈ A ∧ G.head e ∈ A) →
+      f (x4e_oEdge n m e) = 0) :
+    G.inflow (fun e => f (x4e_oEdge n m e)) u =
+      G.inflow (x4e_restrictOrig G A S f) u +
+      ((∑ e : Fin m, (if (Fin.castAdd 3 (G.tail e) ∈ S ∧ G.head e = u)
+          then f (x4e_oEdge n m e) else 0)) -
+        (∑ e : Fin m, (if (Fin.castAdd 3 (G.head e) ∈ S ∧ G.tail e = u)
+          then f (x4e_oEdge n m e) else 0))) := by
+  classical
+  have hu_notSt : u ∉ trimB A S := by
+    simp [trimB, huA, huS]
+  have hu_in : u ∈ A \ trimB A S := Finset.mem_sdiff.mpr ⟨huA, hu_notSt⟩
+  unfold Digraph.inflow
+  rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro e _
+  dsimp only [x4e_restrictOrig]
+  by_cases hh : G.head e = u <;> by_cases ht' : G.tail e = u
+  · subst u
+    have hnotSt_head : u ∉ trimB A S := by
+      simp [trimB, huA, huS]
+    have hmem : u ∈ A \ trimB A S := Finset.mem_sdiff.mpr ⟨huA, hnotSt_head⟩
+    simp [hh, ht', hmem]
+  · -- head = u, tail ≠ u
+    have hmem_head : u ∈ A \ trimB A S := hu_in
+    by_cases htailA : G.tail e ∈ A
+    · by_cases htailSt : G.tail e ∈ trimB A S
+      · have hcastS : Fin.castAdd 3 (G.tail e) ∈ S := by
+          have := (Finset.mem_filter.mp htailSt).2
+          exact this
+        have hnotASt : G.tail e ∉ A \ trimB A S := by
+          simp [Finset.mem_sdiff, htailSt]
+        simp [hh, ht', hmem_head, hnotASt, hcastS]
+      · have hcastSnot : Fin.castAdd 3 (G.tail e) ∉ S := by
+          intro hcs
+          exact htailSt (Finset.mem_filter.mpr ⟨htailA, hcs⟩)
+        have hASt : G.tail e ∈ A \ trimB A S := Finset.mem_sdiff.mpr ⟨htailA, htailSt⟩
+        simp [hh, ht', hmem_head, hASt, hcastSnot]
+    · have hfzero : f (x4e_oEdge n m e) = 0 := by
+        apply hozero e
+        intro hboth
+        exact htailA hboth.1
+      have hnotASt : G.tail e ∉ A \ trimB A S := by
+        simp [Finset.mem_sdiff, htailA]
+      simp [hh, ht', hmem_head, hnotASt, hfzero]
+  · -- head ≠ u, tail = u
+    have hmem_head : u ∈ A \ trimB A S := hu_in
+    by_cases hheadA : G.head e ∈ A
+    · by_cases hheadSt : G.head e ∈ trimB A S
+      · have hcastS : Fin.castAdd 3 (G.head e) ∈ S := (Finset.mem_filter.mp hheadSt).2
+        have hnotASt : G.head e ∉ A \ trimB A S := by
+          simp [Finset.mem_sdiff, hheadSt]
+        simp [hh, ht', hmem_head, hnotASt, hcastS]
+      · have hcastSnot : Fin.castAdd 3 (G.head e) ∉ S := by
+          intro hcs
+          exact hheadSt (Finset.mem_filter.mpr ⟨hheadA, hcs⟩)
+        have hASt : G.head e ∈ A \ trimB A S := Finset.mem_sdiff.mpr ⟨hheadA, hheadSt⟩
+        simp [hh, ht', hmem_head, hASt, hcastSnot]
+    · have hfzero : f (x4e_oEdge n m e) = 0 := by
+        apply hozero e
+        intro hboth
+        exact hheadA hboth.2
+      have hnotASt : G.head e ∉ A \ trimB A S := by
+        simp [Finset.mem_sdiff, hheadA]
+      simp [hh, ht', hmem_head, hnotASt, hfzero]
+  · simp [hh, ht']
+
+theorem x4e_inflow_restrict_identity (G : Digraph n m)
+    (A : Finset (Fin n)) (S : Finset (Fin (n + 3)))
+    (f : Fin (m + (n + (n + n))) → ℝ) (u : Fin n)
+    (hs : Fin.natAdd n 1 ∈ S) (ht : Fin.natAdd n 2 ∉ S)
+    (huA : u ∈ A) (huS : Fin.castAdd 3 u ∉ S)
+    (hozero : ∀ e : Fin m, ¬ (G.tail e ∈ A ∧ G.head e ∈ A) →
+      f (x4e_oEdge n m e) = 0)
+    (hcons : (auxGraph G).inflow f (Fin.castAdd 3 u) = 0) :
+    G.inflow (x4e_restrictOrig G A S f) u =
+      - ((∑ e with ((auxGraph G).tail e ∈ S ∧
+            (auxGraph G).head e = Fin.castAdd 3 u), f e) -
+          (∑ e with ((auxGraph G).head e ∈ S ∧
+            (auxGraph G).tail e = Fin.castAdd 3 u), f e)) -
+        (if Fin.natAdd n 0 ∉ S then f (x4e_xEdge n m u) else 0) -
+        f (x4e_tEdge n m u) := by
+  classical
+  have hfo := x4e_inflow_orig_split G A S f u huA huS hozero
+  have hRf := x4e_Rf_split G f S u hs ht huS
+  have haux := x4e_auxGraph_inflow_cast G f u
+  rw [hcons] at haux
+  -- haux : 0 = G.inflow f_o u + f(x) + f(s) + f(t)
+  -- hfo gives G.inflow f_o u = f₁ + Rorig
+  -- hRf gives Rf = Rorig + xcross + s
+  -- derive
+  by_cases hx : Fin.natAdd n 0 ∈ S
+  · have hxterm : (if Fin.natAdd n 0 ∉ S then f (x4e_xEdge n m u) else 0) = 0 := by
+      simp [hx]
+    have hxS : (if Fin.natAdd n 0 ∈ S then f (x4e_xEdge n m u) else 0) =
+        f (x4e_xEdge n m u) := by simp [hx]
+    rw [hxterm, hxS] at hRf ⊢
+    linarith [hfo, hRf, haux]
+  · have hxterm : (if Fin.natAdd n 0 ∉ S then f (x4e_xEdge n m u) else 0) =
+        f (x4e_xEdge n m u) := by simp [hx]
+    have hxS : (if Fin.natAdd n 0 ∈ S then f (x4e_xEdge n m u) else 0) = 0 := by
+      simp [hx]
+    rw [hxterm, hxS] at hRf ⊢
+    linarith [hfo, hRf, haux]
+
+end BlockFlow.Approx

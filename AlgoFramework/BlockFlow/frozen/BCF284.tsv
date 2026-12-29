@@ -1,0 +1,6 @@
+BlockFlow.Applications.Circuit.Local.circuit_errorAt	theorem	3562418208	-
+BlockFlow.Applications.Circuit.Local.circuit_liveAt	theorem	1591047585	-
+BlockFlow.Applications.Circuit.Local.liveBitsAt	def	692548707	3162757513
+BlockFlow.Applications.Circuit.Local.rationalCostAt	def	3000606742	4169660912
+BlockFlow.Applications.Circuit.Local.rational_liveAt	theorem	2223401224	-
+BlockFlow.Applications.Circuit.Local.rational_wordAt	theorem	1712757566	-

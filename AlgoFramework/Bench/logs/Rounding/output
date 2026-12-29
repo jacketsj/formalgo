@@ -1,0 +1,73 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:31:14: error: unsolved goals
+case succ.false
+Ω : Type u_1
+inst✝ : Fintype Ω
+w : Ω → ℚ
+hit : Ω → Bool
+n : ℕ
+ih : independent w n (avoid hit) = (mass w fun x => !hit x) ^ n
+x : Ω
+a✝ : x ∈ Finset.univ
+h : hit x = false
+⊢ (mass w fun x => !hit x) ^ n = (∑ x, if hit x = false then w x else 0) ^ n ∨ w x = 0
+
+case succ.true
+Ω : Type u_1
+inst✝ : Fintype Ω
+w : Ω → ℚ
+hit : Ω → Bool
+n : ℕ
+ih : independent w n (avoid hit) = (mass w fun x => !hit x) ^ n
+x : Ω
+a✝ : x ∈ Finset.univ
+h : hit x = true
+⊢ w x = 0 ∨ (independent w n fun xs => 0) = 0
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:36:44: warning: This simp argument is unused:
+  independent
+
+Hint: Omit it from the simp argument list.
+  simp [avoid, h, ih,̵ ̵i̵n̵d̵e̵p̵e̵n̵d̵e̵n̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:61:9: error: unsolved goals
+case zero
+Ω : Type u_1
+inst✝ : Fintype Ω
+w : Ω → ℚ
+good hit : Ω → Bool
+subset : ∀ (x : Ω), good x = true → hit x = true
+g : ℚ := mass w good
+a : ℚ := mass w fun x => !hit x
+step : ∀ (n : ℕ), independent w (n + 1) (uniqueGood good hit) = g * a ^ n + a * independent w n (uniqueGood good hit)
+⊢ (∑ x, if good x = true then w x * avoid hit [] else 0) = mass w good
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:61:18: warning: This simp argument is unused:
+  step
+
+Hint: Omit it from the simp argument list.
+  simp [s̵t̵e̵p̵,̵ ̵independent, uniqueGood]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:75:30: warning: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  simp ̵[̵h̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:93:63: error: mod_cast has type
+  0 < n
+but is expected to have type
+  1 ≤ 1 * n
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:111:34: error: Application type mismatch: The argument
+  goodLower
+has type
+  q / ↑T.succ ≤ mass w good
+but is expected to have type
+  ?m.93 / (↑T + 1) ≤ ?m.92
+in the application
+  (div_le_iff₀ hnq).mp goodLower
+/home/jacketsj/proj/formalgo-setup/Bench/Rounding.lean:129:36: warning: Variable name `hn` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

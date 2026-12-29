@@ -1,0 +1,55 @@
+import Engine.Basic
+open Engine
+
+abbrev I := Nat × Nat
+abbrev O := Nat × Nat × Nat
+abbrev V := Nat × Nat
+
+def spec : Protocol I O V where
+  initial := (0, 0)
+  step i m o n :=
+    n.1 = i.1 ∧
+    o.1 = n.2 ∧
+    o.2.1 = Nat.dist i.1 m.1 ∧
+    (if i.2 + 1 ≤ Nat.dist i.1 m.2 then
+      n.2 = i.1 ∧ o.2.2 = i.2 + 1
+    else
+      n.2 = m.2 ∧ o.2.2 = 0) ∧
+    Nat.dist n.1 n.2 < i.2 + 1
+
+def handle (x : V × I) : V × O :=
+  let m := x.1
+  let i := x.2
+  let d := i.2 + 1
+  let movement := Nat.dist i.1 m.1
+  if d ≤ Nat.dist i.1 m.2 then
+    ((i.1, i.1), (i.1, movement, d))
+  else
+    ((i.1, m.2), (m.2, movement, 0))
+
+def charge (o : O) : Nat := o.2.2
+def receive (o : O) : Nat := o.2.1
+def bal (m : V) : Nat := Nat.dist m.1 m.2
+
+theorem localLaw (i : I) (m : V) :
+    spec.step i m (handle (m, i)).2 (handle (m, i)).1 ∧
+      charge (handle (m, i)).2 + bal (handle (m, i)).1 ≤
+        receive (handle (m, i)).2 + bal m := by
+  have tri := Nat.dist.triangle_inequality i.1 m.1 m.2
+  by_cases h : i.2 + 1 ≤ Nat.dist i.1 m.2
+  · simp [handle, spec, h, charge, receive, bal] <;> omega
+  · simp [handle, spec, h, charge, receive, bal] <;> omega
+
+abbrev Input := List (Nat × I) × Nat
+
+def allSpec := Protocol.each (fun _ : Nat => spec)
+
+def goal (x : Input) (ys : List O) :=
+  allSpec.accepts x.1 ys ∧ (ys.map charge).sum ≤ (ys.map receive).sum
+
+theorem ok : (Protocol.replicas handle).batch.RunsFor
+    Protocol.within goal Protocol.volume := by
+  refine Protocol.replicateAccount spec charge receive bal rfl rfl ?_
+  intro i m
+  exact localLaw i m
+-- build_all verified from ok

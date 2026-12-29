@@ -1,0 +1,80 @@
+import Engine.Basic
+open Engine
+
+abbrev ReverseInput := List Nat × Nat
+
+structure ReverseState where
+  table : List Nat
+  cursor : Nat
+  prior : Nat
+
+def reverseStart (x : ReverseInput) : ReverseState :=
+  ⟨x.1, x.2, 0⟩
+
+def reverseActive (s : ReverseState) : Prop :=
+  s.cursor ≠ 0
+
+def reverseMove (s : ReverseState) : ReverseState :=
+  ⟨s.table.set s.cursor s.prior, (s.table[s.cursor]?).getD 0, s.cursor⟩
+
+def reverseFinish (s : ReverseState) : ReverseInput :=
+  (s.table, s.prior)
+
+abbrev reverseEvents (x : ReverseInput) (nodes : List Nat) : Prop :=
+  Trail x.1 id 0 x.2 nodes
+
+def reversePost (x : ReverseInput) (nodes : List Nat) (y : ReverseInput) : Prop :=
+  Trail y.1 id 0 y.2 nodes.reverse ∧
+  ChangedOnly x.1 y.1 (indices nodes) ∧
+  ∀ r other, Trail x.1 id 0 r other →
+    Disjoint (indices nodes) (indices other) →
+    Trail y.1 id 0 r other
+
+def reverseInv (x : ReverseInput) (done rest : List Nat) (s : ReverseState) : Prop :=
+  Trail s.table id 0 s.cursor rest ∧
+  Trail s.table id 0 s.prior done.reverse ∧
+  ChangedOnly x.1 s.table (indices (done ++ rest))
+
+theorem reverseOk :
+    (Kernel.recurrence reverseStart reverseActive (Kernel.act reverseMove) reverseFinish).RunsFor
+      (fun x => ∃ nodes, reverseEvents x nodes)
+      (fun x y => ∀ nodes, reverseEvents x nodes → reversePost x nodes y)
+      (fun x => x.1.length) := by
+  refine Kernel.traceAll reverseEvents reversePost reverseInv ?_ ?_ ?_
+  · intro x nodes hx
+    refine ⟨hx.length_le, ?_⟩
+    simp only [reverseInv, reverseStart, List.reverse_nil, List.nil_append]
+    exact ⟨hx, Trail.nil, ChangedOnly.refl x.1 (indices nodes)⟩
+  · intro x done a rest s hx hs
+    rcases s with ⟨table, cursor, prior⟩
+    change Trail table id 0 cursor (a :: rest) ∧
+      Trail table id 0 prior done.reverse ∧
+      ChangedOnly x.1 table (indices (done ++ a :: rest)) at hs
+    rcases hs with ⟨todo, rev, edit⟩
+    have hc : cursor = a := todo.head
+    subst cursor
+    refine ⟨todo.active, ?_⟩
+    have apart : a ∉ done.reverse := by
+      simpa using (hx.boundary : a ∉ done)
+    change Trail (table.set a prior) id 0 ((table[a]?).getD 0) rest ∧
+      Trail (table.set a prior) id 0 a (done ++ [a]).reverse ∧
+      ChangedOnly x.1 (table.set a prior) (indices ((done ++ [a]) ++ rest))
+    refine ⟨?_, ?_, ?_⟩
+    · exact todo.tail.set todo.fresh prior
+    · simpa [List.reverse_append] using
+        (rev.prepend prior todo.active todo.inside apart rfl)
+    · have ha : a ∈ indices (done ++ a :: rest) := by simp
+      simpa [List.append_assoc] using edit.set ha prior
+  · intro x done s hx hs
+    unfold reverseInv at hs
+    rcases hs with ⟨todo, rev, edit⟩
+    have hc : s.cursor = 0 := todo.empty
+    refine ⟨?_, ?_⟩
+    · exact fun h => h hc
+    · have edited : ChangedOnly x.1 s.table (indices done) := by simpa using edit
+      unfold reversePost reverseFinish
+      refine ⟨rev, edited, ?_⟩
+      intro r other h apart
+      exact h.preserve edited apart
+
+-- build_all verified from reverseOk

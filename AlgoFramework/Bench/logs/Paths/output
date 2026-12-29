@@ -1,0 +1,7 @@
+/home/jacketsj/proj/formalgo-setup/Bench/Paths.lean:114:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  a ≥ 1
+where
+ a := ↑(search g 0 s).result.unseen.card
+/home/jacketsj/proj/formalgo-setup/Bench/Paths.lean:128:29: error: invalid occurrence of `·` notation, it must be surrounded by parentheses (e.g. `(· + 1)`)
+/home/jacketsj/proj/formalgo-setup/Bench/Paths.lean:128:38: error: invalid occurrence of `·` notation, it must be surrounded by parentheses (e.g. `(· + 1)`)

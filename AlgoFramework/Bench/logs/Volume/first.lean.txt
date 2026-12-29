@@ -1,0 +1,104 @@
+import Bench.Cuts
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.LinearAlgebra.Determinant
+
+namespace EllipsoidCuts
+
+/-- The product of the parallel scale and all perpendicular scales. -/
+noncomputable def axisRatio (m : ℕ) : ℝ :=
+  let n : ℝ := m
+  (n / (n + 1)) * (n / Real.sqrt (n^2 - 1)) ^ (m - 1)
+
+theorem axisRatio_pos (m : ℕ) (hm : 2 ≤ m) : 0 < axisRatio m := by
+  let n : ℝ := m
+  have hn : (2 : ℝ) ≤ n := by dsimp [n]; exact_mod_cast hm
+  have hn0 : 0 < n := by linarith
+  have hd : 0 < n^2 - 1 := by nlinarith
+  change 0 < (n / (n + 1)) * (n / Real.sqrt (n^2 - 1)) ^ (m - 1)
+  positivity
+
+theorem log_axisRatio (m : ℕ) (hm : 2 ≤ m) :
+    Real.log (axisRatio m) ≤ -1 / (2 * ((m : ℝ) + 1)) := by
+  let n : ℝ := m
+  have hn : (2 : ℝ) ≤ n := by dsimp [n]; exact_mod_cast hm
+  have hn0 : 0 < n := by linarith
+  have hn1 : 0 < n + 1 := by linarith
+  have hd : 0 < n^2 - 1 := by nlinarith
+  let s := Real.sqrt (n^2 - 1)
+  have hs : 0 < s := Real.sqrt_pos.2 hd
+  have hs2 : s^2 = n^2 - 1 := Real.sq_sqrt hd.le
+  have hparallel : Real.log (n / (n + 1)) ≤ -1 / (n + 1) := by
+    calc
+      _ ≤ n / (n+1) - 1 := Real.log_le_sub_one_of_pos (div_pos hn0 hn1)
+      _ = _ := by field_simp; ring
+  have hperp : 2 * Real.log (n / s) ≤ 1 / (n^2 - 1) := by
+    calc
+      _ = Real.log ((n / s)^2) := by rw [Real.log_pow]; norm_num
+      _ = Real.log (n^2 / (n^2 - 1)) := by rw [div_pow, hs2]
+      _ ≤ n^2 / (n^2 - 1) - 1 := Real.log_le_sub_one_of_pos (by positivity)
+      _ = _ := by field_simp; ring
+  have hcast : ((m - 1 : ℕ) : ℝ) = n - 1 := by
+    dsimp [n]
+    exact_mod_cast Nat.sub_add_cancel (show 1 ≤ m by omega)
+  have hscaled := mul_le_mul_of_nonneg_left hperp (show 0 ≤ n - 1 by linarith)
+  have hcancel : (n - 1) * (1 / (n^2 - 1)) = 1 / (n + 1) := by
+    field_simp
+    ring
+  rw [hcancel] at hscaled
+  change Real.log ((n / (n + 1)) * (n / s) ^ (m - 1)) ≤ -1 / (2 * (n + 1))
+  rw [Real.log_mul (div_pos hn0 hn1).ne' (pow_pos (div_pos hn0 hs) _).ne',
+    Real.log_pow, hcast]
+  have heq : -1 / (2 * (n + 1)) = (-1 / (n + 1)) / 2 := by
+    ring
+  rw [heq]
+  linarith
+
+/-- In axes with the first basis vector along the cut normal, the determinant
+of the diagonal scaling map is the semiaxis product. -/
+theorem det_axes (p : ℕ) :
+    LinearMap.det
+      (Matrix.toLin' (Matrix.diagonal (Fin.cons
+        (((p + 1 : ℕ) : ℝ) / (((p + 1 : ℕ) : ℝ) + 1))
+        (fun _ : Fin p => ((p + 1 : ℕ) : ℝ) /
+          Real.sqrt ((((p + 1 : ℕ) : ℝ))^2 - 1))))) = axisRatio (p + 1) := by
+  simp [Matrix.det_toLin', Matrix.det_diagonal, Fin.prod_univ_succ, axisRatio]
+
+/-- An execution with this per-cut volume ratio and volume at least that of
+an inner ball has a logarithmic cut-count bound. The common unit-ball volume
+is canceled from the initial and final volume comparisons. -/
+theorem iteration_bound (m : ℕ) (hm : 2 ≤ m) (k : ℕ)
+    {r R : ℝ} (hr : 0 < r) (hR : 0 < R)
+    (volume : ℕ → ℝ) (hpositive : ∀ i, 0 < volume i)
+    (hinit : volume 0 ≤ R^m) (hinner : r^m ≤ volume k)
+    (hcut : ∀ i < k, volume (i+1) ≤ axisRatio m * volume i) :
+    (k : ℝ) ≤ 2 * ((m : ℝ) + 1) * m * (Real.log R - Real.log r) := by
+  let D := 2 * ((m : ℝ) + 1)
+  have hD : 0 < D := by dsimp [D]; positivity
+  have hstep (i : ℕ) (hi : i < k) :
+      Real.log (volume (i+1)) ≤ Real.log (volume i) - 1 / D := by
+    have h := (Real.log_le_log_iff (hpositive (i+1))
+      (mul_pos (axisRatio_pos m hm) (hpositive i))).2 (hcut i hi)
+    rw [Real.log_mul (axisRatio_pos m hm).ne' (hpositive i).ne'] at h
+    have hc := log_axisRatio m hm
+    change Real.log (axisRatio m) ≤ -1 / D at hc
+    linarith
+  have hall (j : ℕ) (hj : j ≤ k) :
+      Real.log (volume j) ≤ Real.log (volume 0) - (j : ℝ) / D := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hprev := ih (by omega)
+      have hnext := hstep j (by omega)
+      rw [Nat.cast_succ, add_div]
+      linarith
+  have hupper := (Real.log_le_log_iff (hpositive 0) (pow_pos hR m)).2 hinit
+  have hlower := (Real.log_le_log_iff (pow_pos hr m) (hpositive k)).2 hinner
+  rw [Real.log_pow] at hupper hlower
+  have hmul : (k : ℝ) / D ≤ (m : ℝ) * (Real.log R - Real.log r) := by
+    linarith [hall k le_rfl]
+  have hbound := (div_le_iff₀ hD).1 hmul
+  calc
+    (k : ℝ) ≤ (m : ℝ) * (Real.log R - Real.log r) * D := hbound
+    _ = _ := by dsimp [D]; ring
+
+end EllipsoidCuts

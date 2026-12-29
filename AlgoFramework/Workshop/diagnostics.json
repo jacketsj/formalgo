@@ -1,0 +1,124 @@
+{
+  "Arithmetic": {
+    "original": [
+      "52 unsolved goals",
+      "69 Type mismatch: After simplification, term",
+      "70 Tactic `rewrite` failed: Did not find an occurrence of the pattern",
+      "91 `simp` made no progress",
+      "125 unsolved goals",
+      "121 unsolved goals",
+      "160 Function expected at",
+      "167 unsolved goals"
+    ]
+  },
+  "Breadth": {
+    "original": [
+      "43 Type mismatch: After simplification, term"
+    ],
+    "after 1 edits": []
+  },
+  "Compare": {
+    "original": [
+      "16 omega could not prove the goal:",
+      "24 Compare.fast depends on extra axioms [sorryAx]",
+      "25 Compare.fast depends on extra axioms [sorryAx]"
+    ],
+    "after 1 edits": []
+  },
+  "Cover": {
+    "original": [
+      "66 omega could not prove the goal:",
+      "83 unsolved goals",
+      "84 unsolved goals",
+      "88 unexpected token 'open'; expected 'lemma'",
+      "120 failed to prove positivity/nonnegativity/nonzeroness",
+      "139 Application type mismatch: The argument",
+      "158 failed to prove positivity/nonnegativity/nonzeroness",
+      "174 failed to prove positivity/nonnegativity/nonzeroness"
+    ]
+  },
+  "Cuts": {
+    "original": [
+      "17 expected ';' or line break",
+      "22 unexpected identifier; expected ')'",
+      "98 unexpected identifier; expected '=>' or '}'"
+    ],
+    "after 1 edits": [
+      "15 failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Real.ins",
+      "25 mod_cast has type",
+      "35 unsolved goals",
+      "42 Tactic `rewrite` failed: Did not find an occurrence of the pattern",
+      "47 Tactic `rewrite` failed: Did not find an occurrence of the pattern",
+      "76 unsolved goals",
+      "107 failed to compile definition, consider marking it as 'noncomputable' because it depends on 'cutMap',"
+    ]
+  },
+  "Depth": {
+    "original": [
+      "133 Application type mismatch: The argument",
+      "154 unsolved goals",
+      "162 Unknown constant `Fintype.card`",
+      "168 Unknown constant `Fintype.card`"
+    ],
+    "after 1 edits": [
+      "134 Application type mismatch: The argument",
+      "155 unsolved goals"
+    ],
+    "after 3 edits": []
+  },
+  "Metric": {
+    "original": []
+  },
+  "Padding": {
+    "original": []
+  },
+  "Paths": {
+    "original": [
+      "114 omega could not prove the goal:",
+      "128 invalid occurrence of `\u00b7` notation, it must be surrounded by parentheses (e.g. `(\u00b7 + 1)`)",
+      "128 invalid occurrence of `\u00b7` notation, it must be surrounded by parentheses (e.g. `(\u00b7 + 1)`)"
+    ],
+    "after 1 edits": [
+      "114 omega could not prove the goal:",
+      "129 omega could not prove the goal:"
+    ],
+    "after 3 edits": []
+  },
+  "Rounding": {
+    "original": [
+      "31 unsolved goals",
+      "61 unsolved goals",
+      "93 mod_cast has type",
+      "111 Application type mismatch: The argument"
+    ]
+  },
+  "Trees": {
+    "original": [
+      "62 Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to pro",
+      "83 Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to pro",
+      "100 Type mismatch",
+      "101 Type mismatch",
+      "204 Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to pro"
+    ],
+    "after 1 edits": [
+      "83 Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to pro",
+      "100 Type mismatch",
+      "101 Type mismatch",
+      "204 Invalid field `trans`: The environment does not contain `Nat.le.trans`, so it is not possible to pro"
+    ],
+    "after 7 edits": []
+  },
+  "Volume": {
+    "original": [
+      "42 mod_cast has type",
+      "51 unsolved goals",
+      "54 linarith failed to find a contradiction",
+      "64 Unknown constant `Matrix.det_toLin'`",
+      "63 unsolved goals",
+      "84 linarith failed to find a contradiction"
+    ]
+  },
+  "Weights": {
+    "original": []
+  }
+}

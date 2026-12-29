@@ -1,0 +1,77 @@
+Source.lean:37:36: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:38:36: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:108:38: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:109:38: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:207:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  h ≥ 0
+  g ≥ 0
+  g - h ≥ 1
+  f ≥ 0
+  e ≥ 0
+  b ≥ 0
+  2*b - e ≥ 0
+where
+ b := ↑(BinaryTree.height s)
+ e := ↑c
+ f := ↑(treapMerge.rank (y.1, y.2))
+ g := ↑k
+ h := ↑a.1
+Source.lean:258:4: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  f ≥ 0
+  e ≥ 0
+  b ≥ 0
+  2*b - e ≥ 0
+where
+ b := ↑(BinaryTree.height s)
+ e := ↑c
+ f := ↑(treapMerge.rank (z, y.2))
+Source.lean:275:53: error: unsolved goals
+k : ℕ
+s : Treap
+⊢ treapSplit.rank (k, s) + treapSplit.rank (k + 1, (treapSplit.eval (k, s)).2) =
+    BinaryTree.height s + BinaryTree.height (treapSplit.eval (k, s)).2
+Source.lean:276:18: warning: This simp argument is unused:
+  treapSplitCharge
+
+Hint: Omit it from the simp argument list.
+  simp [treapCut,̵ ̵t̵r̵e̵a̵p̵S̵p̵l̵i̵t̵C̵h̵a̵r̵g̵e̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:281:41: error: unsolved goals
+k : ℕ
+s : Treap
+⊢ treapMerge.rank (treapCut k s).value =
+    BinaryTree.height (treapCut k s).value.1 + BinaryTree.height (treapCut k s).value.2
+Source.lean:282:20: warning: This simp argument is unused:
+  treapMergeCharge
+
+Hint: Omit it from the simp argument list.
+  simp [treapErase, t̵r̵e̵a̵p̵M̵e̵r̵g̵e̵C̵h̵a̵r̵g̵e̵,̵ ̵Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:289:39: error: unsolved goals
+k p : ℕ
+s : Treap
+⊢ treapMerge.rank ((treapCut k s).value.1, treapSingle k p) +
+      treapMerge.rank (treapMerge.eval ((treapCut k s).value.1, treapSingle k p), (treapCut k s).value.2) =
+    BinaryTree.height (treapCut k s).value.1 +
+      (BinaryTree.height (treapSingle k p) +
+        (BinaryTree.height (treapMerge.eval ((treapCut k s).value.1, treapSingle k p)) +
+          BinaryTree.height (treapCut k s).value.2))
+Source.lean:290:18: warning: This simp argument is unused:
+  treapMergeCharge
+
+Hint: Omit it from the simp argument list.
+  simp [treapPut, t̵r̵e̵a̵p̵M̵e̵r̵g̵e̵C̵h̵a̵r̵g̵e̵,̵ ̵Nat.add_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

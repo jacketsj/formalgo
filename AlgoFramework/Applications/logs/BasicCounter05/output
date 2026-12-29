@@ -1,0 +1,21 @@
+Source.lean:29:29: warning: This simp argument is unused:
+  bcWeight
+
+Hint: Omit it from the simp argument list.
+  simp [editPrefix,̵ ̵b̵c̵W̵e̵i̵g̵h̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:32:57: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:55:57: warning: This simp argument is unused:
+  List.sum_replicate_nat
+
+Hint: Omit it from the simp argument list.
+  simp [bcStart, bcSpec, bcCredit, List.map_replicate, L̵i̵s̵t̵.̵s̵u̵m̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵_̵n̵a̵t̵,̵ ̵bcWeight, hz]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Deploy.lean:6:26: error(lean.unknownIdentifier): Unknown identifier `work`
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

@@ -1,0 +1,18 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Ancestors.lean:26:54: error: unsolved goals
+case isFalse
+n x fuel i k : ℕ
+a : Array ℕ
+h : i < k
+j : ℕ
+b : Array ℕ
+hj : j ≠ 0
+hinv : j < k ∧ b[k]?.getD 0 = a[k]?.getD 0
+h✝ : ¬cell b j = 0
+⊢ j / 2 < k ∧ (b.setIfInBounds j 0)[k]?.getD 0 = a[k]?.getD 0
+/home/jacketsj/proj/formalgo-setup/Applications/Ancestors.lean:31:73: error: failed to synthesize
+  Decidable (StateT.run (p.request 4 2 1) #[0, 0, 0, 0] = (0, #[0, 0, 1, 0]))
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+inferred linear time by counting occupied cells
+compiled with Engine.Access.Traversal.requireLinear
+verified Ancestors.fast (use #machine_check Ancestors.fast for the full statement)

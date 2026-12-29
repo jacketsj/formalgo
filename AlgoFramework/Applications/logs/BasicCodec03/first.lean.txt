@@ -1,0 +1,74 @@
+import Engine.Basic
+open Engine
+
+def runDecodeSpec : List (Nat × Nat) → List Nat
+  | [] => []
+  | p :: rest => List.replicate p.2 p.1 ++ runDecodeSpec rest
+
+def runDecode (xs : List (Nat × Nat)) : List Nat :=
+  xs.flatMap (fun p => List.replicate p.2 p.1)
+
+theorem runDecode_ok (xs : List (Nat × Nat)) :
+    runDecode xs = runDecodeSpec xs := by
+  induction xs with
+  | nil => rfl
+  | cons p rest ih =>
+    change (p :: rest).flatMap (fun q => List.replicate q.2 q.1) =
+      List.replicate p.2 p.1 ++ runDecodeSpec rest
+    rw [List.flatMap_cons]
+    rw [← ih]
+    rfl
+
+def runDecodeWork (xs : List (Nat × Nat)) : Nat :=
+  xs.length + (xs.map (fun p => p.2)).sum
+
+-- build_all runDecodeResult within runDecodeWork for runDecode from runDecode_ok
+
+def runStep (a : Nat) (s : List (Nat × Nat)) : List (Nat × Nat) :=
+  match s with
+  | [] => [(a, 1)]
+  | p :: rest =>
+    if a = p.1 then (p.1, p.2 + 1) :: rest
+    else (a, 1) :: p :: rest
+
+def runEncode (xs : List Nat) : List (Nat × Nat) :=
+  xs.foldr runStep []
+
+theorem runStep_decode (a : Nat) (s : List (Nat × Nat)) :
+    runDecodeSpec (runStep a s) = a :: runDecodeSpec s := by
+  cases s with
+  | nil => simp [runStep, runDecodeSpec]
+  | cons p rest =>
+    by_cases h : a = p.1
+    · simp [runStep, h, runDecodeSpec, List.replicate_succ]
+    · simp [runStep, h, runDecodeSpec]
+
+theorem runStep_linked (a : Nat) (s : List (Nat × Nat))
+    (hs : Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) s) :
+    Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) (runStep a s) := by
+  cases s with
+  | nil => simp [runStep]
+  | cons p rest =>
+    by_cases h : a = p.1
+    · rw [runStep, if_pos h]
+      exact hs.replace (Nat.zero_lt_succ p.2) (by intro c hc; exact hc)
+    · rw [runStep, if_neg h]
+      exact hs.prepend (Nat.zero_lt_succ 0) h
+
+theorem runEncode_ok (xs : List Nat) :
+    runDecodeSpec (runEncode xs) = xs ∧
+      Linked (fun p => 0 < p.2) (fun p q => p.1 ≠ q.1) (runEncode xs) := by
+  unfold runEncode
+  induction xs with
+  | nil => simp [runDecodeSpec]
+  | cons a rest ih =>
+    rw [List.foldr_cons, runStep_decode, ih.1]
+    exact ⟨rfl, runStep_linked a _ ih.2⟩
+
+def runEncodeWork (xs : List Nat) : Nat := xs.length
+
+-- build_all runEncodeResult within runEncodeWork for runEncode from runEncode_ok
+
+theorem runCodec_lossless (xs : List Nat) : runDecode (runEncode xs) = xs := by
+  rw [runDecode_ok]
+  exact (runEncode_ok xs).1

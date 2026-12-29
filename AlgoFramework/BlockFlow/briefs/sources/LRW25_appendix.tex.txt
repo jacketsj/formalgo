@@ -1,0 +1,522 @@
+\section{Cut-Matching Game}\label{sec:CMG}
+
+In this section, we prove \Cref{thm:CMG}, restated below.
+\CMG*
+
+Our setup resembles Appendix~B of~\cite{SW19} with a few minor changes. In particular, since our flow routine is more restrictive, we have to adapt the algorithm to handle our flow outputs.
+
+We begin with notation from~\cite{SW19}. For simplicity, we avoid working with the subdivision graph in~\cite{RST14,SW19}. Define a $A$-commodity flow as a multi-commodity flow where each vertex $v\in A$ is the source of quantity $\mathbf d(v)$ of its distinct flow commodity. Only for analysis, we consider a $A\times A$ \emph{flow-matrix} $\mathbf F\in\mathbb R^{A\times A}_{\ge0}$ which encodes information about a $A$-commodity flow. We say that $\mathbf F$ is \emph{routable with congestion $c$} if there exists a $A$-commodity flow $f$ such that, simultaneously for all $u,v\in A$, we have that $u$ can send quantity $\mathbf F(u,v)$ of its own commodity to $v$, and the amount of flow through each edge is at most $c$.
+
+The algorithm initializes flow-matrix $\mathbf F_0\in\mathbb R^{A\times A}_{\ge0}$ as the diagonal matrix with value $\mathbf d(v)$ on entry $\mathbf F(v,v)$. Trivially, $\mathbf F$ is routable with zero congestion. The algorithm initializes $A_0=A$ and $R_0=\emptyset$, and then proceeds for at most $T=O(\log^2(nW))$ rounds. For each round $t\in[T]$, the algorithm \emph{implicitly} updates $\mathbf F_{t-1}$ to $\mathbf F_t$ such that it is routable with congestion $t/\phi$. The operation for implicitly updating $\mathbf F_{t-1}$ will be described explicitly later on, but we ensure that row sums do not change from $\mathbf F_{t-1}$ to $\mathbf F_t$, i.e., there is always $\mathbf d(v)$ total quantity of each commodity $v\in A$ spread among the vertices. For each round $t\in[T]$, the algorithm (explicitly) finds a partition of $A_{t-1}$ into $A_t^\ell,A_t^r$, and then computes
+ \begin{enumerate}[(i)]
+ \item A (possibly empty) set $S_t\subseteq A$ satisfying $\delta_{G[A]}S_t\le\phi\mathbf d(S\cap A_{t-1})+\frac\phi{6 T^2}\mathbf d(A)$ and $\mathbf d(S_t)\le0.6\mathbf d(A)$, and\label{item:condition-St}
+ \item A (possibly empty) flow $f_t$ from $A_t^\ell\setminus S_t$ to $A_t^r\setminus S_t$ such that each vertex $v\in A_t^\ell\setminus S_t$ is the source of exactly $\mathbf d(v)/24$ flow, and each vertex $v\in A_t^r\setminus S_t$ is the sink of at most $\mathbf d(v)$ flow. The flow $f$ has congestion $1/\phi$.\label{item:condition-ft}
+ \end{enumerate}
+The algorithm then updates $A_t\gets A_{t-1}\setminus S_t$ and $R_t\gets R_{t-1}\cup S_t$. Note that on each round $t$, the sets $A_t$ and $R_t$ partition $A$. If $\mathbf d(R_t)\ge\mathbf d(A)/(6 T)$ holds, then the algorithm immediately terminates and outputs $R=R_t$. Otherwise, we have $\mathbf d(R_T)<\mathbf d(A)/(6 T)$ at the end, and the algorithm outputs $R=R_T$.
+\begin{lemma}\label{lem:set-R}
+For any round $t$, we have $\delta_{G[A]}R_t\le\phi\mathbf d(R_t)+\frac\phi{6 T}\mathbf d(A)$ and $\mathbf d(R_t)\le0.6\mathbf d(A)$.
+\end{lemma}
+\begin{proof}
+We start by proving the first statement. Each time we remove a set $S_t$, we are guaranteed that $\delta_{G[A]}S_t\le\phi\mathbf d(S_t\cap A_{t-1})+\frac\phi{6 T^2}\mathbf d(A)$. We charge the $\phi\mathbf d(S_t\cap A_{t-1})$ part to the vertices in $S_t\cap A_{t-1}$ so that each vertex $v\in S_t\cap A_{t-1}$ is charged exactly $\phi\mathbf d(v)$. Since the algorithm updates $A_t\gets A_{t-1}\setminus S_t$ and $R_t\gets R_{t-1}\cup S_t$, each newly charged vertex leaves $A_t$ and joins $R_t$. In total, we charge $\sum_{t=1}^T\phi\mathbf d(S_t\cap A_{t-1})$ to the vertices in $R_t$ so that each vertex $v\in R_t$ is charged once at exactly $\phi\mathbf d(v)$. It follows that $\sum_{t=1}^T\phi\mathbf d(S_t\cap A_{t-1})\le\phi\mathbf d(R_t)$ and
+\[ \delta_{G[A]}R_t\le\sum_{t=1}^T\delta_{G[A]}S_t\le\sum_{t=1}^T\left(\phi\mathbf d(S_t\cap A_{t-1})+\frac\phi{6 T^2}\mathbf d(A)\right)\le\phi\mathbf d(R_t)+T\cdot\frac\phi{6 T^2}\mathbf d(A) ,\]
+concluding the first statement of the lemma.
+
+For the second statement, consider the round $t$ with $\mathbf d(R_t)\ge\mathbf d(A)/(6 T)$, if it exists, at which point the algorithm terminates. (If there is no such $t$, then we are done.) We have $\mathbf d(R_{t-1})<\mathbf d(A)/(6 T)$ and $\mathbf d(R_{t-1}\cup S_t)=\mathbf d(R_t)\ge\mathbf d(A)/(6 T)$, and the final set $S_t$ satisfies $\mathbf d(S_t)\le0.6\mathbf d(A_{t-1})\le0.6\mathbf d(A)$. It follows that the new set $R_t$ satisfies
+\begin{align*}
+\mathbf d(R_t)=\mathbf d(R_{t-1}\cup S_t)\le\mathbf d(R_{t-1})+\mathbf d(S_t)\le\frac{\mathbf d(A)}{6 T}+0.6\mathbf d(A)\le\frac23\mathbf d(A)
+\end{align*}
+for large enough $T$, concluding the second statement and the proof.
+\end{proof}
+
+
+Purely for the analysis, we define a potential function $\psi(t)$ for each round $t\in[T]$ as follows. For each vertex $v\in A$, let $\mathbf F_t(u)\in\mathbb R^A_{\ge0}$ be row $u$ of matrix $\mathbf F_t$; we call $\mathbf F_t(u)$ a \emph{flow-vector} of $u$. We define the potential function
+\[ \psi(t)=\sum_{u\in A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_t\right\rVert_2^2 \]
+where
+\begin{gather}
+\boldsymbol\mu_t=\frac{\sum_{u\in A_t}\mathbf F_t(u)}{\mathbf d(A_t)} = \arg\min_{\boldsymbol\mu(v)\in\mathbb R^A}\sum_{u\in A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu\right\rVert_2^2\label{eq:mu-t}
+\end{gather}
+is the weighted average of the flow-vectors in $A_t$, which is also the minimizer of $\psi(t)$ when treated as a function of $\boldsymbol\mu$. The latter fact can be verified separately for each coordinate $v\in A$; namely,
+\[ \boldsymbol\mu_t(v)=\frac{\sum_{u\in A_t}\mathbf F_t(u,v)}{\mathbf d(A_t)} =\arg\displaystyle\min_{\boldsymbol\mu\in\mathbb R^A}\sum_{u\in A_t}\mathbf d(u)\bigg(\frac{\mathbf F_t(u,v)}{\mathbf d(u)}-\boldsymbol\mu(v)\bigg)^2 \]
+follows from setting the derivative to zero.
+
+\subsection{Small Potential Implies Mixing}\label{sec:mixing}
+
+We first show that if $\Phi(t)\le1/\textup{poly}(nW)$ for a sufficiently large polynomial, then the vertex weighting $\mathbf d|_{A_t}$ mixes in $G$.
+
+\begin{lemma}\label{lem:CMG-mix}
+For any $t\in T$, if $\mathbf d(R_t)\le\mathbf d(A)/(6 T)$ and $\psi(t)\le1/(nW)^C$ for large enough constant $C>0$, then the vertex weighting $\mathbf d|_{A_t}$ mixes in $G$ with congestion $5 T/\phi$.
+\end{lemma}
+For the rest of \Cref{sec:mixing}, we prove \Cref{lem:CMG-mix}.
+Suppose that $\mathbf d(R_t)\le\mathbf d(A)/(6 T)$ and $\psi(t)\le1/(nW)^C$ for large enough constant $C>0$. We first prove two claims about the flow-matrix $\mathbf F_t$. Let $\mathbf F_t(A_t,A_t)$ denote the sum $\sum_{u,v\in A_t}\mathbf F_t(u,v)$.
+
+\begin{claim}\label{clm:sum-Ft}
+$\mathbf F_t(A_t,A_t)\ge\mathbf d(A)/3$.
+\end{claim}
+\begin{proof}
+Since the $A$-commodity flow routing $\mathbf F_t$ has congestion $t/\phi$, and since $\partial_{G[A]}R_t$ is a cut separating $A_t\subseteq A\setminus R_t$ from $R_t$, we have $\sum_{u\in A_t,v\in R_t}\mathbf F_t(u,v)\le t/\phi\cdot\delta_{G[A]}R_t$. Since $\delta_{G[A]}R_t\le\phi\mathbf d(R_t)+\frac\phi6\mathbf d(A)$ by \Cref{lem:set-R}, we have
+\[ \sum_{u\in A_t,v\in R_t}\mathbf F_t(u,v)\le\frac{t}\phi\cdot\delta_{G[A]}R_t\le\frac{t}\phi\cdot\left(\phi\mathbf d(R_t)+\frac\phi{6 T}\mathbf d(A)\right)\le T\cdot\mathbf d(R_t)+\frac16\mathbf d(A)\le\frac13\mathbf d(A) ,\]
+where the last inequality holds by the assumption $\mathbf d(R_t)\le\mathbf d(A)/(6 T)$.
+Since the sum of row $v\in A$ in $\mathbf F$ is always $\mathbf d(v)$, we have
+\[ \sum_{u\in A_t,v\in A}\mathbf F_t(u,v)=\mathbf d(A_t)=\mathbf d(A)-\mathbf d(R_t)\ge\mathbf d(A)-\frac{\mathbf d(A)}{6 T}\ge\frac23\mathbf d(A) .\]
+Subtracting the two inequalities above, we conclude that
+\[ \mathbf F_t(A_t,A_t)=\sum_{u\in A_t,v\in A}\mathbf F_t(u,v)-\sum_{u\in A_t,v\in R_t}\mathbf F_t(u,v)\ge\frac23\mathbf d(A)-\frac13\mathbf d(A)=\frac13\mathbf d(A) .\qedhere\]
+\end{proof}
+
+\begin{claim}\label{clm:sum-Ft-2}
+For all $u\in A$, we have
+\[ \bigg|\sum_{v\in A_t}\mathbf F_t(u,v)-\mathbf d(u)\cdot\frac{\mathbf F_t(A_t,A_t)}{\mathbf d(A_t)}\bigg|\le\frac1{(nW)^{C/2-3}} .\]
+In particular, $\sum_{v\in A_t}\mathbf F_t(u,v)\ge\mathbf d(u)/4$.
+\end{claim}
+\begin{proof}
+Since $\psi(t)\le1/(nW)^C$ by assumption, we have
+\[ \bigg|\frac{\mathbf F_t(u,v)}{\mathbf d(u)}-\boldsymbol\mu_t(v)\bigg|^2\le\mathbf d(u)\,\bigg|\frac{\mathbf F_t(u,v)}{\mathbf d(u)}-\boldsymbol\mu_t(v)\bigg|^2\le\sum_{u\in A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_t\right\rVert_2^2=\psi(t)\le\frac1{(nW)^C}, \]
+so
+\[ \big|\mathbf F_t(u,v)-\mathbf d(u)\cdot\boldsymbol\mu_t(v)\big|=\mathbf d(u)\,\bigg|\frac{\mathbf F_t(u,v)}{\mathbf d(u)}-\boldsymbol\mu_t(v)\bigg|\le nW\cdot\frac1{(nW)^{C/2}}=\frac1{(nW)^{C/2-1}}. \]
+In particular,
+\begin{align*}
+\bigg|\sum_{v\in A_t}\big(\mathbf F_t(u,v)-\mathbf d(u)\cdot\boldsymbol\mu_t(v)\big)\bigg|&\le\sum_{v\in A_t}\big|\mathbf F_t(u,v)-\mathbf d(u)\cdot\boldsymbol\mu_t(v)\big|
+\\&\le\sum_{v\in A_t}\frac{\mathbf d(u)}{(nW)^{C/2-1}}=|A_t|\cdot\frac{\mathbf d(u)}{(nW)^{C/2-1}}\le\frac1{(nW)^{C/2-3}} .
+\end{align*}
+By the definition of $\boldsymbol\mu_t$,
+\[ \sum_{v\in A_t}\boldsymbol\mu_t(v)=\sum_{u,v\in A_t}\frac{\mathbf F_t(u,v)}{\mathbf d(A_t)}=\frac{\mathbf F_t(A_t,A_t)}{\mathbf d(A_t)} ,\]
+concluding the first statement of the claim. By \Cref{clm:sum-Ft}, the expression above is at least $\frac{\mathbf d(A)/3}{\mathbf d(A_t)}\ge1/3$, so
+\[ \sum_{v\in A_t}\mathbf F_t(u,v)\ge\sum_{v\in A_t}\mathbf d(u)\cdot\boldsymbol\mu_t(v)-\frac1{(nW)^{C/2-3}}\ge\frac13\mathbf d(u)-\frac1{(nW)^{C/2-3}}\ge\frac14\mathbf d(u) \]
+for $C>0$ large enough, concluding the second statement.
+\end{proof}
+
+With \Cref{clm:sum-Ft,clm:sum-Ft-2} established, we now prove \Cref{lem:CMG-mix}.
+Recall that $\mathbf F_t$ is routable with congestion $ T/\phi$. Decompose this $A$-commodity flow into single-commodity flows $f_{u,v}:u,v\in A$ that send quantity $\mathbf F_t(u,v)$ of commodity $u$ from $u$ to $v$.
+
+Consider any demand $\mathbf b\in\mathbb R^A$ satisfying $|\mathbf b|\le\mathbf d|_{A_t}$. In particular, $\sum_{u\in A_t}\mathbf b(u)=0$. We want to construct a single-commodity flow routing demand $\mathbf b$ with congestion $5 T/\phi$. For each $u,v\in A_t$, we first route the flow
+\[ f'_{u,v}=\frac{f_{u,v}}{\sum_{v'\in A_t}\mathbf F_t(u,v')}\cdot \mathbf b(u) .\]
+Summing over all $v\in A_t$, we observe that each vertex $u\in A_t$ sends a total of $\mathbf b(u)$ demand. Also, by \Cref{clm:sum-Ft-2}, each flow $f'_{u,v}$ has (absolute) value
+\[ \frac{\mathbf F_t(u,v)}{\sum_{v'\in A_t}\mathbf F_t(u,v')}\cdot|\mathbf b(u)|\le \frac{\mathbf F_t(u,v)}{\mathbf d(u)/4}\cdot\mathbf d(u)\le4\mathbf F_t(u,v). \]
+In particular, these flows can be routed simultaneously with congestion $4$ times the $A$-commodity flow, which is congestion $4 T/\phi$.
+
+After routing this flow, each vertex $v\in A_t$ receives demand
+\[ \sum_{u\in A_t}\frac{\mathbf F_t(u,v)}{\sum_{v'\in A_t}\mathbf F_t(u,v')}\cdot \mathbf b(u) ,\]
+Since $\psi(t)\le1/(nW)^C$, we can approximate $\mathbf F_t(u,v)\approx\mathbf d(u)\cdot\boldsymbol\mu_t(v)$ for all $u\in A$. Together with \Cref{clm:sum-Ft-2}, we can approximate the numerator and denominator of the fraction above to
+\[ \sum_{u\in A_t}\frac{\mathbf d(u)\cdot\boldsymbol\mu_t(v)}{\mathbf d(u)\cdot \mathbf F_t(A_t,A_t)/\mathbf d(A_t)}\cdot \mathbf b(u) = \frac{\boldsymbol\mu_t(v)}{\mathbf F_t(A_t,A_t)/\mathbf d(A_t)}\sum_{u\in A_t}\mathbf b(u), \]
+which equals $0$ since $\sum_{u\in A_t}\mathbf b(u)=0$. When $C>0$ is large enough, the approximated value of $0$ is within an additive $1/n^2$ of the true value. In particular, each vertex $v\in A_t$ receives a demand whose absolute value is at most $1/n^2$. Since the minimum edge capacity is $1$, the remaining demand can trivially be routed with congestion $1$. The final congestion is $4 T/\phi+1\le5 T/\phi$, concluding the proof of \Cref{lem:CMG-mix}.
+
+\subsection{Computing the Set and Flow}
+In this subsection, we describe a round of the algorithm in detail, following Lemma~B.3 of \cite{SW19} with some minor changes. Recall that on each iteration $t\in[T]$, the algorithm first computes a partition of $A_{t-1}$ into $A_t^\ell,A_t^r$, and then computes a set $S_t$ and flow $f_t$ satisfying certain properties. The algorithm then updates $A_t\gets A_{t-1}\setminus S_t$ and $R_t\gets R_{t-1}\cup S_t$. The choice of partition $A_t^\ell,A_t^r$ will depend on an implicitly represented flow-matrix $\mathbf F_t$ that is useful for the analysis.
+
+
+\subsubsection{Constructing the partition}\label{sec:construct-A}
+
+We start with the construction of $A_t^\ell$ and $A_t^r$. We first list some variables key to the algorithm and analysis.
+\begin{enumerate}
+\item Let $\mathbf r\in\mathbb R^A$ be a random unit vector orthogonal to the all-ones vector.
+\item For each $v\in A$, let $\mathbf p(v)=\langle \mathbf F_{t-1}(v)/\mathbf d(v),\,\mathbf r\rangle$ be the projection of normalized flow-vector $\mathbf F_{t-1}(v)/\mathbf d(v)$ onto the vector $r$. We later show in \Cref{clm:compute-projection} that the values $\mathbf p(v)$ can be computed in total time $O(mT)$ without explicitly maintaining the flow matrix $F$.
+\item Let $\bar\mu_{t-1}=\langle\boldsymbol\mu_{t-1},\mathbf r\rangle$ be the projection of the weighted average $\boldsymbol\mu_{t-1}=\sum_{u\in A_{t-1}}\mathbf F_{t-1}(u)/\mathbf d(A_{t-1})$ onto the vector $\mathbf r$. It is only used in the analysis.
+\item Let $A_t^\ell$ and $A_t^r$ be constructed by \Cref{lem:RST-CMG} below.
+\end{enumerate}
+We first cite a lemma of~\cite{RST14} whose proof translates directly to the setting with vertex weighting $\mathbf d$.
+\begin{lemma}[Lemma~3.3 of~\cite{RST14}]\label{lem:RST-CMG}
+Given the values $\mathbf p(v)$ for all $v\in A_{t-1}$, we can find in time $O(|A_{t-1}|\log|A_{t-1}|)$ a partition of $A_{t-1}$ into two sets $A_t^\ell,A_t^r$ and a separation value $\eta\in\mathbb R$ such that
+ \begin{enumerate}[(a)]
+ \item $\eta$ separates the projections of $A_t^\ell,A_t^r$, i.e., either $\displaystyle\max_{u\in A_t^\ell}\mathbf p(u)\le\eta\le\min_{v\in A_t^r}\mathbf p(v)$ or $\displaystyle\min_{u\in A_t^\ell}\mathbf p(u)\ge\eta\ge\max_{v\in A_t^r}\mathbf p(v)$,\label{item:CMG-separator-1}
+ \item $\mathbf d(A_t^\ell)\le\mathbf d(A_{t-1})/8$ and $\mathbf d(A_t^r)\ge\mathbf d(A_{t-1})/2$,\label{item:CMG-separator-2}
+ \item $(\mathbf p(v)-\eta)^2\ge\frac19(\mathbf p(v)-\bar\mu_{t-1})^2$ for each vertex $v\in A^\ell_t$, and\label{item:CMG-separator-3}
+ \item $\sum_{v\in A_t^\ell}\mathbf d(v)\cdot(\mathbf p(v)-\bar\mu_{t-1})^2\ge\frac1{80}\sum_{v\in A_{t-1}}\mathbf d(v)\cdot(\mathbf p(v)-\bar\mu_{t-1})^2$.\label{item:CMG-separator-4}
+ \end{enumerate}
+\end{lemma}
+
+
+We conclude this section with a lemma about the behavior of projections onto a random unit vector. %Since the lemma is standard in high-dimensional geometry, we omit the proof and refer to Lemma~3.4 of~\cite{KRV09}.
+\begin{lemma}[Lemma~3.4 of~\cite{KRV09}]\label{lem:KRV-CMG}
+For all vertices $v\in A$, we have
+\[ \mathbb E[(\mathbf p(v)-\bar\mu_{t-1})^2]=\frac1n\left\lVert\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}-\boldsymbol\mu_{t-1}\right\rVert_2^2, \]
+and for any pair $u,v\in A$ and constant $c>0$, we have
+\[ (\mathbf p(u)-\mathbf p(v))^2\le\frac{c\log n}{n}\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2 \]
+and
+\[ (\mathbf p(u)-\bar\mu_{t-1})^2\le\frac{c\log n}{n}\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2 ,\]
+each with probability at least $1-n^{-c/4}$. %In particular, there exists a constant $C>0$ such that for any pair $u,v\in A$,
+%\[ \mathbb E[(\mathbf p(u)-\mathbf p(v))^2]\le\frac{C\log n}{n}\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2. \]
+\end{lemma}
+
+\subsubsection{Max-flow/min-cut call}\label{sec:max-flow-min-cut}
+
+Given $A_t^\ell$ and $A_t^r$, we call \Cref{thm:fair-cut} with parameters
+\begin{gather} A\gets A,\,\epsilon\gets\frac1{18 T^2},\,\gamma\gets\frac{\epsilon\phi}2,\,\beta\gets\max\{1,(12\phi+\epsilon\gamma)(\kappa+2)\},\,\,\mathbf s\gets\phi\mathbf d|_{A_{t-1}\setminus A_t^r}+\epsilon\phi\mathbf d,\,\mathbf t\gets12\phi\mathbf d|_{A_t^r} ,\label{eq:parameters}\end{gather}
+and we denote the graph $G[A,\gamma,\mathbf s,\mathbf t]$ by $H=(V_H,E_H)$. We will later show in \Cref{lem:stronger-beta} that Assumption~\ref{item:property-Ast2} of \Cref{thm:fair-cut} is satisfied with our parameter $\beta$.
+
+From \Cref{thm:fair-cut}, we obtain an $(1+\epsilon)$-approximate fair cut/flow pair $(S,f)$. The algorithm sets $S_t\gets S\setminus\{s,x\}$, which satisfies the condition below as required by step~\ref{item:condition-St}.
+
+\begin{claim}
+$\delta_{G[A]}S_t\le\phi\mathbf d(S\cap A_{t-1})+3\epsilon\phi\mathbf d(A)$ and $\mathbf d(S_t)\le0.6\mathbf d(A)$, 
+\end{claim}
+\begin{proof}
+We begin with the first statement. We begin by bounding $\delta_HS$ as follows. The edges in $\partial_HS$ can be split into three groups:
+ \begin{enumerate}
+ \item The edges in $G[A]$, which have total capacity $\delta_{G[A]}(S\setminus\{s,x\})=\delta_{G[A]}S_t$,
+ \item The edges incident to $s$, which have total capacity
+\[ c_H(\{s\},V_H\setminus S)=\mathbf s(A\setminus S_t)\ge\phi\mathbf d((A_{t-1}\setminus A_t^r)\setminus S_t) ,\]
+ \item The edges incident to $t$ or $x$, which we ignore.
+ \end{enumerate}
+It follows that
+\begin{gather*} \delta_HS\ge\delta_{G[A]}S_t+\phi\mathbf d((A_{t-1}\setminus A_t^r)\setminus S_t) .\end{gather*}
+By \Cref{fact:fair-cut}, the cut value $\delta_HS$ is at most $(1+\epsilon)$ times the minimum $(s,t)$-cut. Since the $(s,t)$-minimum cut is at most $\delta_H\{s\}=\mathbf s(A)$, we have
+\[ \delta_HS\le(1+\epsilon)\mathbf s(A)=(1+\epsilon)(\phi\mathbf d(A_{t-1}\setminus A_t^r)+\epsilon\phi\mathbf d(A))\le(1+\epsilon)\phi\mathbf d(A_{t-1}\setminus A_t^r)+2\epsilon\phi\mathbf d(A) .\]
+It follows that
+\begin{align*}
+\delta_{G[A]}S_t&\le\delta_HS-\phi\mathbf d((A_{t-1}\setminus A_t^r)\setminus S_t)
+\\&\le(1+\epsilon)\phi\mathbf d(A_{t-1}\setminus A_t^r)+2\epsilon\phi\mathbf d(A)-\phi\mathbf d((A_{t-1}\setminus A_t^r)\setminus S_t)
+\\&=\phi\mathbf d(S_t\cap (A_{t-1}\setminus A_t^r))+\epsilon\phi\mathbf d(A_{t-1}\setminus A_t^r)+2\epsilon\phi\mathbf d(A)
+\\&\le\phi\mathbf d(S_t\cap A_{t-1})+3\epsilon\phi\mathbf d(A) ,
+\end{align*}
+concluding the first statement. For the second statement, observe that $\delta_HS\le(1+\epsilon)\mathbf s(A)\le(1+\epsilon)^2\phi\mathbf d(A)$ and $\delta_HS\ge c_H(S,\{t\})=12\phi\mathbf d(S_t\cap A_t^r)$, so
+\[ \mathbf d(S_t\cap A_t^r)\le\frac{\delta_HS}{12\phi}\le\frac{(1+\epsilon)^2\phi\mathbf d(A)}{12\phi}\le\frac{\mathbf d(A)}{10} \]
+for $\epsilon>0$ small enough.
+By property~\ref{item:CMG-separator-2} of \Cref{lem:RST-CMG}, we have $\mathbf d(A_t^r)\ge\mathbf d(A_{t-1})/2$, so $\mathbf d(S_t)\le\mathbf d(S_t\cap A_t^r)+\mathbf d(A_{t-1}\setminus A_t^r)\le\mathbf d(A)/10+\mathbf d(A_{t-1})/2\le0.6\mathbf d(A)$, concluding the second statement and the proof.
+\end{proof}
+The algorithm defines the flow $f_t$ as follows. First, scale the flow $f$ by factor $1/(12\phi)$ and restrict the flow to edges in $G[A\setminus S_t]$. In other words, the flow on edges incident to $S_t\cup\{s,t,x\}$ are removed. Then, decompose the flow $f_t$ into paths (using, for example, a dynamic tree~\cite{ST83}). For each vertex $v\in A_t^\ell\setminus S_t$, remove enough paths starting at $v$ until it is the start of exactly $\mathbf d(v)/24$ total capacity of paths, and for each vertex $v\notin A_t^\ell\setminus S_t$, remove all paths starting at $v$; let the remaining flow be $f_t$. The claim below shows that this flow removal step is always possible, and that $f_t$ satisfies the condition below as required by step~\ref{item:condition-ft}.
+\begin{claim}\label{clm:properties-ft}
+$f_t$ is a flow from $A_t^\ell\setminus S_t$ to $A_t^r\setminus S_t$ such that each vertex $v\in A_t^\ell\setminus S_t$ is the source of exactly $\mathbf d(v)/24$ flow, and each vertex $v\in A_t^r\setminus S_t$ is the sink of at most $\mathbf d(v)$ flow. The flow $f$ has congestion $1/(12\phi)$.
+\end{claim}
+\begin{proof}
+It suffices to show that the scaled flow $f/(12\phi)$, once restricted to edges in $G$, is a flow such that
+ \begin{enumerate}
+ \item Each vertex $v\in A_t^\ell\setminus S_t$ is the source of at least $\mathbf d(v)/24$ flow, and
+ \item The only sinks are at vertices $v\in A_t^r\setminus S_t$, and each such vertex $v$ is the sink of at most $\mathbf d(v)$ flow.
+ \end{enumerate}
+The path-removing step in the algorithm is then possible, and ensures that each vertex $v\in A_t^\ell\setminus S_t$ is the source of exactly $\mathbf d(v)/24$ flow in $f_t$, each vertex $v\in A_t^r\setminus S_t$ is the sink of at most $\mathbf d(v)$ flow, and there are no (nonzero) sources or sinks elsewhere.
+
+We begin with the unscaled flow $f$. Since $(S,f)$ is a $(1+\epsilon)$-fair cut/flow pair, each vertex $v\in V_H\setminus(S\cup\{t\})$ receives at least $\frac1{1+\epsilon}\,c_H(\{v\},S)\ge\frac12 c_H(\{v\},S)$ total flow from vertices in $S$. Since $A\setminus S_t\subseteq V_H\setminus(S\cup\{t\})$, the same holds for all $v\in A\setminus S_t$. By construction of $H$, we have $c_H(\{v\},S)\ge c_H(v,s)=\phi\mathbf d|_{A_{t-1}\setminus A_t^r}(v)+\epsilon\phi\mathbf d(v)$ for all $v\in A\setminus S_t$. It follows that each vertex $v\in A\setminus S_t$ receives at least $\frac\phi2\mathbf d|_{A_{t-1}\setminus A_t^r}(v)+\frac{\epsilon\phi}2\mathbf d(v)$ total flow from vertices in $S$.
+
+We now investigate the effect of restricting the flow $f$ to edges in $G[A\setminus S_t]$, starting with removing all edges incident to $S$. Continuing the argument above, removing these edges causes each vertex $v\in A\setminus S_t$ to be the source of at least $\frac\phi2\mathbf d|_{A_{t-1}\setminus A_t^r}(v)+\frac{\epsilon\phi}2\mathbf d(v)$ flow.
+
+If $x\notin S$, then we now remove the edges incident to $x$. By construction of $H$, each vertex $v\in A$ has an edge to $x$ of capacity $\gamma\mathbf d(v)=\frac{\epsilon\phi}2\mathbf d(v)$. Since the flow $f$ is feasible, there is at most $\frac{\epsilon\phi}2\mathbf d(v)$ flow along the edge $(v,x)$. Removing this edge changes the net flow out of $v$ by at most $\frac{\epsilon\phi}2\mathbf d(v)$. Since each vertex $v\in A\setminus S_t$ is the source of at least $\frac\phi2\mathbf d|_{A_{t-1}\setminus A_t^r}(v)+\frac{\epsilon\phi}2\mathbf d(v)$ flow before this step, it is the source of at least $\frac\phi2\mathbf d|_{A_{t-1}\setminus A_t^r}(v)\ge0$ flow after this step. In particular, it cannot become a sink. Also, if $v\in A_t^\ell\setminus S_t\subseteq A_{t-1}\setminus A_t^r$, then it is the source of at least $\frac\phi2\mathbf d(v)$ flow after restriction.
+
+Finally, we remove the edges incident to $t$. Since the flow $f$ is feasible, each edge $(v,t)$ carries at most $c_H(v,t)$ flow. By construction of $H$, we have $c_H(v,t)=12\phi\mathbf d(v)$ for all $v\in A_t^r$, so each vertex $v\in A_t^r$ receives a net flow of at most $12\phi\mathbf d(v)$ from vertices other than $t$ (and then sends that flow to $t$). We may assume that the flow does not send any flow away from $t$ (i.e., along any edge $(v,t)$ in the direction from $t$ to $v$), since otherwise we can remove such flow using a path decomposition. Under this assumption, removing flow on edges incident to $t$ does not create any sources, only sinks. In particular, each vertex $v\in A_t^r$ is now the sink of at most $12\phi\mathbf d(v)$ flow.
+
+
+
+Finally, scaling this restricted flow by $1/(12\phi)$, we conclude that the scaled flow $f$ has congestion $1/(12\phi)$, each vertex $v\in A_t^\ell\setminus S_t$ is the source of at least $\mathbf d(v)/24$ flow, and each vertex $v\in A_t^r\setminus S_t$ is the sink of at most $\mathbf d(v)$ flow.
+\end{proof}
+
+\begin{claim}\label{clm:compute-ft}
+Given flow $f$, the flow $f_t$ can be constructed in $O(m\log m)$ time.
+\end{claim}
+\begin{proof}
+The flow $f_t$ is on the graph $H$ with at most $m+n$ edges, so scaling and restricting the flow takes $O(m)$ time. Using a dynamic tree, we can decompose the new flow into at most $m$ (implicit) paths in $O(m\log m)$ time. The path removal step also takes $O(m\log m)$ time through dynamic trees. The overall running time is $O(m\log m)$.
+\end{proof}
+\begin{claim}\label{lem:stronger-beta}
+Assumption~\ref{item:property-Ast2} of \Cref{thm:fair-cut} holds for our choice of parameters $\gamma,\beta$. That is, we have $\mathbf t(C\cap A)+\epsilon\gamma\cdot \delta_G(C\cap A)\le\beta\cdot \delta_GC$ for all $C\in\mathcal C$.
+\end{claim}
+\begin{proof}
+Recall that we set $\gamma\gets\frac{\epsilon\phi}2,\,\beta\gets (12\phi+\epsilon\gamma)(\kappa+2)$, and $\mathbf t\gets12\phi\mathbf d|_{A_t^r}$. For the entire proof, fix a set $C\in\mathcal C$. We first bound $\mathbf t(C\cap A)$ as
+\[ \mathbf t(C\cap A)=12\phi\mathbf d|_{A_t^r}(C\cap A)\le12\phi\mathbf d(C\cap A)=12\phi\deg_{\partial\mathcal P_L\cap\partial A}(C\cap A)\le12\phi(\deg_{\partial\mathcal P_L}(C\cap A)+\deg_{\partial A}(C\cap A)) .\]
+For $\deg_{\partial A}(C\cap A)$, we have $\deg_{\partial A}(C\cap A)=c_G(C\cap A,V\setminus A)$ since any edge in $\partial A$ with an endpoint in $C\cap A$ has its other endpoint outside $A$. For $\deg_{\partial\mathcal P_L}(C\cap A)$, we claim the bound $\deg_{\partial\mathcal P_L}(C\cap A)\le\deg_{\partial\mathcal P_L}(C)\le\delta_GC$. The first inequality is trivial, and for the second inequality, observe that by construction of $\mathcal C$, each set $C\in\mathcal C$ is a subset of some cluster in the partition $\mathcal P_L$. It follows that any edge in $\partial_G\mathcal P_L$ with an endpoint in $C$ has its other endpoint outside $C$, so the edge must be in $\partial_GC$, and we conclude that $\deg_{\partial\mathcal P_L}(C)\le\delta_GC$. In total, we have established the bound $\mathbf t(C\cap A)\le12\phi(c_G(C\cap A,V\setminus A)+\delta_GC)$.
+
+Next, we bound $\delta_G(C\cap A)$ as
+\[ \delta_G(C\cap A)=c_G(C\cap A,V\setminus A)+c_G(C\cap A,A\setminus C)\le c_G(C\cap A,V\setminus A)+\delta_GC ,\]
+and together with the bound on $\mathbf t(C\cap A)$, we obtain
+\begin{align}
+\mathbf t(C\cap A)+\epsilon\gamma\cdot \delta_G(C\cap A)&\le12\phi(c_G(C\cap A,V\setminus A)+\delta_GC)+\epsilon\gamma(c_G(C\cap A,V\setminus A)+\delta_GC)\nonumber
+\\&=(12\phi+\epsilon\gamma)(c_G(C\cap A,V\setminus A)+\delta_GC).\label{eq:stronger-beta}
+\end{align}
+
+We now focus on bounding $c_G(C\cap A,V\setminus A)$. Recall from assumption~\ref{item:assumption-CMG} of \Cref{thm:CMG} that there is a flow on $G$ with congestion $\kappa$ such that each vertex $v\in A$ is the source of $c_G(\{v\},V\setminus A)$ flow and each vertex $v\in V$ is the sink of at most $\deg_{\partial\mathcal P_L}(v)$ flow. In particular, among the vertices $v\in C$, there is a total of $c_G(C\cap A,V\setminus A)$ source and at most $\deg_{\partial\mathcal P_L}(C)$ sink. Since the flow has congestion $\kappa$, the net flow out of $C$ is at most $\kappa\delta_GC$. Putting everything together, we obtain
+\[ c_G(C\cap A,V\setminus A)\le\deg_{\partial\mathcal P_L}(C)+\kappa\delta_GC\le\delta_GC+\kappa\delta_GC,\]
+where the second inequality follows from our earlier claim $\deg_{\partial\mathcal P_L}(C)\le\delta_GC$. Continuing from (\ref{eq:stronger-beta}), we conclude that
+\begin{align*}
+\mathbf t(C\cap A)+\epsilon\gamma\cdot \delta_G(C\cap A)&\le(12\phi+\epsilon\gamma)(c_G(C\cap A,V\setminus A)+\delta_GC)
+\\&=(12\phi+\epsilon\gamma)(\delta_GC+\kappa\delta_GC+\delta_GC)
+\\&=(12\phi+\epsilon\gamma)(\kappa+2)\delta_GC
+\\&\le\beta\delta_GC,
+\end{align*}
+finishing the proof.
+\end{proof}
+
+\subsubsection{Constructing the matching and updating the flow-matrix}\label{sec:construct-matching}
+Using the flow $f_t$, the algorithm then constructs a (fractional) matching graph $M_t$ on vertex set $A_{t-1}$. Take a path decomposition of flow $f_t$ into paths from $A_t^\ell\setminus S_t$ to $A_t^r\setminus S_t$. For each pair of vertices $u\in A_t^\ell\setminus S_t$ and $v\in A_t^r\setminus S_t$, add an edge $(u,v)$ to $M_t$ whose capacity is the sum of capacities of all $u$--$v$ paths in the decomposition of $f_t$. The following claim is immediate using an (implicit) path decomposition.
+
+\begin{claim}\label{clm:compute-Mt}
+Given flow $f_t$, the matching graph $M_t$ can be constructed in $O(m\log m)$ time.
+\end{claim}
+
+From the matching graph $M_t$, we implicitly update the flow-matrix $\mathbf F_{t-1}$ to $\mathbf F_t$ as follows. For each $v\in A$, we set
+\[ \mathbf F_t(u)=\mathbf F_{t-1}(u)+\sum_{v\in A}\frac{c_{M_t}(u,v)}2\bigg(\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}-\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}\bigg) .\]
+Note that we are viewing $M_t$ as a graph on vertex set $A$, where vertices outside $(A_t^\ell\setminus S_t)\cup(A_t^r\setminus S_t)$ are isolated.
+
+Recall from \Cref{sec:construct-A} that the algorithm needs to compute the projection $\mathbf p(v)=\langle \mathbf F_{t-1}(v)/\mathbf d(v),\,\mathbf r\rangle$ onto the vector $r$ for each vertex $v\in A$. Now that $\mathbf F_{t-1}(v)$ has been explicitly defined, we show that the projections can be computed in total time $O(mT)$.
+
+\begin{claim}\label{clm:compute-projection}
+Given vector $\mathbf r\in\mathbb R^A$, the projection $\mathbf p(v)=\langle \mathbf F_{t-1}(v)/\mathbf d(v),\,\mathbf r\rangle$ for each vertex $v\in A$ can be computed in total time $O(mT)$.
+\end{claim}
+\begin{proof}
+By linearity of inner product, we have
+\[ \langle \mathbf F_j(u),\mathbf r\rangle=\langle \mathbf F_{j-1}(u),\mathbf r\rangle+\sum_{v\in A}\frac{c_{M_j}(u,v)}2\bigg(\frac{\langle \mathbf F_{j-1}(v),\mathbf r\rangle}{\mathbf d(v)}-\frac{\langle \mathbf F_{j-1}(u),\mathbf r\rangle}{\mathbf d(u)}\bigg) \]
+for all vertices $v\in A$ and iterations $j\in[t-1]$. Since the flow $f_j$ is on $G$, we can assume that the path decomposition has at most $m$ paths, so the matching graph $M_j$ has at most $m$ edges. In other words, there are at most $m$ nonzero values of $c_{M_j}(u,v)$. It follows that given the values $\langle \mathbf F_{j-1}(u),\mathbf r\rangle$ for all $u\in A$, we can compute $\langle \mathbf F_j(u),\mathbf r\rangle$ for all $u\in A$ in $O(m)$ time. Since $\mathbf F_0$ is a diagonal matrix, the initial values $\langle \mathbf F_0(u),\mathbf r\rangle$ can be computed in $O(n)$ time. Over $t-1$ iterations, the total time is $O(mT)$.
+\end{proof}
+
+\subsection{Analyzing the Potential Decrease}\label{sec:potential-decrease}
+The main goal of \Cref{sec:potential-decrease} is to prove the following lemma, establishing a $(1-\Omega(1/\log n))$ expected decrease in $\psi(t)$ on each iteration.
+\begin{restatable}{lemma}{PotentialReduction}\label{lem:potential-reduction}
+Over the random choice of the unit vector $r$, we have $\mathbb E[\psi(t-1)-\psi(t)]\ge\Omega(\psi(t-1)/\log n)$.
+\end{restatable}
+
+To prove \Cref{lem:potential-reduction}, we begin by listing properties of $M_t$ and $\mathbf F_t$.
+\begin{claim}\label{clm:degree-bound}
+$\deg_{M_t}(u)=\mathbf d(u)/24$ for all $u\in A_t^\ell\setminus S_t$, and $\deg_{M_t}(v)\le\mathbf d(v)$ for all $u\in A_t^r\setminus S_t$.
+\end{claim}
+\begin{proof}
+For each vertex $u\in A_t^\ell\setminus S_t$, its degree in $M_t$ equals the total capacity of paths starting at $u$ in the decomposition of $f_t$, which is exactly $\mathbf d(u)/24$ by \Cref{clm:properties-ft}. A symmetric argument establishes $\deg_{M_t}(v)\le\mathbf d(v)$ for all $u\in A_t^r\setminus S_t$.
+\end{proof}
+\begin{claim}\label{clm:flow-vector-sum}
+For each vertex $u\in A$, the flow-vector $\mathbf F_t(u)$ sums to $\mathbf d(u)$.
+\end{claim}
+\begin{proof}
+We prove by induction on $t$ that the flow-vector $\mathbf F_t(u)$ sums to $\mathbf d(u)$. The statement is true for $t=0$ since $\mathbf F_0$ is defined as the diagonal matrix with value $\mathbf d(v)$ on entry $F(v,v)$. Assume by induction that the flow-vector $\mathbf F_{t-1}(u)$ sums to $\mathbf d(u)$ for each $u\in A$. For each $u\in A$, we take the definition of vector $\mathbf F_t(u)$ and sum over its coordinates $w\in A$ to obtain
+\begin{align*}
+\sum_{w\in A}\mathbf F_t(u,w)&=\sum_{w\in A}\left( \mathbf F_{t-1}(u,w)+\sum_{v\in A}\frac{c_{M_t}(u,v)}2\bigg(\frac{\mathbf F_{t-1}(v,w)}{\mathbf d(v)}-\frac{\mathbf F_{t-1}(u,w)}{\mathbf d(u)}\bigg) \right)
+\\&=\sum_{w\in A}\mathbf F_{t-1}(u,w)+\sum_{v\in A}\frac{c_{M_t}(u,v)}2\bigg(\frac{\sum_{w\in A}\mathbf F_{t-1}(v,w)}{\mathbf d(v)}-\frac{\sum_{w\in A}\mathbf F_{t-1}(u,w)}{\mathbf d(u)}\bigg)
+\\&=\mathbf d(u)+\sum_{v\in A}\frac{c_{M_t}(u,v)}2\bigg(\frac{\mathbf d(v)}{\mathbf d(v)}-\frac{\mathbf d(u)}{\mathbf d(u)}\bigg)
+\\&=\mathbf d(u),
+\end{align*}
+completing the induction and the proof.
+\end{proof}
+\begin{claim}
+If $\mathbf F_{t-1}$ is routable with congestion $t/\phi$, then $\mathbf F_t$ is routable with congestion $(t+1)/\phi$.
+\end{claim}
+\begin{proof}
+Take the $A$-commodity flow routing $\mathbf F_{t-1}$ with congestion $t/\phi$ and reverse it, forming a $A$-commodity flow routing the transpose $\mathbf F_{t-1}^\top$ with the same congestion. In this reversed flow, each vertex $u\in A$ has $\mathbf F_{t-1}^\top(v,u)=\mathbf F_{t-1}(u,v)$ quantity of commodity $v$. In other words, the quantities of each commodity at vertex $u\in A$ is captured by its flow vector $\mathbf F_{t-1}(u)$.
+
+Next, we ``mix'' commodities along the edges of the matching graph $M_t$: for each edge $(u,v)$ in $M_t$ of capacity $c$, send a proportional $\frac c{2\mathbf d(u)}$ fraction of each commodity at $u$ along the corresponding path (in the path decomposition of $f/\phi$) in the direction from $u$ to $v$, and send a proportional $\frac c{2\mathbf d(v)}$ fraction of each commodity at $v$ in the direction from $v$ to $u$. By \Cref{clm:flow-vector-sum}, each vertex $u\in A_{t-1}$ has $\mathbf d(u)$ total quantity of commodities, so we send $c/2$ total quantity of commodities in each direction, or $c$ in total, along this path of capacity $c$ (in the path decomposition of $f_t$). Since flow $f_t$ has congestion $1/\phi$ by \Cref{clm:properties-ft}, the total congestion of this mixing step is $1/\phi$. After this mixing step, the quantities of each commodity at vertex $u\in A$ is exactly $\mathbf F_t(u)$. In other words, we have established a $A$-commodity flow routing $\mathbf F_t^\top$ with congestion $(t+1)/\phi$. Reversing the flow, we obtain a routing of $\mathbf F_t$ with the same congestion.
+\end{proof}
+
+We now analyze the potential decrease in the following technical lemma.
+\begin{lemma}\label{lem:potential-reduction-before-projection}
+\[ \psi(t)-\psi(t-1)\ge\displaystyle\frac12\sum_{u,v\in A}c_{M_t}(u,v)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\frac{\mathbf F_t(v)}{\mathbf d(v)}\right\rVert_2^2+\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2 .\]
+\end{lemma}
+\begin{proof}
+For each vertex $v\in A$, define the normalized flow vector $\widetilde{\mathbf F}_{t-1}(v)=\mathbf d(v)^{-1/2}\mathbf F_{t-1}(v)$, and define the normalized flow matrix $\widetilde{\mathbf F}_{t-1}\in\mathbb R^{A\times A}_{\ge0}$ with vector $\widetilde{\mathbf F}_{t-1}(v)$ for each row $v\in A$. Let $D$ be the diagonal matrix with value $\mathbf d(u)$ on entry $(u,u)$. We can then write $\widetilde{\mathbf F}_{t-1}=D^{-1/2} \mathbf F_{t-1}$. Define the vectors $\widetilde{\mathbf F}_t(v)=\mathbf d(v)^{-1/2}\mathbf F_t(v)$ and matrix $\widetilde{\mathbf F}_t=D^{-1/2} \mathbf F_t$ analogously. For each vertex $u\in A$, by definition of flow vector $\mathbf F_t(u)$, we have
+\begin{align*}
+\widetilde{\mathbf F}_t(u)=\mathbf d(u)^{-1/2}\mathbf F_t(u)&=\mathbf d(u)^{-1/2}\bigg(\mathbf F_{t-1}(u)+\sum_{v\in A_t}\frac{c_{M_t}(u,v)}2\bigg(\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}-\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}\bigg) \bigg)
+\\&=\mathbf d(u)^{-1/2}\bigg(\mathbf d(u)^{1/2}\widetilde{\mathbf F}_{t-1}(u)+\sum_{v\in A_{t-1}}\frac{c_{M_t}(u,v)}2\bigg(\frac{\widetilde{\mathbf F}_{t-1}(v)}{\mathbf d(v)^{1/2}}-\frac{\widetilde{\mathbf F}_{t-1}(u)}{\mathbf d(u)^{1/2}}\bigg) \bigg)
+\\&=\widetilde F(u)+\sum_{v\in A_{t-1}}\frac{c_{M_t}(u,v)}2\bigg(\frac{\widetilde{\mathbf F}_{t-1}(v)}{\mathbf d(u)^{1/2}\mathbf d(v)^{1/2}}-\frac{\widetilde{\mathbf F}_{t-1}(u)}{\mathbf d(u)}\bigg)
+\\&=\widetilde F(u)-\frac12\bigg(\frac{\deg_{M_t}(u)}{\mathbf d(u)}\widetilde F(u)-\sum_{v\in A_{t-1}}\frac{c_{M_t}(u,v)}{\mathbf d(u)^{1/2}\mathbf d(v)^{1/2}}\widetilde F(v)\bigg).
+\end{align*}
+
+Let $L\in\mathbb R^{A\times A}_{\ge0}$ be the Laplacian matrix for the matching graph $M_t$ on vertex set $A$ (where vertices outside $A_t^\ell\cup A_t^r$ are isolated). That is, we define $L(u,u)=\deg_{M_t}(u)$ for all $u\in A$ and $L(u,v)=-c_{M_t}(u,v)$ for all distinct $u,v\in A$.
+
+We first prove the following about the matrix $D^{-1/2}LD^{-1/2}$.
+\begin{subclaim}\label{clm:laplacian}
+$\mathbf0\preceq D^{-1/2}LD^{-1/2}\preceq2I$.
+\end{subclaim}
+\begin{subproof}
+Consider the normalized Laplacian $D_L^{-1/2}LD^{-1/2}_L$ where $D_L$ is the diagonal matrix with value $\deg_{M_t}(u)$ on each entry $(u,u)$. It is well-known that the normalized Laplacian has eigenvalues in the range $[0,2]$, so $\mathbf0\preceq D_L^{-1/2}LD_L^{-1/2}\preceq2I$. Multiplying by $D_L^{1/2}$ on both sides gives $\mathbf0\preceq L\preceq2D_L$. \Cref{clm:degree-bound} implies that $D_L\preceq D$, so we obtain $\mathbf0\preceq L\preceq2D_L\preceq2D$. Finally, multiplying by $D^{-1/2}$ on both sides gives the desired $\mathbf0\preceq D^{-1/2}LD^{-1/2}\preceq2I$.
+\end{subproof}
+
+We also need the following fact from linear algebra, whose routine proof we defer to the end of this subsection.
+\begin{restatable}{fact}{Trace}\label{lem:linear-algebra-fact}
+For any symmetric matrices $A,B\in\mathbb R^{n\times n}$ satisfying $A\succeq\mathbf0$ and $-I\preceq B\preceq I$, we have $\textup{Tr}(B^\top AB)\le\textup{Tr}(A)$.
+\end{restatable}
+
+By definition, the matrix $D^{-1/2}LD^{-1/2}$ has value $\frac{\deg_{M_t}(u)}{\mathbf d(u)}$ on entry $(u,u)$ and value $-\frac{c_{M_t}(u,v)}{\mathbf d(u)^{1/2}\mathbf d(v)^{1/2}}$ on entry $(u,v)$ with $u\ne v$. It follows that we can write matrix $\widetilde{\mathbf F}_t$ as
+\[ \widetilde{\mathbf F}_t=\bigg(I-\frac12D^{-1/2}LD^{-1/2}\bigg)\widetilde{\mathbf F}_{t-1}=\frac12(I+N)\widetilde{\mathbf F}_{t-1}\quad\text{where}\quad N=I-D^{-1/2}LD^{-1/2}. \]
+
+Let $J\in\mathbb R^{A\times A}$ denote the all-ones matrix, and for two matrices $A,B\in\mathbb R^{A\times A}$, define the Hadamard product $A\bullet B=\sum_{u,v\in A}A(u,v)\cdot B(u,v)=\textup{Tr}(A^\top B)$. We first write $\psi(t-1)$ as
+\begin{align*}
+\psi(t-1)&=\sum_{u\in A_{t-1}}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=\sum_{u\in A}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2-\sum_{u\in A\setminus A_{t-1}}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=\sum_{u\in A}\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)^{1/2}}-\mathbf d(u)^{1/2}\boldsymbol\mu_{t-1}\right\rVert_2^2-\sum_{u\in A\setminus A_{t-1}}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=(\widetilde{\mathbf F}_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1})\bullet(\widetilde{\mathbf F}_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1})-\sum_{u\in A\setminus A_{t-1}}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2 .
+\end{align*}
+To bound $\psi(t)$, we use the fact that $\boldsymbol\mu_t$ minimizes the expression in (\ref{eq:mu-t}) to get
+\begin{align*}
+\psi(t)&=\sum_{u\in A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_t\right\rVert_2^2
+\\&\le\sum_{u\in A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=\sum_{u\in A}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2-\sum_{u\in A\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=\sum_{u\in A}\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)^{1/2}}-\mathbf d(u)^{1/2}\boldsymbol\mu_{t-1}\right\rVert_2^2-\sum_{u\in A\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=(\widetilde{\mathbf F}_t-D^{1/2}J\boldsymbol\mu_{t-1})\bullet(\widetilde{\mathbf F}_t-D^{1/2}J\boldsymbol\mu_{t-1})-\sum_{u\in A\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_t(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2 .
+\end{align*}
+Taking the difference and using the fact that $\mathbf F_{t-1}(u)=\mathbf F_t(u)$ for $u\in A\setminus A_t$, and then expanding,
+\begin{align*}
+&\psi(t-1)-\psi(t)-\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&\ge(\widetilde{\mathbf F}_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1})\bullet(\widetilde{\mathbf F}_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1})-(\widetilde{\mathbf F}_t-D^{1/2}J\boldsymbol\mu_{t-1})\bullet(\widetilde{\mathbf F}_t-D^{1/2}J\boldsymbol\mu_{t-1})
+\\&=(\widetilde{\mathbf F}_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1})\bullet(\widetilde{\mathbf F}_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1})-(\widetilde{\mathbf F}_t-D^{1/2}J\boldsymbol\mu_{t-1})\bullet(\widetilde{\mathbf F}_t-D^{1/2}J\boldsymbol\mu_{t-1})
+\\&=\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-2\widetilde{\mathbf F}_{t-1}\bullet D^{1/2}J\boldsymbol\mu_{t-1}+D^{1/2}J\boldsymbol\mu_{t-1}\bullet D^{1/2}J\boldsymbol\mu_{t-1}
+\\&\qquad\quad\, -\widetilde{\mathbf F}_t\bullet\widetilde{\mathbf F}_t+2\widetilde{\mathbf F}_t\bullet D^{1/2}J\boldsymbol\mu_{t-1}-D^{1/2}J\boldsymbol\mu_{t-1}\bullet D^{1/2}J\boldsymbol\mu_{t-1}
+\\&=\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-\widetilde{\mathbf F}_t\bullet\widetilde{\mathbf F}_t+2(\widetilde{\mathbf F}_t-\widetilde{\mathbf F}_{t-1})\bullet D^{1/2}J\boldsymbol\mu_{t-1}
+\\&=\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-\widetilde{\mathbf F}_t\bullet\widetilde{\mathbf F}_t-2\bigg(\frac12D^{-1/2}LD^{-1/2}\bigg)\bullet D^{1/2}J\boldsymbol\mu_{t-1}.
+\end{align*}
+The third term equals $\textup{Tr}\big(D^{-1/2}LD^{-1/2}D^{1/2}J\boldsymbol\mu_{t-1}\big)$, which equals $0$ since $LD^{-1/2}D^{1/2}J=LJ$ is the zero matrix. Expanding the first and second terms, we obtain
+\begin{align}
+&\psi(t-1)-\psi(t)-\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2\nonumber
+\\&\ge\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-\widetilde{\mathbf F}_t\bullet\widetilde{\mathbf F}_t\nonumber
+\\&=\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-\frac12(I+N)\widetilde{\mathbf F}_{t-1}\bullet\frac12(I+N)\widetilde{\mathbf F}_{t-1}\nonumber
+\\&=\frac34\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-\frac12N\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-\frac14N\widetilde{\mathbf F}_{t-1}\bullet N\widetilde{\mathbf F}_{t-1}\nonumber
+\\&=\frac14\big(\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-N\widetilde{\mathbf F}_{t-1}\bullet N\widetilde{\mathbf F}_{t-1}\big)+\frac12(I-N)\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}\nonumber
+\\&=\frac14\big(\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-N\widetilde{\mathbf F}_{t-1}\bullet N\widetilde{\mathbf F}_{t-1}\big)+\frac12D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}.\label{eq:phi-expand}
+\end{align}
+To bound the first term in (\ref{eq:phi-expand}), recall from \Cref{clm:laplacian} that $\mathbf0\preceq D^{-1/2}LD^{-1/2}\preceq 2I$, which means that $-I\preceq N\preceq I$. Since $\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top\succeq\mathbf0$ and $-I\preceq N\preceq I$, we have $\textup{Tr}(N\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top N)\le\textup{Tr}(\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top)$ by \Cref{lem:linear-algebra-fact}, so
+\[ \widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}=\textup{Tr}(\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top)\ge\textup{Tr}(N\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top N)=\textup{Tr}(\widetilde{\mathbf F}_{t-1}^\top NN\widetilde{\mathbf F}_{t-1})=N\widetilde{\mathbf F}_{t-1}\bullet N\widetilde{\mathbf F}_{t-1} ,\]
+so the first term $\frac14(\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}-N\widetilde{\mathbf F}_{t-1}\bullet N\widetilde{\mathbf F}_{t-1})$ is at least $0$. %To bound the second term in \eqn{phi-expand}, from $\mathbf0\preceq\f12(I+N)\preceq I$ we obtain $\widetilde{\mathbf F}_t\widetilde{\mathbf F}_t^\top=(\f12(I+N))\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top(\f12(I+N))\preceq\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top$ and
+%\[ (D^{-1/2}LD^{-1/2})^{1/2}\widetilde{\mathbf F}_t\widetilde{\mathbf F}_t^\top(D^{-1/2}LD^{-1/2})^{1/2}\le(D^{-1/2}LD^{-1/2})^{1/2}\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top(D^{-1/2}LD^{-1/2})^{1/2} ,\]
+%so
+%\begin{align*}
+%D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}&=\Tr\big(\widetilde{\mathbf F}_{t-1}^\top D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_{t-1}\big)
+%\\&=\Tr\big((D^{-1/2}LD^{-1/2})^{1/2}\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top(D^{-1/2}LD^{-1/2})^{1/2}\big)
+%\\&\ge\Tr\big((D^{-1/2}LD^{-1/2})^{1/2}\widetilde{\mathbf F}_t\widetilde{\mathbf F}_t^\top(D^{-1/2}LD^{-1/2})^{1/2}\big)
+%\\&=\Tr\big(\widetilde{\mathbf F}_t^\top D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_t\big)
+%\\&=D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_t\bullet\widetilde{\mathbf F}_t .
+%\end{align*}
+
+Continuing from (\ref{eq:phi-expand}), we conclude that
+\[ \psi(t-1)-\psi(t)-\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2\ge\frac12D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1} .\]
+
+It remains to understand the above expression $D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}$. For each vertex $v\in A$, let $\mathbbm 1_v\in\mathbb R^A$ denote the unit vector in direction $v$. The Laplacian can be written as
+\[ L=\sum_{u,v\in A}c_{M_t}(u,v)\cdot(\mathbbm 1_u-\mathbbm 1_v)(\mathbbm 1_u-\mathbbm 1_v)^\top ,\]
+so that
+\begin{align*}
+D^{-1/2}LD^{-1/2}\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot D^{-1/2}(\mathbbm 1_u-\mathbbm 1_v)(\mathbbm 1_u-\mathbbm 1_v)^\top D^{-1/2}\widetilde{\mathbf F}_{t-1}\bullet\widetilde{\mathbf F}_{t-1}
+\\&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot\textup{Tr}\big(\widetilde{\mathbf F}_{t-1}^\top D^{-1/2}(\mathbbm 1_u-\mathbbm 1_v)(\mathbbm 1_u-\mathbbm 1_v)^\top D^{-1/2}\widetilde{\mathbf F}_{t-1}\big)
+\\&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot\textup{Tr}\big((\mathbbm 1_u-\mathbbm 1_v)^\top D^{-1/2}\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top D^{-1/2}(\mathbbm 1_u-\mathbbm 1_v)\big)
+\\&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot(\mathbbm 1_u-\mathbbm 1_v)^\top D^{-1/2}\widetilde{\mathbf F}_{t-1}\widetilde{\mathbf F}_{t-1}^\top D^{-1/2}(\mathbbm 1_u-\mathbbm 1_v)
+\\&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot\left\lVert\widetilde{\mathbf F}_{t-1}^\top D^{-1/2}(\mathbbm 1_u-\mathbbm 1_v)\right\rVert_2^2
+\\&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot\left\lVert\mathbf F_{t-1}^\top D^{-1}(\mathbbm 1_u-\mathbbm 1_v)\right\rVert_2^2
+\\&=\sum_{u,v\in A}c_{M_t}(u,v)\cdot\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2 .
+\end{align*}
+We conclude that
+\[ \psi(t-1)-\psi(t)-\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2\ge\frac12\sum_{u,v\in A}c_{M_t}(u,v)\cdot\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2.\qedhere\]
+%which is equivalent to the lemma statement (which sums over $u,v\in A_{t-1}$ instead of $A$) since all vertices outside $A_{t-1}$ are isolated in graph $M_t$.
+\end{proof}
+
+Finally, we prove the main lemma of \Cref{sec:construct-matching}, restated below.
+\PotentialReduction*
+\begin{proof}
+By \Cref{lem:potential-reduction-before-projection}, we have
+\begin{gather}
+\psi(t-1)-\psi(t)\ge\displaystyle\frac12\sum_{u,v\in A}c_{M_t}(u,v)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2+\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2 .\label{eq:pot-red-1}
+\end{gather}
+By \Cref{lem:KRV-CMG}, we have
+\begin{gather}
+\mathbb E[(\mathbf p(v)-\bar\mu_{t-1})^2]=\frac1n\left\lVert\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}-\boldsymbol\mu_{t-1}\right\rVert_2^2\label{eq:pot-red-2}
+\end{gather}
+for all vertices $v\in A$, and for some constant $C>0$,
+\begin{gather}
+(\mathbf p(u)-\mathbf p(v))^2\le\frac{C\log n}{n}\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2 ,\quad (\mathbf p(u)-\bar\mu_{t-1})^2\le\frac{C\log n}{n}\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2\label{eq:pot-red-3}
+\end{gather}
+for all vertices $u,v\in A$ with high probability. By \Cref{clm:degree-bound}, we have $\deg_{M_t}(u)=\mathbf d(u)/24$ for all $u\in A_t^\ell\setminus S_t$, and together with statements~\ref{item:CMG-separator-1} to~\ref{item:CMG-separator-4} of \Cref{lem:RST-CMG}, we have
+\begin{align}
+\sum_{\substack{u\in A_t^\ell\setminus S_t\\v\in A_t^r\setminus S_t}}c_{M_t}(u,v)\cdot(\mathbf p(u)-\mathbf p(v))^2&\stackrel{\mathclap{\textup{\ref{item:CMG-separator-1}}}}\ge\sum_{\substack{u\in A_t^\ell\setminus S_t\\v\in A_t^r\setminus S_t}}c_{M_t}(u,v)\cdot(\mathbf p(u)-\eta)^2\nonumber
+\\&=\sum_{u\in A_t^\ell\setminus S_t}\deg_{M_t}(u)\cdot(\mathbf p(u)-\eta)^2\nonumber
+\\&=\frac1{24}\sum_{u\in A_t^\ell\setminus S_t}\mathbf d(u)\cdot(\mathbf p(u)-\eta)^2\nonumber
+\\&\stackrel{\mathclap{\textup{\ref{item:CMG-separator-3}}}}\ge\frac1{216}\sum_{u\in A_t^\ell\setminus S_t}\mathbf d(u)\cdot(\mathbf p(u)-\bar\mu_{t-1})^2.\label{eq:pot-red-4}
+\end{align}
+Taking the expectation and putting everything together,
+\begin{align*}
+&\mathbb E[\psi(t-1)-\psi(t)]
+\\&\stackrel{\mathclap{(\ref{eq:pot-red-1})}}\ge\mathbb E\bigg[\displaystyle\frac12\sum_{u,v\in A}c_{M_t}(u,v)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2+\sum_{u\in A_{t-1}\setminus A_t}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2\bigg]
+\\&=\mathbb E\bigg[\displaystyle\sum_{\substack{u\in A_t^\ell\setminus S_t\\v\in A_t^r\setminus S_t}}c_{M_t}(u,v)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\frac{\mathbf F_{t-1}(v)}{\mathbf d(v)}\right\rVert_2^2+\sum_{u\in S_t\cap A_{t-1}}\mathbf d(u)\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2\bigg]
+\\&\stackrel{\mathclap{(\ref{eq:pot-red-3})}}\ge\mathbb E\bigg[\frac n{C\log n}\sum_{\substack{u\in A_t^\ell\setminus S_t\\v\in A_t^r\setminus S_t}}c_{M_t}(u,v)\cdot(\mathbf p(u)-\mathbf p(v))^2+\frac n{C\log n}\sum_{u\in S_t\cap A_{t-1}}\mathbf d(u)\cdot(\mathbf p(u)-\bar\mu_{t-1})^2\bigg]
+\\&\stackrel{\mathclap{(\ref{eq:pot-red-4})}}\ge\mathbb E\bigg[\frac n{216C\log n}\sum_{u\in A_t^\ell\setminus S_t}\mathbf d(u)\cdot(\mathbf p(u)-\bar\mu_{t-1})^2+\frac n{C\log n}\sum_{u\in S_t\cap A_{t-1}}\mathbf d(u)\cdot(\mathbf p(u)-\bar\mu_{t-1})^2\bigg]
+\\&\ge\mathbb E\bigg[\frac n{216C\log n}\sum_{u\in A_t^\ell}\mathbf d(u)\cdot(\mathbf p(u)-\bar\mu_{t-1})^2\bigg]
+\\&\stackrel{\mathclap{\textup{\ref{item:CMG-separator-4}}}}\ge\mathbb E\bigg[\frac n{80\cdot216C\log n}\sum_{u\in A_{t-1}}\mathbf d(u)\cdot(\mathbf p(u)-\bar\mu_{t-1})^2\bigg]
+\\&=\frac n{80\cdot216C\log n}\sum_{u\in A_{t-1}}\mathbf d(u)\cdot\mathbb E[(\mathbf p(u)-\bar\mu_{t-1})^2]
+\\&\stackrel{\mathclap{(\ref{eq:pot-red-2})}}=\frac n{80\cdot216C\log n}\sum_{u\in A_{t-1}}\mathbf d(u)\cdot\frac1n\left\lVert\frac{\mathbf F_{t-1}(u)}{\mathbf d(u)}-\boldsymbol\mu_{t-1}\right\rVert_2^2
+\\&=\frac1{80\cdot216C\log n}\cdot\psi(t-1),
+\end{align*}
+which concludes the proof of \Cref{lem:potential-reduction}.
+\end{proof}
+
+We conclude this subsection with the proof of \Cref{lem:linear-algebra-fact}, restated below.
+\Trace*
+\begin{proof}
+Let $\lambda_k(X)$ be the $k$th largest eigenvalue of matrix $X$. Since trace is the sum of eigenvalues, it suffices to prove that $\lambda_k(B^\top AB)\le\lambda_k(A)$ for all $k\in[n]$.
+
+By the Courant-Fischer Theorem, $\lambda_k(B^\top AB)$ is the maximum over any $k$-dimensional subspace $U\subseteq\mathbb R^n$ of the quantity
+\[ \min_{\mathbf x\in U,\mathbf x\ne\mathbf0}\frac{\mathbf x^\top B^\top AB\mathbf x}{\mathbf x^\top \mathbf x} .\]
+Let $U^*$ be the $k$-dimensional subspace attaining this maximum. If there exists $\mathbf x\in U^*$ with $\mathbf x\ne\mathbf0$ and $B\mathbf x=\mathbf0$, then the expression above is $0$, so we obtain the desired $\lambda_k(B^\top AB)=0\le\lambda_k(A)$ since $A\succeq\mathbf0$. Otherwise, let $BU^*=\{B\mathbf x:\mathbf x\in U^*\}$, which has dimension exactly $k$.
+
+Fix a nonzero vector $\mathbf y\in BU^*$. Then, there exists a nonzero vector $\mathbf x\in U^*$ with $\mathbf y=B\mathbf x$. Since $-I\preceq B\preceq I$, we have $B^2\preceq I$ and $\mathbf y^\top\mathbf y=\mathbf x^\top B^2\mathbf x\le \mathbf x^\top \mathbf x$. It follows that
+\[ \frac{\mathbf x^\top B^\top AB\mathbf x}{\mathbf x^\top \mathbf x}\le\frac{\mathbf x^\top B^\top AB\mathbf x}{\mathbf y^\top \mathbf y}=\frac{\mathbf y^\top A\mathbf y}{\mathbf y^\top \mathbf y} .\]
+Taking the minimum over all nonzero $\mathbf y\in BU^*$,
+\[ \min_{\mathbf x\in U^*,\mathbf x\ne\mathbf0}\frac{\mathbf x^\top B^\top AB\mathbf x}{\mathbf x^\top \mathbf x}\le\min_{\mathbf y\in BU^*,\mathbf y\ne\mathbf0}\frac{\mathbf y^\top A\mathbf y}{\mathbf y^\top \mathbf y} .\]
+The expression on the left is exactly $\lambda_k(B^\top AB)$ by definition of $U^*$, and the expression on the right is at most $\lambda_k(A)$ since $BU^*$ is a $k$-dimensional subspace and the Courant-Fischer Theorem takes the maximum. We conclude that $\lambda_k(B^\top AB)\le\lambda_k(A)$, finishing the proof.
+\end{proof}
+
+\subsection{Putting Everything Together}
+Finally, we prove correctness of the algorithm by establishing properties~(\ref{item:CMG-property-1}) to~(\ref{item:CMG-property-3}) in \Cref{thm:CMG}. Properties~(\ref{item:CMG-property-1}) and~(\ref{item:CMG-property-2}) follow directly from \Cref{lem:set-R}. For property~{(\ref{item:CMG-property-3}), if the algorithm terminates early, then $\mathbf d(R)\ge\mathbf d(A)/(6 T)$ by the termination condition and property~{(\ref{item:CMG-property-3}) is satisfied. Otherwise, we have $\mathbf d(R_T)<\mathbf d(A)/(6 T)$. By \Cref{lem:potential-reduction}, the potential $\psi(t)$ for any iteration $t$ is at most $1-\Omega(1/\log n)$ times the previous potential $\psi(t-1)$ in expectation. Over $T=O(\log^2(nW))$ iterations, the expected potential $\psi(T)$ is at most $1/(nW)^{2C}$, where the constant $C>0$ can be made arbitrarily large by setting the constant in $T=O(\log^2(nW))$ appropriately. By Markov's inequality, we have $\psi(T)\le1/(nW)^C$ with probability at least $1-1/n^C$, in which case \Cref{lem:CMG-mix} implies that vertex weighting $\mathrm{deg}_F|_{A_t}$ mixes in $G$ with congestion $5 T/\phi=O(\phi^{-1}\log^2(nW))$, fulfilling property~{(\ref{item:CMG-property-3}).
+
+It remains to bound the running time. For each iteration, the projections $\mathbf p(v)=\langle \mathbf F_{t-1}(v)/\mathbf d(v),\,\mathbf r\rangle$ for each vertex $v\in A$ can be computed in total time $O(mT)$ by \Cref{clm:compute-projection}.
+Computing the values $A_t^\ell,A_t^r$ takes additional time $O(|A_{t-1}|\log|A_{t-1}|)=O(m\log m)$ by \Cref{lem:RST-CMG}. The algorithm makes one call to \Cref{thm:fair-cut} with the parameters in~(\ref{eq:parameters}), and then computes flow $f_t$ and the matching graph $M_t$ in $O(m\log m)$ time by \Cref{clm:compute-ft,clm:compute-Mt}. Overall, the algorithm runs in $O(m\log^2(nW))$ time per iteration for $T=O(\log^2(nW))$ many iterations, which is $O(m\log^4(nW))$ time in total. The algorithm also makes $T=O(\log^2(nW))$ many calls to \Cref{thm:fair-cut}.
+
+With both properties~(\ref{item:CMG-property-1}) to~(\ref{item:CMG-property-3}) and the running time established, this concludes the proof of \Cref{thm:CMG}.
+
+\section{Expander Trimming}\label{sec:trimming}
+
+In this section, we prove \Cref{thm:trimming}, restated below.
+\Trimming*
+
+Our setup closely resembles Section~3.2 of~\cite{SW19}, except that we replace the exact min-cut/max-flow oracle in their ``slow-trimming'' procedure with an approximate one. We also avoid defining expanders and work exclusively with flow mixing, which simplifies the analysis.
+
+Define the vertex weighting $\mathbf s_0\in\mathbb R^A_{\ge0}$ as $\mathbf s_0(v)=c_G(\{v\},R)$ for all $v\in A\setminus R$, and $\mathbf s_0(v)=0$ for all $v\in R$.
+We call \Cref{thm:fair-cut} with parameters
+\begin{gather*} A\gets A,\,\epsilon\gets\epsilon,\,\gamma\gets\frac{\epsilon\phi}2,\,\beta\gets\max\{1,(12\phi+\epsilon\gamma)(\kappa+2)\},\,\,\mathbf s\gets\mathbf s_0+\epsilon\phi\mathbf d,\,\mathbf t\gets12\phi\mathbf d|_{A\setminus R} ,\end{gather*}
+and we denote the graph $G[A,\gamma,\mathbf s,\mathbf t]$ by $H=(V_H,E_H)$. Note that except for $\epsilon$ and $\mathbf s$, these parameters match the parameters~(\ref{eq:parameters}) in the proof of \Cref{thm:CMG}, where $A_t^\ell$ and $A_t^r$ are replaced by $R$ and $A\setminus R$, respectively. Since assumption~\ref{item:assumption-trimming} is the same as the one in \Cref{thm:CMG}, the statement and proof of \Cref{lem:stronger-beta} (which does not depend on $\epsilon$ or $\mathbf s$) translates directly to this setting. For brevity, we omit the details, and simply restate \Cref{lem:stronger-beta} below.
+\begin{claim}
+Assumption~\ref{item:property-Ast2} of \Cref{thm:fair-cut} holds for our choice of parameters $\epsilon,\gamma,\beta$. That is, we have $\mathbf t(C\cap A)+\epsilon\gamma\cdot \delta_G(C\cap A)\le\beta\cdot \delta_GC$ for all $C\in\mathcal C$.
+\end{claim}
+
+From \Cref{thm:fair-cut}, we obtain an $(1+\epsilon)$-approximate fair cut/flow pair $(S,f)$. The algorithm sets $B\gets S\setminus\{s,x\}$, which trivially takes $O(|A|)$ time outside the call. It remains to show that properties~(\ref{item:trimming-1}) to~(\ref{item:trimming-4}) are satisfied.
+
+To show property~(\ref{item:trimming-1}), we start with $\delta_GB\le\delta_HS$ and proceed by bounding $\delta_HS$. By \Cref{fact:fair-cut}, the cut value $\delta_HS$ is at most $(1+\epsilon)$ times the minimum $(s,t)$-cut. Since the $(s,t)$-minimum cut is at most $\delta_H\{s\}=\mathbf s(A)$, we have
+\[ \delta_HS\le(1+\epsilon)\mathbf s(A)=(1+\epsilon)(\mathbf s_0(A)+\epsilon\phi\mathbf d(A))\le2\mathbf s_0(A)+2\epsilon\phi\mathbf d(A) .\]
+By definition of $\mathbf s_0$, we have $\mathbf s_0(A)=\sum_{v\in A\setminus R}c_G(\{v\},R)=c_G(A\setminus R,R)=\delta_{G[A]}R$. Putting everything together,
+\[ \delta_GB\le\delta_HS\le2\mathbf s_0(A)+2\epsilon\phi\mathbf d(A) =2\delta_{G[A]}R+2\epsilon\phi\mathbf d(A) ,\]
+fulfilling property~(\ref{item:trimming-1}).
+By construction of $H$, we also have $c_H(S,\{t\})=12\phi\mathbf d|_{A\setminus R}(B)$, so
+\[ 12\phi\mathbf d(B\setminus R)=12\phi\mathbf d|_{A\setminus R}(B)=c_H(S,\{t\})\le\delta_HS\le2\delta_{G[A]}R+2\epsilon\phi\mathbf d(A)  ,\]
+and dividing by $12\phi$ establishes property~(\ref{item:trimming-2}).
+
+The proofs of properties~(\ref{item:trimming-3}) and~(\ref{item:trimming-4}) are longer, so we package them into the two claims below.
+
+\begin{claim}\label{clm:properties-ft-2}
+Property~(\ref{item:trimming-4}) holds, i.e., there exists a vector $\mathbf t\in\mathbb R^A_{\ge0}$ with $\mathbf t\le24\phi\mathbf d|_{A\setminus(R\cup B)}$ and a flow $g$ on $G[A\setminus(R\cup B)]$ routing demand $\textup{deg}_{\partial_{G[A]}(R\cup B)}|_{A\setminus(R\cup B)}-\mathbf t$ with congestion $2$.
+\end{claim}
+\begin{proof}
+Since $(S,f)$ is a $(1+\epsilon)$-fair cut/flow pair, each vertex $v\in V_H\setminus(S\cup\{t\})$ receives at least $\frac1{1+\epsilon}\,c_H(\{v\},S)\ge\frac12 c_H(\{v\},S)$ total flow from vertices in $S$. Since $A\setminus(R\cup B)\subseteq V_H\setminus(S\cup\{t\})$, the same holds for all $v\in A\setminus(R\cup B)$. By construction of $H$, we have the following for all $v\in A\setminus(R\cup B)$:
+\begin{align*}
+c_H(\{v\},S)&\ge c_H(v,s)+c_H(\{v\},B)
+\\&=\mathbf s_0(v)+\epsilon\phi\mathbf d(v)+c_G(\{v\},B)
+\\&=c_G(\{v\},R)+\epsilon\phi\mathbf d(v)+c_G(\{v\},B)
+\\&\ge c_G(\{v\},R\cup B)+\epsilon\phi\mathbf d(v)
+\\&=\deg_{\partial_{G[A]}(R\cup B)}(v)+\epsilon\phi\mathbf d(v) .
+\end{align*}
+It follows that each vertex $v\in A\setminus(R\cup B)$ receives at least $\frac12(\deg_{\partial_{G[A]}(R\cup B)}(v)+\epsilon\phi\mathbf d(v))$ total flow from vertices in $R\cup B$.
+
+We now investigate the effect of restricting the flow $f$ to edges in $G[A\setminus(R\cup B)]$, starting with removing all edges incident to $R\cup B$. Continuing the argument above, removing these edges causes each vertex $v\in A\setminus(R\cup B)$ to be the source of at least $\deg_{\partial_{G[A]}(R\cup B)}(v)+\epsilon\phi\mathbf d(v)$ flow.
+
+If $x\notin S$, then we now remove the edges incident to $x$. By construction of $H$, each vertex $v\in A$ has an edge to $x$ of capacity $\gamma\mathbf d(v)=\frac{\epsilon\phi}{2\kappa}\mathbf d(v)$. Since the flow has congestion $\kappa$, there is at most $\frac{\epsilon\phi}2\mathbf d(v)$ flow along the edge $(v,x)$. Removing this edge changes the net flow out of $v$ by at most $\frac{\epsilon\phi}2\mathbf d(v)$. Since each vertex $v\in A\setminus(R\cup B)$ is the source of at least $\frac12(\deg_{\partial_{G[A]}(R\cup B)}(v)+\epsilon\phi\mathbf d(v))$ flow before this step, it is the source of at least $\frac12\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow after this step.
+
+At this point, only the vertices $A\setminus(R\cup B)$ and $t$ remain, and each vertex $v\ne t$ is the source of at least $\frac12\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow. Scale the flow by factor $2$, take a path decomposition of the flow, and remove paths until each vertex $v\ne t$ is the source of exactly $\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow. We may assume that the flow does not send any flow away from $t$ (i.e., along any edge $(v,t)$ in the direction from $t$ to $v$), since otherwise we can cancel such flow using the path decomposition.  
+
+Finally, we remove the edges incident to $t$. Since the original flow $f$ is feasible, the scaled flow has congestion $2$, so each edge $(v,t)$ carries at most $2c_H(v,t)$ flow. By construction of $H$, we have $c_H(v,t)=12\phi\mathbf d(v)$ for all $v\in A\setminus R$, so each vertex $v\in A\setminus(R\cup B)$ receives a net flow of at most $24\phi\mathbf d(v)$ from vertices other than $t$ (and then sends that flow to $t$). Let $\mathbf t(v)\le24\phi\mathbf d(v)$ be the net flow received, so that the vector $\mathbf t\in\mathbb R^{A\setminus(R\cup B)}_{\ge0}$ satisfies $\mathbf t\le24\phi\mathbf d|_{A\setminus(R\cup B)}$. Removing the edge $(v,t)$ increases the net flow into $v$ by exactly $\mathbf t(v)$. Since each vertex $v\in A\setminus(R\cup B)$ is the source of exactly $\deg_{\partial_{G[A]}(R\cup B)}(v)$ flow before removing the edge $(v,t)$, the vertex $v$ has net flow $\deg_{\partial_{G[A]}(R\cup B)}(v)-\mathbf t(v)$ after removal. In other words, the new flow routes demand $\deg_{\partial_{G[A]}(R\cup B)}(v)-\mathbf t(v)$ and has congestion $2$. By construction, it is also restricted to $G[A\setminus(R\cup B)]$, concluding the proof.
+\end{proof}
+
+\begin{claim}\label{clm:for-any-x-construct-y}
+Property~(\ref{item:trimming-3}) holds, i.e., if the vertex weighting $\mathbf d|_{A\setminus R}$ mixes in $G[A]$ with congestion $c$, then the vertex weighting $(\mathbf d+\deg_{\partial_{G[A]}(R\cup B)})|_{A\setminus(R\cup B)}$ mixes in $G[A]$ with congestion $2+(1+24\phi)c$.
+\end{claim}
+\begin{proof}
+Consider any demand $\mathbf b\in\mathbb R^A$ satisfying $|\mathbf b|\le(\mathbf d+\deg_{\partial_G(R\cup B)})|_{A\setminus(R\cup B)}$. In particular, $\sum_{v\in R\cup B}\mathbf b(v)=0$. To fulfill property~(\ref{item:trimming-3}), we want to construct a single-commodity flow routing demand $\mathbf b$ with congestion $2+(1+24\phi)c$.
+
+
+We first split $\mathbf b$ into demands $\mathbf x$ and $\mathbf b-\mathbf x$, where vector $\mathbf x\in\mathbb R^A_{\ge0}$ is defined as
+\[ \mathbf x(v)=
+\begin{cases}
+\displaystyle\frac{\deg_{\partial_G(R\cup B)}(v)}{\mathbf d(v)+\deg_{\partial_G(R\cup B)}(v)}\cdot \mathbf b(v)&\text{if }v\in A\setminus(R\cup B)\text{ and }\mathbf d(v)+\deg_{\partial_G(R\cup B)}(v)>0,\\
+0&\text{otherwise}.
+\end{cases}\]
+Since $|\mathbf b|\le(\mathbf d+\deg_{\partial_G(R\cup B)})|_{A\setminus(R\cup B)}$, we have $|\mathbf x|\le\text{deg}_{\partial_G(R\cup B)}|_{A\setminus(R\cup B)}$ and $|\mathbf b-\mathbf x|\le\mathbf d|_{A\setminus(R\cup B)}$.
+
+Take the flow $g$ from property~(\ref{item:trimming-3}), and compute a path decomposition of the flow. For each path in the decomposition from vertex $u\in A\setminus(R\cup B)$ to vertex $v\in A\setminus(R\cup B)$ of capacity $c$, route $\frac{\mathbf x(u)}{\deg_{\partial_G(R\cup B)}(u)}\cdot c$ flow along the path from $u$ to $v$ (or $-\frac{\mathbf x(u)}{\deg_{\partial_G(R\cup B)}(u)}\cdot c$ flow in the reversed direction, whichever is nonnegative). Since $|\mathbf x(u)|\le\text{deg}_{\partial_G(R\cup B)}(u)$, we send at most $c$ flow along each such path of capacity $c$, so our new flow $g_1$ has congestion at most that of $g$, which is $2$. Each vertex $v\in A\setminus(R\cup B)$ is the end of at most $\mathbf t(v)\le24\phi\mathbf d(v)$ total capacity of paths in the decomposition, and for each such path of capacity $c$, the vertex $v$ receives a net flow of at most $c$ in absolute value. It follows that each vertex $v\in A\setminus(R\cup B)$ receives at most $24\phi\mathbf d(v)$ net flow in absolute value. Setting $\mathbf y(v)$ as this net flow, we obtain $|\mathbf y|\le24\phi\mathbf d|_{A\setminus(R\cup B)}$ and that flow $g_1$ route demand $\mathbf x-\mathbf y$.
+
+Having routed demand $\mathbf x-\mathbf y$ through flow $g_1$, it remains to route demand $\mathbf b-\mathbf x+\mathbf y$. We bound
+\[ |\mathbf b-\mathbf x+\mathbf y|\le|\mathbf b-\mathbf x|+|\mathbf y|\le\mathbf d|_{A\setminus(R\cup B)}+24\phi\mathbf d|_{A\setminus(R\cup B)}\le(1+24\phi)\mathbf d|_{A\setminus(R\cup B)}.\]
+By assumption, the vertex weighting $(\mathbf d+\deg_{\partial(R\cup B)})|_{A\setminus R}$ mixes in $G$ with congestion $c$, so there is a flow routing demand $(\mathbf b-\mathbf x+\mathbf y)/(1+24\phi)$ with congestion $c$. Scaling this flow by factor $1+24\phi$, we obtain a flow $g_2$ routing demand $\mathbf b-\mathbf x+\mathbf y$ with congestion $(1+24\phi)c$. Summing the two flows, the final flow $g_1+g_2$ routes demand $\mathbf b$ with congestion $2+(1+24\phi)c$, concluding the proof.
+\end{proof}
+ and\label{item:condition-St}

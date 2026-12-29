@@ -1,0 +1,226 @@
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:20:4: error: Inconsistent number of patterns in match alternatives: This alternative contains 2 patterns:
+  .node k p l r, i q
+but a preceding alternative contains 3:
+  .empty, _, _
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:59:16: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:60:5: warning: Variable name `h` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:60:17: warning: Variable name `hl` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:60:32: warning: Variable name `hr` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:63:2: warning: '· exact h' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:64:2: warning: '· exact hl hm' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:65:2: warning: '· exact hr hm' tactic does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:63:2: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:64:2: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:65:2: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:107:10: error: unsolved goals
+case empty.refine_1
+pivot : ℕ
+hv : Valid Treap.empty
+k p : ℕ
+⊢ sorry Treap.empty k p → k < pivot
+
+case empty.refine_2
+pivot : ℕ
+hv : Valid Treap.empty
+k p : ℕ
+⊢ sorry Treap.empty k p → pivot ≤ k
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:121:8: error: 'change' tactic failed, pattern
+  i = k ∧ q = p ∨ Has l i q ∨ Has (split pivot r).below i q ↔ (i = k ∧ q = p ∨ Has l i q ∨ Has r i q) ∧ i < pivot
+is not definitionally equal to target
+  Has
+      (have s := split pivot r;
+        { below := Treap.node k p l s.below, above := s.above, comparisons := s.comparisons + 1 }).below
+      i q ↔
+    Has (Treap.node k p l r) i q ∧ (fun k => k < pivot) i
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:128:8: error: 'change' tactic failed, pattern
+  Has (split pivot r).above i q ↔ (i = k ∧ q = p ∨ Has l i q ∨ Has r i q) ∧ pivot ≤ i
+is not definitionally equal to target
+  Has
+      (have s := split pivot r;
+        { below := Treap.node k p l s.below, above := s.above, comparisons := s.comparisons + 1 }).above
+      i q ↔
+    Has (Treap.node k p l r) i q ∧ (fun k => pivot ≤ k) i
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:142:8: error: 'change' tactic failed, pattern
+  Has (split pivot l).below i q ↔ (i = k ∧ q = p ∨ Has l i q ∨ Has r i q) ∧ i < pivot
+is not definitionally equal to target
+  Has
+      (have s := split pivot l;
+        { below := s.below, above := Treap.node k p s.above r, comparisons := s.comparisons + 1 }).below
+      i q ↔
+    Has (Treap.node k p l r) i q ∧ (fun k => k < pivot) i
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:152:8: error: 'change' tactic failed, pattern
+  i = k ∧ q = p ∨ Has (split pivot l).above i q ∨ Has r i q ↔ (i = k ∧ q = p ∨ Has l i q ∨ Has r i q) ∧ pivot ≤ i
+is not definitionally equal to target
+  Has
+      (have s := split pivot l;
+        { below := s.below, above := Treap.node k p s.above r, comparisons := s.comparisons + 1 }).above
+      i q ↔
+    Has (Treap.node k p l r) i q ∧ (fun k => pivot ≤ k) i
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:111:19: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:179:34: error: No goals to be solved
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:188:10: error: unsolved goals
+case empty
+b : Treap
+k p : ℕ
+⊢ sorry Treap.empty k p → sorry b k p
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:195:12: error: unsolved goals
+case node.empty
+ak ap : ℕ
+al ar : Treap
+k p : ℕ
+⊢ sorry Treap.empty k p → sorry (Treap.node ak ap al ar) k p
+
+case node.empty.x_2
+ak ap : ℕ
+al ar : Treap
+⊢ Treap.node ak ap al ar = Treap.empty → False
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:207:10: error: 'change' tactic failed, pattern
+  k = ak ∧ p = ap ∨ Has al k p ∨ Has (merge ar (Treap.node bk bp bl br)).tree k p ↔
+    Has (Treap.node ak ap al ar) k p ∨ Has (Treap.node bk bp bl br) k p
+is not definitionally equal to target
+  Has
+      (have m := merge ar (Treap.node bk bp bl br);
+        { tree := Treap.node ak ap al m.tree, comparisons := m.comparisons + 1 }).tree
+      k p ↔
+    Has (Treap.node ak ap al ar) k p ∨ Has (Treap.node bk bp bl br) k p
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:223:22: error: Application type mismatch: The argument
+  Or.inr (Or.inr hi)
+has type
+  ?m.221 ∨ ?m.223 ∨ Has ar i p
+but is expected to have type
+  Has (Treap.node ak ap al ar) i ?m.218
+in the application
+  ord (Or.inr (Or.inr hi))
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:229:22: error: Application type mismatch: The argument
+  Or.inl ?m.299
+has type
+  ?m.297 ∨ ?m.298
+but is expected to have type
+  Has (Treap.node ak ap al ar) ak ?m.294
+in the application
+  ord (Or.inl ?m.299)
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:229:30: error: Invalid `⟨...⟩` notation: The expected type of this term could not be determined
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:231:12: error: Tactic `apply` failed: could not unify the conclusion of `all_node h`
+  All (Treap.node ap bp ?m.310 ?m.311) LE.le
+with the goal
+  All (Treap.node bk bp bl br) fun x q => ap ≤ q
+
+Note: The full type of `all_node h` is
+  All ?m.310 LE.le → All ?m.311 LE.le → All (Treap.node ap bp ?m.310 ?m.311) LE.le
+
+case pos.refine_3.refine_2
+ak ap : ℕ
+al ar : Treap
+bk bp : ℕ
+bl br : Treap
+h : ap ≤ bp
+ih : IsMerge ar (Treap.node bk bp bl br) (merge ar (Treap.node bk bp bl br))
+ord : Ordered (Treap.node ak ap al ar) (Treap.node bk bp bl br)
+val : Valid al
+var : Valid ar
+akl : All al fun i x => i < ak
+akr : All ar fun i x => ak < i
+apl : All al fun x q => ap ≤ q
+apr : All ar fun x q => ap ≤ q
+subord : Ordered ar (Treap.node bk bp bl br)
+vmerge : Valid (merge ar (Treap.node bk bp bl br)).tree
+vbl : Valid bl
+vbr : Valid br
+bkl : All bl fun i x => i < bk
+bkr : All br fun i x => bk < i
+bpl : All bl fun x q => bp ≤ q
+bpr : All br fun x q => bp ≤ q
+⊢ All (Treap.node bk bp bl br) fun x q => ap ≤ q
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:240:10: error: 'change' tactic failed, pattern
+  k = bk ∧ p = bp ∨ Has (merge (Treap.node ak ap al ar) bl).tree k p ∨ Has br k p ↔
+    Has (Treap.node ak ap al ar) k p ∨ Has (Treap.node bk bp bl br) k p
+is not definitionally equal to target
+  Has
+      (have m := merge (Treap.node ak ap al ar) bl;
+        { tree := Treap.node bk bp m.tree br, comparisons := m.comparisons + 1 }).tree
+      k p ↔
+    Has (Treap.node ak ap al ar) k p ∨ Has (Treap.node bk bp bl br) k p
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:255:25: error: Application type mismatch: The argument
+  Or.inr (Or.inl hj)
+has type
+  ?m.429 ∨ Has bl j q ∨ ?m.432
+but is expected to have type
+  Has (Treap.node bk bp bl br) j ?m.428
+in the application
+  ord hi (Or.inr (Or.inl hj))
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:261:25: error: Application type mismatch: The argument
+  Or.inl ?m.507
+has type
+  ?m.505 ∨ ?m.506
+but is expected to have type
+  Has (Treap.node bk bp bl br) bk ?m.504
+in the application
+  ord hm (Or.inl ?m.507)
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:261:33: error: Invalid `⟨...⟩` notation: The expected type of this term could not be determined
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:264:12: error: Tactic `apply` failed: could not unify the conclusion of `all_node hp`
+  All (Treap.node bp ap ?m.529 ?m.530) LE.le
+with the goal
+  All (Treap.node ak ap al ar) fun x q => bp ≤ q
+
+Note: The full type of `all_node hp` is
+  All ?m.529 LE.le → All ?m.530 LE.le → All (Treap.node bp ap ?m.529 ?m.530) LE.le
+
+case neg.refine_3.refine_2
+ak ap : ℕ
+al ar : Treap
+bk bp : ℕ
+bl br : Treap
+h : ¬ap ≤ bp
+ih : IsMerge (Treap.node ak ap al ar) bl (merge (Treap.node ak ap al ar) bl)
+ord : Ordered (Treap.node ak ap al ar) (Treap.node bk bp bl br)
+vbl : Valid bl
+vbr : Valid br
+bkl : All bl fun i x => i < bk
+bkr : All br fun i x => bk < i
+bpl : All bl fun x q => bp ≤ q
+bpr : All br fun x q => bp ≤ q
+subord : Ordered (Treap.node ak ap al ar) bl
+vmerge : Valid (merge (Treap.node ak ap al ar) bl).tree
+val : Valid al
+var : Valid ar
+akl : All al fun i x => i < ak
+akr : All ar fun i x => ak < i
+apl : All al fun x q => ap ≤ q
+apr : All ar fun x q => ap ≤ q
+hp : bp ≤ ap
+⊢ All (Treap.node ak ap al ar) fun x q => bp ≤ q
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:269:0: warning: unused termination hints, function is not recursive
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:192:10: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:278:63: error: unsolved goals
+k p : ℕ
+⊢ (∀ ⦃k_1 p : ℕ⦄, sorry Treap.empty k_1 p → k_1 < k) ∧
+    (∀ ⦃k_1 p : ℕ⦄, sorry Treap.empty k_1 p → k < k_1) ∧ ∀ ⦃k p_1 : ℕ⦄, sorry Treap.empty k p_1 → p ≤ p_1
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:279:31: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:282:47: error: unsolved goals
+k p i q : ℕ
+⊢ sorry (Treap.node k p Treap.empty Treap.empty) i q ↔ i = k ∧ q = p
+/home/jacketsj/proj/formalgo/AlgoFramework/Applications/FreshTreap.lean:283:19: warning: declaration uses `sorry`

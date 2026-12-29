@@ -1,0 +1,81 @@
+Deploy.lean:6:0: error: failed to synthesize
+  MachineKit.Control.Growth fun x =>
+    max
+          (max 1
+            (max 1
+              (2 *
+                  max
+                    (max 1
+                      (1 *
+                        max
+                          (1 *
+                            max
+                              (1 *
+                                max (1 * 1)
+                                  (1 *
+                                    (1 *
+                                      max (1 * (1 * 1))
+                                        (1 *
+                                          (1 *
+                                            max (1 * (1 * max (1 * (1 * 1)) (1 * (1 * max 1 (1 * (1 * 1))))))
+                                              (1 * (1 * 1)))))))
+                              (1 * 1))
+                          (1 *
+                            max (1 * max (1 * max (1 * max (1 * 1) (2 * max 1 1)) (1 * 1)) (1 * 1))
+                              (1 *
+                                max (1 * (1 * 1))
+                                  (1 *
+                                    max
+                                      (1 *
+                                        max
+                                          (1 *
+                                            max (1 * 1)
+                                              (1 *
+                                                max (1 * max 1 (1 * 1))
+                                                  (1 *
+                                                    max (1 * 1)
+                                                      (1 *
+                                                        max 1
+                                                          (1 *
+                                                            (2 *
+                                                              max 1
+                                                                (max
+                                                                  (2 *
+                                                                    max 1
+                                                                      (max (2 * max 1 (max 1 1)) (2 * max 1 (max 1 1))))
+                                                                  (2 *
+                                                                    max 1
+                                                                      (max (2 * max 1 (max 1 1))
+                                                                        (2 * max 1 (max 1 1)))))))))))
+                                          (1 * 1))
+                                      (1 * 1))))))
+                    1 +
+                1)))
+          1 *
+        (max
+            (max 1
+              (max 1
+                (Classical.indefiniteDescription
+                    (fun C =>
+                      ∀ (x : ℕ × ℕ),
+                        ((((MachineKit.Control.Quote.Buffers.replacePlan✝ (fun x => x.1 % x.2) ⋯).first ℕ).prepare
+                                    fun input => ((input.1, input.2), input.2)).thenDo
+                                (Algorithm.act fun both =>
+                                  (fun parameter value => (parameter, value)) both.2 both.1)).cost
+                            x ≤
+                          C * (x.1.log2 - x.2.log2 + 1))
+                    ⋯).1))
+            1 *
+          ((Classical.indefiniteDescription
+                (fun C =>
+                  (Kernel.recurrence remInit remMore (Kernel.call remNext fun s => levels (remUpper s) (remLower s))
+                        remAnswer).Solves
+                    gcdSpec fun x => C * (x.2.log2 + (remPeak (remInit x)).log2 + 1))
+                remFull).1 *
+            (x.2.log2 + (max (remInit x).1 (remInit x).2).log2 + 1))) +
+      1
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

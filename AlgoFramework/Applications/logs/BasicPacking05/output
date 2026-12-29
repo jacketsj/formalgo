@@ -1,0 +1,8 @@
+Source.lean:135:9: error: Tactic `unfold` failed to unfold `goal` in
+  (result x).1.length = n x ∧
+    0 < (result x).2 ∧
+      feasible x (scaled ℚ (Coordinates.vector (n x) (result x).1) (s x) (result x).2) ∧
+        ∀ (y : Fin (n x) → ℚ),
+          feasible x y →
+            total y ≤
+              (1 + 2 * ↑(m x) / ↑(s x)) * total (scaled ℚ (Coordinates.vector (n x) (result x).1) (s x) (result x).2)

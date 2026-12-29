@@ -1,0 +1,30 @@
+Source.lean:28:43: error: Application type mismatch: The argument
+  hn
+has type
+  ¬a < [[]].length
+but is expected to have type
+  List.length ?m.102 ≤ ?m.103
+in the application
+  List.getElem?_eq_none hn
+Source.lean:27:4: error: unsolved goals
+case right.inr
+a b : ℕ
+h : b ∈ [[]][a]?.getD []
+ha : a ≥ 1
+hn : ¬a < [[]].length
+⊢ edge ([[]], 0) b a
+Source.lean:62:42: error: Application type mismatch: The argument
+  Evidence.Pending.head hp
+has type
+  (spec i).Derives x.1
+but is expected to have type
+  Evidence.Derives ?m.134 i.1.length
+in the application
+  Evidence.Preserves.key ?m.139 (Evidence.Pending.head hp)
+Source.lean:55:36: warning: This simp argument is unused:
+  unspent_rows_blank
+
+Hint: Omit it from the simp argument list.
+  simp [start, bank, allowance,̵ ̵u̵n̵s̵p̵e̵n̵t̵_̵r̵o̵w̵s̵_̵b̵l̵a̵n̵k̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

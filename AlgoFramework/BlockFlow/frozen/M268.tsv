@@ -1,0 +1,6 @@
+BlockFlow.Impl.Fair.PairWords.Front.inputLength	def	1257227119	1869991339
+BlockFlow.Impl.Fair.PairWords.Front.prepareWork_source	theorem	4264049285	-
+BlockFlow.Impl.Fair.PairWords.Front.sourceWords_length	theorem	3404446336	-
+BlockFlow.Impl.Fair.PairWords.Front.source_metric_le	theorem	2407248854	-
+BlockFlow.Impl.Fair.PairWords.Front.total_source_le	theorem	2313905638	-
+BlockFlow.Impl.Fair.PairWords.Front.work_source_le	theorem	3915357107	-

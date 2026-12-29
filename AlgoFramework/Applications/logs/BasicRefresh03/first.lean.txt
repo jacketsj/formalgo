@@ -1,0 +1,92 @@
+import Engine.Basic
+open Engine
+
+abbrev RefreshInput := Nat × Nat
+abbrev RefreshOutput := Nat × Nat × Nat
+abbrev RefreshState := Nat × Nat
+
+def refreshDist (a b : Nat) : Nat := (a - b) + (b - a)
+
+theorem refreshDistSelf (a : Nat) : refreshDist a a = 0 := by
+  simp [refreshDist]
+
+theorem refreshTriangle (a b c : Nat) :
+    refreshDist a c ≤ refreshDist a b + refreshDist b c := by
+  unfold refreshDist
+  omega
+
+def refreshSpec : Protocol RefreshInput RefreshOutput RefreshState where
+  initial := (0, 0)
+  step i m o n :=
+    n.1 = i.1 ∧ o.1 = n.2 ∧ o.2.1 = refreshDist i.1 m.1 ∧
+      (if i.2 + 1 ≤ refreshDist i.1 m.2 then
+        n.2 = i.1 ∧ o.2.2 = i.2 + 1
+      else
+        n.2 = m.2 ∧ o.2.2 = 0) ∧
+      refreshDist n.1 n.2 < i.2 + 1
+
+def refreshHandle (x : RefreshState × RefreshInput) :
+    RefreshState × RefreshOutput :=
+  let ((a, c), (v, t)) := x
+  let movement := refreshDist v a
+  if t + 1 ≤ refreshDist v c then
+    ((v, v), (v, movement, t + 1))
+  else
+    ((v, c), (c, movement, 0))
+
+theorem refreshLocal (m : RefreshState) (i : RefreshInput) :
+    refreshSpec.step i m (refreshHandle (m, i)).2 (refreshHandle (m, i)).1 := by
+  rcases m with ⟨a, c⟩
+  rcases i with ⟨v, t⟩
+  by_cases h : t + 1 ≤ refreshDist v c
+  · simp [refreshSpec, refreshHandle, h, refreshDistSelf] <;> omega
+  · simp [refreshSpec, refreshHandle, h, refreshDistSelf] <;> omega
+
+theorem one : (Protocol.action default refreshHandle).Refines refreshSpec := by
+  refine Protocol.represents Eq ?_ ?_
+  · rfl
+  · rintro m _ i rfl
+    exact ⟨(refreshHandle (m, i)).1, refreshLocal m i, rfl⟩
+
+theorem refreshAccount (i : RefreshInput) (m n : RefreshState)
+    (o : RefreshOutput) (hs : refreshSpec.step i m o n) :
+    o.2.2 + refreshDist n.1 n.2 ≤ o.2.1 + refreshDist m.1 m.2 := by
+  change n.1 = i.1 ∧ o.1 = n.2 ∧ o.2.1 = refreshDist i.1 m.1 ∧
+      (if i.2 + 1 ≤ refreshDist i.1 m.2 then
+        n.2 = i.1 ∧ o.2.2 = i.2 + 1
+      else
+        n.2 = m.2 ∧ o.2.2 = 0) ∧
+      refreshDist n.1 n.2 < i.2 + 1 at hs
+  obtain ⟨hn, ho, hm, hb, he⟩ := hs
+  have ht := refreshTriangle i.1 m.1 m.2
+  by_cases h : i.2 + 1 ≤ refreshDist i.1 m.2
+  · simp only [if_pos h] at hb
+    obtain ⟨hc, hq⟩ := hb
+    rw [hn, hc, hq, hm, refreshDistSelf]
+    omega
+  · simp only [if_neg h] at hb
+    obtain ⟨hc, hq⟩ := hb
+    rw [hn, hc, hq, hm]
+    omega
+
+def allSpec := Protocol.each (fun _ : Nat => refreshSpec)
+
+abbrev Input := List (Nat × RefreshInput) × Nat
+
+def goal (x : Input) (ys : List RefreshOutput) :=
+  allSpec.accepts x.1 ys ∧
+    (ys.map (fun o => o.2.2)).sum ≤ (ys.map (fun o => o.2.1)).sum
+
+theorem ok : (Protocol.replicas refreshHandle).batch.RunsFor
+    Protocol.within goal Protocol.volume := by
+  refine one.replicated.refine ?_
+  intro x ys valid trace
+  refine ⟨trace, ?_⟩
+  refine Protocol.each_account (s := fun _ : Nat => refreshSpec) trace
+    (fun o => o.2.2) (fun o => o.2.1)
+    (fun _ m => refreshDist m.1 m.2) ?_ ?_
+  · intro k
+    rfl
+  · intro k i m o n hs
+    exact refreshAccount i m n o hs
+-- build_all verified from ok

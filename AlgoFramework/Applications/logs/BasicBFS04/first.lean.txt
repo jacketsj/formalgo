@@ -1,0 +1,97 @@
+import Engine.Basic
+open Engine
+
+namespace BasicBFS04
+abbrev I := List (List Nat) × Nat
+abbrev S := List (Option Nat)
+abbrev A := Nat × Nat
+
+def valid (i : I) : Prop :=
+  i.2 < i.1.length ∧ ∀ k y : Nat, y ∈ (i.1[k]?).getD [] → y < i.1.length
+
+def sample : Subtype valid :=
+  ⟨([[]], 0), by
+    constructor
+    · decide
+    · intro k y
+      cases k <;> simp⟩
+
+def route (i : I) : Routing Nat Nat Nat :=
+  ⟨[(i.2, 0)], fun k => (i.1[k]?).getD [], fun d y => (y, d+1)⟩
+
+theorem inside (i : I) (hi : valid i) {k v : Nat}
+    (h : (route i).Derives k v) : k < i.1.length := by
+  apply h.induct (fun k _ => k < i.1.length)
+  · intro k v hv
+    simp [route] at hv
+    rcases hv with ⟨hk, hv⟩
+    omega
+  · intro k v e hk he
+    exact hi.2 k e he
+
+def start (i : I) : Charged (S × List A) :=
+  ⟨(List.replicate i.1.length none, (route i).seeds), i.1.length⟩
+
+def step (i : I) (m : S) (x : A) (xs : List A) : Charged (S × List A) :=
+  if PartialMap.cells m x.1 = none then
+    ⟨(m.set x.1 (some x.2), xs ++ ((route i).rules x.1).map ((route i).fire x.2)),
+      ((route i).rules x.1).length⟩
+  else .free (m, xs)
+
+def finish (m : S) : S := m
+
+def result (i : I) (m : S) : Prop :=
+  m.length = i.1.length ∧ Optimum (route i).Derives (· ≤ ·) (PartialMap.cells m)
+
+def inv (i : I) (m : S) (q : List A) : Prop :=
+  m.length = i.1.length ∧ (route i).Pending id (PartialMap.cells m) q ∧
+    Band Prod.snd 1 q
+
+def credit (i : I) (m : S) (q : List A) : Nat :=
+  q.length + 2 * unspent i.1 List.length m
+
+def time (i : I) : Nat := i.1.length + 1 + 2 * i.1.flatten.length
+def work (i : I) : Nat := i.1.length + i.1.flatten.length
+
+theorem ok : (consume start step finish).RunsOn (.subtype valid sample)
+    (fun i => result i.val) time := by
+  refine consume.assuming inv credit ?_ ?_ ?_
+  · intro i hi
+    constructor
+    · refine ⟨by simp [start], Routing.Pending.blank (route i) id i.1.length, ?_⟩
+      exact Band.single Prod.snd 1 (i.2, 0)
+    · simp only [start, credit, route, List.length_cons, List.length_nil]
+      rw [unspent_rows_blank]
+      simp [time]
+  · intro i hi m x xs h
+    rcases h with ⟨hlen, hp, hb⟩
+    by_cases fresh : PartialMap.cells m x.1 = none
+    · simp only [step, if_pos fresh]
+      have hin : x.1 < m.length := by
+        rw [hlen]
+        exact inside i hi hp.head
+      have low : ∀ y ∈ xs, x.2 ≤ y.2 := by
+        intro y hy
+        exact (Band.bounds hb (List.mem_cons_of_mem x hy)).1
+      constructor
+      · refine ⟨by simpa using hlen, hp.write hin fresh low ?_, ?_⟩
+        · intro e he
+          change x.2 ≤ x.2 + 1
+          omega
+        · apply Band.advanceMap hb
+          intro e he
+          rfl
+      · have hu := unspent_row i.1 m x.1 x.2 hin fresh
+        simp only [credit, List.length_append, List.length_map, List.length_cons, route]
+        omega
+    · simp only [step, if_neg fresh, Charged.free]
+      constructor
+      · exact ⟨hlen, hp.discard fresh, Band.tail hb⟩
+      · simp [credit]
+  · intro i hi m h
+    refine ⟨h.1, h.2.1.optimum ?_⟩
+    intro a b e hab
+    exact ⟨rfl, Nat.succ_le_succ hab⟩
+
+-- build_all verified within work from ok
+end BasicBFS04

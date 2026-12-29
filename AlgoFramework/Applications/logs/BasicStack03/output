@@ -1,0 +1,20 @@
+Source.lean:59:69: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:66:66: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:66:81: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Deploy.lean:6:0: error: expected an observation of state in (match state.2 with
+  | Request.push x =>
+    if state.1.2.length < state.1.1 then Charged.free ((state.1.1, x :: state.1.2), Reply.pushed true)
+    else Charged.free (state.1, Reply.pushed false)
+  | Request.pop =>
+    Charged.free
+      ((state.1.1, state.1.2.tail),
+        Reply.popped (if state.1.2.length = 0 then none else some (state.1.2.headD default)))).1
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

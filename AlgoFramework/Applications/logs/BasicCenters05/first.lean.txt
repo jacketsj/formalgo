@@ -1,0 +1,121 @@
+import Engine.BasicAnalysis
+open Engine
+
+-- Read Erickson's lecture 31, pages 11–12, including the Gonzalez proof.
+
+abbrev Input := Nat × Nat × List Nat
+
+abbrev n (x : Input) := x.1 + 1
+abbrev k (x : Input) := x.2.1 + 1
+abbrev Point (x : Input) := Fin (n x)
+
+def d (x : Input) : Point x → Point x → Nat :=
+  Rectangle.matrix (n x) (n x) x.2.2
+
+abbrev CenterState (x : Input) :=
+  (Point x → Nat) × (Point x → Nat)
+
+def initial (x : Input) : CenterState x :=
+  (fun _ => 0, fun i =>
+    d x i (IndexFold.argmax (show 0 < n x from Nat.succ_pos _) (d x i)))
+
+def chooseCenter (x : Input) (s : CenterState x) : Point x :=
+  IndexFold.argmax (show 0 < n x from Nat.succ_pos _) s.2
+
+def updateCenters (x : Input) (s : CenterState x) : CenterState x :=
+  let p := chooseCenter x s
+  (fun i => s.1 i + if p = i then 1 else 0,
+   fun i => min (s.2 i) (d x i p))
+
+def trajectory (x : Input) (t : Nat) : CenterState x :=
+  History.atStep (updateCenters x) (initial x) t
+
+def choices (x : Input) (t : Nat) : Point x :=
+  chooseCenter x (trajectory x t)
+
+def counts (x : Input) (t : Nat) : Point x → Nat :=
+  (trajectory x t).1
+
+def values (x : Input) (t : Nat) : Point x → Nat :=
+  (trajectory x t).2
+
+def result (x : Input) : CenterState x :=
+  trajectory x (k x)
+
+def time (x : Input) : Nat :=
+  (n x + 1) * (n x + k x + 1)
+
+def valid (x : Input) : Prop :=
+  (∀ a b, d x a b = d x b a) ∧
+  (∀ a b c, d x a c ≤ d x a b + d x b c) ∧
+  (∀ a, d x a a = 0)
+
+def goal (x : Input) (s : CenterState x) : Prop :=
+  FinitePairing.total s.1 = k x ∧
+  (∀ i, ∃ j, 0 < s.1 j ∧ s.2 i = d x i j) ∧
+  (∀ i j, 0 < s.1 j → s.2 i ≤ d x i j) ∧
+  (∀ (competitor : Fin (k x) → Point x) (r : Nat),
+    (∀ i, ∃ j, d x i (competitor j) ≤ r) →
+    ∀ i, s.2 i ≤ r + r)
+
+private theorem trajectory_succ (x : Input) (t : Nat) :
+    trajectory x (t + 1) = updateCenters x (trajectory x t) :=
+  History.atStep_succ ..
+
+private theorem counts_next (x : Input) (t : Nat) (i : Point x) :
+    counts x (t + 1) i = counts x t i + if choices x t = i then 1 else 0 := by
+  change (trajectory x (t + 1)).1 i =
+    (trajectory x t).1 i + if chooseCenter x (trajectory x t) = i then 1 else 0
+  rw [trajectory_succ]
+  rfl
+
+private theorem counted (x : Input) (T : Nat) :
+    counts x T = Visits.count (choices x) T :=
+  Visits.history_pointwise (choices x) T (counts x)
+    (fun _ => rfl) (fun t _ i => counts_next x t i)
+
+private theorem running (x : Input) (i : Point x) :
+    History.Running min
+      (fun t => values x t i)
+      (fun t => d x i (choices x t)) :=
+  History.Running.observe (updateCenters x) (initial x) min
+    (fun s => s.2 i) (fun s => d x i (chooseCenter x s))
+    (fun _ => rfl)
+
+theorem ok (x : Input) (hx : valid x) : goal x (result x) := by
+  unfold goal
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · change FinitePairing.total (counts x (k x)) = k x
+    rw [counted x (k x)]
+    exact Visits.total_visits (choices x) (k x)
+  · intro i
+    have base : d x i (choices x 0) ≤ values x 0 i :=
+      IndexFold.le_argmax (show 0 < n x from Nat.succ_pos _)
+        (d x i) (choices x 0)
+    obtain ⟨t, ht, hv⟩ := (running x i).min_attained
+      (show 0 < k x from Nat.succ_pos _) base
+    refine ⟨choices x t, ?_, hv⟩
+    change 0 < counts x (k x) (choices x t)
+    rw [counted x (k x), Visits.positive_iff]
+    exact ⟨t, ht, rfl⟩
+  · intro i j hj
+    change 0 < counts x (k x) j at hj
+    rw [counted x (k x), Visits.positive_iff] at hj
+    obtain ⟨t, ht, rfl⟩ := hj
+    exact (running x i).le_sample ht
+  · intro competitor r cover i
+    obtain ⟨a, b, hab, hbk, hdist⟩ :=
+      Collision.closePair (d x) hx.1 hx.2.1 (choices x) competitor cover
+    change values x (k x) i ≤ r + r
+    calc
+      values x (k x) i ≤ values x b i :=
+        (running x i).antitone hbk
+      _ ≤ values x b (choices x b) :=
+        IndexFold.le_argmax (show 0 < n x from Nat.succ_pos _)
+          (values x b) i
+      _ ≤ d x (choices x b) (choices x a) :=
+        (running x (choices x b)).le_sample hab
+      _ = d x (choices x a) (choices x b) := hx.1 _ _
+      _ ≤ r + r := hdist
+
+-- build_all verified within time for result from ok

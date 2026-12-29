@@ -1,0 +1,6 @@
+BlockFlow.Impl.Runtime.advanceIndexedWork	def	2791893024	3733588478
+BlockFlow.Impl.Runtime.advanceIndexedWork.congr_simp	theorem	3011798366	-
+BlockFlow.Impl.Runtime.advanceIndexedWork.eq_def	theorem	1478958425	-
+BlockFlow.Impl.Runtime.advanceIndexedWork_cost	theorem	3006105553	-
+BlockFlow.Impl.Runtime.advanceIndexedWork_erase	theorem	3320781838	-
+BlockFlow.Impl.Runtime.stepTrace_paid	theorem	2318552553	-

@@ -1,0 +1,18 @@
+/home/jacketsj/proj/formalgo-setup/Applications/CompositeTables.lean:35:0: warning: automatically included section variable(s) unused in theorem `CompositeTables.remains`:
+  [DecidableEq W]
+  [DecidableEq C]
+  [Dictionary.Storage W]
+  [Dictionary.Storage C]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq W] [DecidableEq C] [Dictionary.Storage W] [Dictionary.Storage C] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+/home/jacketsj/proj/formalgo-setup/Applications/CompositeTables.lean:43:0: warning: automatically included section variable(s) unused in theorem `CompositeTables.guarantees`:
+  [DecidableEq W]
+  [DecidableEq C]
+  [Dictionary.Storage W]
+  [Dictionary.Storage C]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq W] [DecidableEq C] [Dictionary.Storage W] [Dictionary.Storage C] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`

@@ -1,0 +1,123 @@
+import BlockFlow.Approx.FairPair
+import BlockFlow.Approx.FlowFacts
+
+/-!
+# Trimming (LRW Theorem 5.12, Appendix B) — tasks X5b–X5f
+
+Pure mathematics about ANY `(1+ε)`-fair pair on the auxiliary graph `H = G[A, γ, s, t]` with LRW's
+trimming parameters (the algorithm only obtains such a pair from the fair-cut oracle, C-X3, and
+sets `B := S ∩ A`). Source: `briefs/sources/LRW25_appendix.tex.txt` §B and
+`LRW25_sec5_6.tex.txt` (Thm 5.12, Claim `lem:stronger-beta` in §A).
+
+Notation: `d = deg_{∂P_top ∪ ∂A}|_A`; `G[A]` = capacities kept on edges inside `A` (`indCap`);
+`s₀(v) = c_G({v}, R)` for `v ∈ A ∖ R`; parameters `γ = εφ/2`, `sw = s₀ + εφ d`,
+`tw = 12φ d|_{A∖R}`, fairness `α = 1 + ε`.
+
+Frozen (manager-written).
+-/
+
+namespace BlockFlow.Approx
+
+open BlockFlow BlockFlow.Gen.CutCoords Finset
+
+variable {n m : ℕ} (G : Digraph n m) (c : Fin m → ℝ)
+
+/-- Capacities of the induced subgraph `G[A]`. -/
+noncomputable def indCap (A : Finset (Fin n)) : Fin m → ℝ := by
+  classical
+  exact fun e => if G.tail e ∈ A ∧ G.head e ∈ A then c e else 0
+
+/-- A single weighting mixes with congestion `α`. -/
+def Mixes (cap : Fin m → ℝ) (d : Fin n → ℝ) (α : ℝ) : Prop :=
+  ∀ b : Fin n → ℝ, ZeroSum b → (∀ v, |b v| ≤ d v) → Routable G cap b α
+
+/-- `d = deg_{∂P_top ∪ ∂A}` on `A`, zero outside. -/
+noncomputable def dW (Ptop : Fin n → ℕ) (A : Finset (Fin n)) (v : Fin n) : ℝ := by
+  classical
+  exact if v ∈ A then degIn G c (fun e => CrossP G Ptop e ∨ CrossS G A e) v else 0
+
+/-- `c_G({v}, X)`: capacity between `v` and the set `X`. -/
+noncomputable def capTo (X : Finset (Fin n)) (v : Fin n) : ℝ := by
+  classical
+  exact ∑ e with ((G.tail e = v ∧ G.head e ∈ X ∧ v ∉ X) ∨ (G.head e = v ∧ G.tail e ∈ X ∧ v ∉ X)), c e
+
+/-- Assumption (⋄): sources `c_G({v}, V∖A)` on `A`, sinks at most `deg_{∂P_top}`, congestion `κ`. -/
+def Diamond (Ptop : Fin n → ℕ) (A : Finset (Fin n)) (κ : ℝ) : Prop := by
+  classical
+  exact ∃ t : Fin n → ℝ, (∀ v, 0 ≤ t v ∧ t v ≤ degIn G c (CrossP G Ptop) v) ∧
+    Routable G c (fun v => t v - (if v ∈ A then capTo G c (univ \ A) v else 0)) κ
+
+/-- The trimming setting: a `(1+ε)`-fair pair on `H` with LRW's parameters. -/
+structure TrimSetting (Ptop : Fin n → ℕ) (A R : Finset (Fin n)) (ε φ : ℝ)
+    (S : Finset (Fin (n + 3))) (f : Fin (m + (n + (n + n))) → ℝ) : Prop where
+  hc : ∀ e, 0 < c e
+  hRA : R ⊆ A
+  hε0 : 0 < ε
+  hε1 : ε ≤ 1
+  hφ : 0 < φ
+  fair : FairPair (auxGraph G)
+    (auxCap G c Ptop A (ε * φ / 2)
+      (fun v => (if v ∈ A ∧ v ∉ R then capTo G c R v else 0) + ε * φ * dW G c Ptop A v)
+      (fun v => if v ∈ A ∧ v ∉ R then 12 * φ * dW G c Ptop A v else 0))
+    (Fin.natAdd n 1) (Fin.natAdd n 2) (1 + ε) S f
+
+/-- The output set `B = S ∩ A`. -/
+def trimB (A : Finset (Fin n)) (S : Finset (Fin (n + 3))) : Finset (Fin n) :=
+  A.filter fun v => Fin.castAdd 3 v ∈ S
+
+-- Sketch (LRW Claim `lem:stronger-beta`, App. A): t(C∩A) ≤ 12φ(deg_{∂P}(C∩A) + deg_{∂A}(C∩A)),
+-- deg_{∂P}(C) ≤ δ_G C (every C lies in a P_top cluster), δ_G(C∩A) ≤ c_G(C∩A, V∖A) + δ_G C, and
+-- (⋄) gives c_G(C∩A, V∖A) ≤ deg_{∂P}(C) + κ δ_G C.
+/-- Assumption (⋆) of Lemma 5.5 for the trimming parameters (task X5b). -/
+theorem trim_star {P : ℕ → Fin n → ℕ} {L : ℕ} (hL : 0 < L) (hc : ∀ e, 0 < c e)
+    (A R : Finset (Fin n)) {ε φ κ : ℝ} (hε : 0 ≤ ε) (hφ : 0 ≤ φ) (hκ : 0 ≤ κ)
+    (hdia : Diamond G c (P (L - 1)) A κ) (C : Finset (Fin n)) (hC : C ∈ cutFamily P L) :
+    cutDemand (fun v => if v ∈ A ∧ v ∉ R then 12 * φ * dW G c (P (L - 1)) A v else 0) (C ∩ A) +
+        ε * (ε * φ / 2) * G.boundary c (C ∩ A) ≤
+      (12 * φ + ε * (ε * φ / 2)) * (κ + 2) * G.boundary c C := by
+  sorry
+
+-- Sketch (App. B, properties 1–2): δ_{G[A]} B ≤ δ_H S ≤ (1+ε)·minCut ≤ (1+ε)·δ_H{s} =
+-- (1+ε)(s₀(A) + εφ d(A)) (`fair_mincut` with S' = {s}); s₀(A) = δ_{G[A]} R; and
+-- 12φ d(B∖R) = c_H(S, {t}) ≤ δ_H S.
+/-- Properties 1 and 2 (task X5c). -/
+theorem trim_cuts {Ptop : Fin n → ℕ} {A R : Finset (Fin n)} {ε φ : ℝ}
+    {S : Finset (Fin (n + 3))} {f : Fin (m + (n + (n + n))) → ℝ}
+    (h : TrimSetting G c Ptop A R ε φ S f) :
+    G.boundary (indCap G c A) (trimB A S) ≤
+        2 * G.boundary (indCap G c A) R + 2 * ε * φ * cutDemand (dW G c Ptop A) A ∧
+      cutDemand (dW G c Ptop A) (trimB A S \ R) ≤
+        G.boundary (indCap G c A) R / (6 * φ) + ε / 6 * cutDemand (dW G c Ptop A) A := by
+  sorry
+
+-- Sketch (App. B, Claim B.1): each v ∈ A∖(R∪B) receives ≥ (deg_{∂(R∪B)} + εφ d)(v)/2 from S
+-- (`fair_receives`); restrict f to edges inside A∖(R∪B): removing x-edges changes the net flow by
+-- ≤ γ d(v) = εφ d(v)/2; scale by 2 and prune paths (`subflow`, X0) to sources exactly
+-- deg_{∂_{G[A]}(R∪B)}; the t-edges carry ≤ 2·12φ d(v).
+/-- Property 4 (task X5d). -/
+theorem trim_flow {Ptop : Fin n → ℕ} {A R : Finset (Fin n)} {ε φ : ℝ}
+    {S : Finset (Fin (n + 3))} {f : Fin (m + (n + (n + n))) → ℝ}
+    (h : TrimSetting G c Ptop A R ε φ S f) :
+    ∃ t : Fin n → ℝ,
+      (∀ v, 0 ≤ t v ∧ t v ≤ (if v ∈ A \ (R ∪ trimB A S) then 24 * φ * dW G c Ptop A v else 0)) ∧
+      Routable G (indCap G c (A \ (R ∪ trimB A S)))
+        (fun v => (if v ∈ A \ (R ∪ trimB A S) then
+          degIn G (indCap G c A) (CrossS G (R ∪ trimB A S)) v else 0) - t v) 2 := by
+  sorry
+
+-- Sketch (App. B, Claim B.2): split b = x + (b − x) with x ∝ deg_{∂(R∪B)}/(d + deg) · b; route
+-- x − y along the flow of property 4 with paths rescaled by x(u)/deg(u) (a signed version of
+-- `subflow`), |y| ≤ 24φ d; route b − x + y by the assumed mixing scaled by 1 + 24φ.
+/-- Property 3 (task X5e). -/
+theorem trim_mix {Ptop : Fin n → ℕ} {A R : Finset (Fin n)} {ε φ cc : ℝ}
+    {S : Finset (Fin (n + 3))} {f : Fin (m + (n + (n + n))) → ℝ}
+    (h : TrimSetting G c Ptop A R ε φ S f) (hcc : 0 ≤ cc)
+    (hmix : Mixes G (indCap G c A)
+      (fun v => if v ∈ A \ R then dW G c Ptop A v else 0) cc) :
+    Mixes G (indCap G c A)
+      (fun v => if v ∈ A \ (R ∪ trimB A S) then
+        dW G c Ptop A v + degIn G (indCap G c A) (CrossS G (R ∪ trimB A S)) v else 0)
+      (2 + (1 + 24 * φ) * cc) := by
+  sorry
+
+end BlockFlow.Approx

@@ -1,0 +1,71 @@
+import Engine.Basic
+open Engine
+
+def bcWeight : Bool → Nat
+  | false => 0
+  | true => 1
+
+def bcVisit (_ : Nat) (b : Bool) : Bool × Nat × Bool :=
+  if b then (false, 1, true) else (true, 0, false)
+
+def bcStart (p : Nat) : Charged (List Bool) :=
+  Charged.pay p (List.replicate p false)
+
+def bcStep (s : List Bool) (_ : Nat) : Charged (List Bool × Nat) :=
+  editPrefix bcVisit 1 s
+
+def bcSpec (p : Nat) : Protocol Nat Nat Nat where
+  initial := 0
+  step _ m o n := o ≤ 1 ∧ n < 2 ^ p ∧ n + o * 2 ^ p = m + 1
+
+def bcCredit (xs : List Bool) := (xs.map bcWeight).sum
+
+theorem bcArith (xs : List Bool) :
+    let r := editPrefix bcVisit 1 xs
+    r.value.2 ≤ 1 ∧
+      weighted 2 bcWeight r.value.1 + r.value.2 * 2 ^ xs.length =
+        weighted 2 bcWeight xs + 1 := by
+  induction xs with
+  | nil => simp [editPrefix, bcWeight]
+  | cons a xs ih =>
+    cases a with
+    | false => simp [editPrefix.cons, bcVisit, bcWeight] <;> omega
+    | true =>
+      simp [editPrefix.cons, bcVisit, bcWeight, pow_succ, ← Nat.mul_assoc]
+      exact ⟨ih.1, by have h := ih.2; omega⟩
+
+theorem bcChanges (xs : List Bool) (i : Nat) :
+    changes xs (bcStep xs i).value.1 = (bcStep xs i).cost :=
+  editPrefix.changes_eq bcVisit (by intro s a; cases a <;> simp [bcVisit]) 1 xs
+
+theorem bcPay : ∀ s a, let t := bcVisit s a
+    1 + bcWeight t.1 + (if t.2.2 then (2 : Nat) else 0) ≤ 2 + bcWeight a := by
+  intro s a
+  cases a <;> simp [bcVisit, bcWeight]
+
+theorem bcAmortized (s : List Bool) (i : Nat) :
+    (bcStep s i).cost + bcCredit (bcStep s i).value.1 ≤ 2 + bcCredit s :=
+  editPrefix.amortized bcVisit bcWeight (fun _ => 2) bcPay 1 s
+
+theorem bcLocal : (service bcStart bcStep).Provides bcSpec
+    (fun p => id p + 1) (fun _ _ => 2 + 1) := by
+  refine service.indexed (size := id) 2 List.length (weighted 2 bcWeight) bcCredit ?_ ?_ ?_ ?_
+  · intro p
+    have hz := weighted.replicate_zero 2 bcWeight false rfl p
+    simp [bcStart, bcSpec, bcCredit, List.map_replicate, List.sum_replicate_nat, bcWeight, hz]
+  · intro s i
+    simp [bcStep]
+  · intro s i
+    exact bcAmortized s i
+  · intro s i
+    have h := bcArith s
+    refine ⟨h.1, ?_, h.2⟩
+    have hv := weighted.lt_pow 2 bcWeight (by intro a; cases a <;> decide) (editPrefix bcVisit 1 s).value.1
+    simpa [bcStep] using hv
+
+def bcWork (x : List Nat × Nat) := x.2 + x.1.length
+
+theorem bcOk : (service bcStart bcStep).batch.RunsIn
+    (fun x ys => (bcSpec x.2).accepts x.1 ys) bcWork :=
+  bcLocal.linear
+-- build_all verified within work from bcOk

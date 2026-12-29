@@ -1,0 +1,58 @@
+Source.lean:15:18: warning: This simp argument is unused:
+  codecRevAcc
+
+Hint: Omit it from the simp argument list.
+  simp [codecRev,̵ ̵c̵o̵d̵e̵c̵R̵e̵v̵A̵c̵c̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:55:4: error: unsolved goals
+case neg
+v : ℕ
+rest : List (ℕ × ℕ)
+a n : ℕ
+hs : runsCanonical ((a, n) :: rest)
+h : ¬v = a
+⊢ 0 < n ∧
+    (match rest with
+      | [] => True
+      | p :: tail => ¬a = p.1) ∧
+      runsCanonical rest
+Source.lean:55:55: warning: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  simp [pushRun, runsCanonical, differentFirst, h,̵ ̵h̵s̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:77:2: error: unsolved goals
+case left
+xs : List ℕ
+⊢ runExpansion (List.foldr (fun x y => pushRun y x) [] xs) = xs
+Source.lean:77:22: warning: This simp argument is unused:
+  runFoldExpand
+
+Hint: Omit it from the simp argument list.
+  simp [encodeRuns, r̵u̵n̵F̵o̵l̵d̵E̵x̵p̵a̵n̵d̵,̵ ̵codecRevEq, runExpansion]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:77:49: warning: This simp argument is unused:
+  runExpansion
+
+Hint: Omit it from the simp argument list.
+  simp [encodeRuns, runFoldExpand, codecRevEq,̵ ̵r̵u̵n̵E̵x̵p̵a̵n̵s̵i̵o̵n̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:93:6: error: Type mismatch
+  congrArg (List.cons v) ih'
+has type
+  v :: (List.replicate is.length v ++ v :: s) = v :: v :: (List.replicate is.length v ++ s)
+but is expected to have type
+  List.replicate is.length v ++ v :: s = v :: (List.replicate is.length v ++ s)
+Source.lean:97:17: warning: This simp argument is unused:
+  fillFold
+
+Hint: Omit it from the simp argument list.
+  simp [fillRun,̵ ̵f̵i̵l̵l̵F̵o̵l̵d̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:133:4: error: No goals to be solved

@@ -1,0 +1,25 @@
+Source.lean:96:43: error: Application type mismatch: The argument
+  initial_bound a x (chosen a 0)
+has type
+  d a x (chosen a 0) ≤ values a 0 x
+but is expected to have type
+  ?m.42 0 ≤ ?m.41 0
+in the application
+  History.min_attained ?m.44
+    (have this := Nat.succ_pos a.2.1;
+    this)
+    (initial_bound a x (chosen a 0))
+Source.lean:103:34: error: Application type mismatch: The argument
+  value_step a x
+has type
+  ∀ (t : ℕ), values a (t + 1) x = min (values a t x) (d a x (chosen a t))
+but is expected to have type
+  ∀ (t : ℕ), ?m.102 (t + 1) = min (?m.102 t) (?m.103 t)
+in the application
+  @History.min_le_sample ?m.100 ?m.101 ?m.102 ?m.103 (value_step a x)
+Source.lean:112:8: error: Type mismatch
+  History.min_le_sample ?m.184 hij
+has type
+  ?m.181 j ≤ ?m.182 i
+but is expected to have type
+  values a j (chosen a j) ≤ d a (chosen a j) (chosen a i)

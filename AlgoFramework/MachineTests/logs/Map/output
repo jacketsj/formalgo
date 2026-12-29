@@ -1,0 +1,9 @@
+compiled with MachineKit.Rule.linear
+MapTrial.fast
+  ∃ C,
+    (tdWordRAM [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub]).SolvableWithin target fun p =>
+      C * length p
+MapTrial.fast (standard axioms only)
+  ∃ C,
+    (tdWordRAM [WordRAM.Operation.less, WordRAM.Operation.add, WordRAM.Operation.sub]).SolvableWithin target fun p =>
+      C * length p

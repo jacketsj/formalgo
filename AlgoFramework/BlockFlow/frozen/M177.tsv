@@ -1,0 +1,7 @@
+BlockFlow.Impl.Finite.AttemptSpec.Instruction	def	3972626760	2284935878
+BlockFlow.Impl.Finite.AttemptSpec.RetryMachine	def	1369823638	1703110443
+BlockFlow.Impl.Finite.AttemptSpec.WordSuccess	def	480363713	79798647
+BlockFlow.Impl.Finite.AttemptSpec.retryTotal	def	3992867663	48825630
+BlockFlow.Impl.Finite.AttemptSpec.retry_total	theorem	143612146	-
+BlockFlow.Impl.Finite.AttemptSpec.retry_words	theorem	3936052367	-
+BlockFlow.Impl.Finite.AttemptSpec.word_retry	theorem	2901928880	-

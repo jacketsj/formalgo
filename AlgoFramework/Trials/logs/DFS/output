@@ -1,0 +1,9 @@
+/home/jacketsj/proj/formalgo-setup/Trials/DFS.lean:47:22: error: Insufficient number of fields for `⟨...⟩` constructor: Constructor `True.intro` does not have explicit fields, but 2 were provided
+/home/jacketsj/proj/formalgo-setup/Trials/DFS.lean:87:65: error: Application type mismatch: The argument
+  hf
+has type
+  List.find? (fun v => decide (v ∈ unseen)) (adj u) = some v
+but is expected to have type
+  List.find? (@decide (v ∈ unseen)) ?m.282 = some ?m.278
+in the application
+  List.find?_some hf

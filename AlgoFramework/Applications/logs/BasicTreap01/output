@@ -1,0 +1,94 @@
+Source.lean:26:19: error: Invalid argument: Variable `cut` is not a proposition or let-declaration
+Source.lean:53:12: error: Invalid `⟨...⟩` notation: The expected type
+  cutPost (r, k) (y, hy) → cutPost (BinaryTree.node a l r, k) (BinaryTree.node a l y, hy)
+is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+Source.lean:62:12: error: Invalid `⟨...⟩` notation: The expected type
+  cutPost (l, k) (y, hy) → cutPost (BinaryTree.node a l r, k) (y, BinaryTree.node a hy r)
+is not an inductive type
+
+Note: This notation can only be used when the expected type is an inductive type with a single constructor
+Source.lean:167:38: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp only [op, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵ ̵Charged.pure_cost, Recursive.call_cost, Recursive.call_value,
+  ̲  ̲ ̲ ̲cut, join, h, if_pos, Nat.add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:170:38: warning: This simp argument is unused:
+  Charged.bind_value
+
+Hint: Omit it from the simp argument list.
+  simp only [op, Charged.bind_cost, C̵h̵a̵r̵g̵e̵d̵.̵b̵i̵n̵d̵_̵v̵a̵l̵u̵e̵,̵ ̵Charged.pure_cost, Recursive.call_cost, Recursive.call_value,
+  ̲  ̲ ̲ ̲cut, join, h, if_false, Nat.add_zero, BinaryTree.height, Nat.max_self]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Source.lean:199:6: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  k ≥ 0
+  j ≥ 0
+  j - k ≥ 1
+  h ≥ 0
+  g ≥ 0
+  g - h ≥ 0
+  f ≥ 0
+  e ≥ 0
+  e - f ≥ 0
+  d ≥ 0
+  c ≥ 0
+  b ≥ 0
+  b - c ≥ 0
+  b - d ≥ 0
+where
+ b := ↑(BinaryTree.height (t, i.1).1)
+ c := ↑(BinaryTree.height p.1)
+ d := ↑(BinaryTree.height p.2)
+ e := ↑(BinaryTree.height (p.2, i.1 + 1).1)
+ f := ↑(BinaryTree.height q.2)
+ g := ↑t.numNodes
+ h := ↑t.height
+ j := ↑i.1
+ k := ↑a.1
+Source.lean:211:6: error: 'change' tactic failed, pattern
+  (∃ n, spec.step i (contents t) 0 n ∧ rel z n) ∧ (op i t).cost ≤ size t ∧ size z ≤ size t + 6
+is not definitionally equal to target
+  (∃ n,
+      spec.step i (contents t) 0 n ∧
+        rel (join.eval ((cut.eval (t, i.1)).1, (cut.eval ((cut.eval (t, i.1)).2, i.1 + 1)).2)) n) ∧
+    (do
+            let p ← cut.call (t, i.1)
+            let q ← cut.call (p.2, i.1 + 1)
+            let z ← join.call (p.1, q.2)
+            pure (z, 0)).cost ≤
+        size t ∧
+      size (join.eval ((cut.eval (t, i.1)).1, (cut.eval ((cut.eval (t, i.1)).2, i.1 + 1)).2)) ≤ size t + 6
+Source.lean:238:50: error: Type mismatch: After simplification, term
+  hb
+ has type
+  b = a ∨ b ∈ contents p.1
+but is expected to have type
+  b ∈ contents p.1 ∨ b = a
+Source.lean:260:6: error: 'change' tactic failed, pattern
+  (∃ n, spec.step i (contents t) 0 n ∧ rel z n) ∧ (op i t).cost ≤ size t ∧ size z ≤ size t + 6
+is not definitionally equal to target
+  (∃ n,
+      spec.step i (contents t) 0 n ∧
+        rel
+          (join.eval
+            (join.eval ((cut.eval (t, i.1)).1, BinaryTree.node (i.1, i.2.2) BinaryTree.nil BinaryTree.nil),
+              (cut.eval ((cut.eval (t, i.1)).2, i.1 + 1)).2))
+          n) ∧
+    (do
+            let p ← cut.call (t, i.1)
+            let q ← cut.call (p.2, i.1 + 1)
+            let w ← join.call (p.1, BinaryTree.node (i.1, i.2.2) BinaryTree.nil BinaryTree.nil)
+            let z ← join.call (w, q.2)
+            pure (z, 0)).cost ≤
+        size t ∧
+      size
+          (join.eval
+            (join.eval ((cut.eval (t, i.1)).1, BinaryTree.node (i.1, i.2.2) BinaryTree.nil BinaryTree.nil),
+              (cut.eval ((cut.eval (t, i.1)).2, i.1 + 1)).2)) ≤
+        size t + 6

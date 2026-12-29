@@ -1,0 +1,349 @@
+import Engine.Fifo
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.List.Dedup
+
+namespace FreshBFS
+
+abbrev Graph (n : ℕ) := Fin n → List (Fin n)
+abbrev Entry (n : ℕ) := Fin n × ℕ
+
+variable {n : ℕ}
+
+/-- A walk may repeat vertices and edges. Its index counts exactly its hops. -/
+inductive Walk (g : Graph n) (source : Fin n) : Fin n → ℕ → Prop
+  | nil : Walk g source source 0
+  | hop {v w k} : Walk g source v k → w ∈ g v → Walk g source w (k+1)
+
+structure Labels (n : ℕ) where
+  seen : Finset (Fin n)
+  hops : Fin n → ℕ
+
+def initial (source : Fin n) : Labels n :=
+  ⟨{source}, fun _ => 0⟩
+
+/-- Discover each previously unseen neighbor exactly once, even if the
+adjacency list contains duplicate arcs. -/
+def fresh (g : Graph n) (s : Labels n) (v : Fin n) : List (Fin n) :=
+  ((g v).filter (fun w => decide (w ∉ s.seen))).dedup
+
+def advance (g : Graph n) (s : Labels n) (x : Entry n) : Labels n :=
+  ⟨s.seen ∪ (fresh g s x.1).toFinset,
+    fun w => if w ∈ fresh g s x.1 then x.2+1 else s.hops w⟩
+
+/-- The engine's batch push processes its input right to left.
+Reverse the batch so the FIFO visits neighbors in their list order. -/
+def batch (g : Graph n) (s : Labels n) (x : Entry n) : List (Entry n) :=
+  ((fresh g s x.1).map (fun w => (w, x.2+1))).reverse
+
+def expand (g : Graph n) (s : Labels n) (x : Entry n) :
+    Labels n × List (Entry n) :=
+  (advance g s x, batch g s x)
+
+def run (g : Graph n) (source : Fin n) : Engine.Priority.Worklist.Run (Labels n) :=
+  Engine.Priority.Worklist.run (Engine.Fifo.meter (Entry n)) (expand g) n
+    (initial source) [(source, 0)]
+
+def solve (g : Graph n) (source target : Fin n) : Option ℕ :=
+  let s := (run g source).state
+  if target ∈ s.seen then some (s.hops target) else none
+
+private theorem mem_fresh {g : Graph n} {s : Labels n} {v w : Fin n} :
+    w ∈ fresh g s v ↔ w ∈ g v ∧ w ∉ s.seen := by
+  simp [fresh, List.mem_dedup]
+
+private theorem mem_batch {g : Graph n} {s : Labels n} {x y : Entry n} :
+    y ∈ (batch g s x).reverse ↔ y.1 ∈ fresh g s x.1 ∧ y.2 = x.2+1 := by
+  rcases y with ⟨v, k⟩
+  simp [batch, and_comm]
+
+private theorem seen_advance {g : Graph n} {s : Labels n} {x : Entry n} {w : Fin n} :
+    w ∈ (advance g s x).seen ↔ w ∈ s.seen ∨ w ∈ fresh g s x.1 := by
+  simp [advance]
+
+private theorem hops_old {g : Graph n} {s : Labels n} {x : Entry n} {w : Fin n}
+    (hw : w ∈ s.seen) : (advance g s x).hops w = s.hops w := by
+  have hn : w ∉ fresh g s x.1 := fun hf => (mem_fresh.mp hf).2 hw
+  simp [advance, hn]
+
+private theorem hops_fresh {g : Graph n} {s : Labels n} {x : Entry n} {w : Fin n}
+    (hw : w ∈ fresh g s x.1) : (advance g s x).hops w = x.2+1 := by
+  simp [advance, hw]
+
+/-- The queue holds labeled vertices. Vertices removed from the queue
+have relaxed every outgoing edge. The FIFO distances are nondecreasing,
+and no assigned label is more than one hop beyond any pending label. -/
+private structure Inv (g : Graph n) (source : Fin n)
+    (s : Labels n) (q : List (Entry n)) : Prop where
+  root : source ∈ s.seen ∧ s.hops source = 0
+  optimal : ∀ ⦃v⦄, v ∈ s.seen →
+    Walk g source v (s.hops v) ∧ ∀ k, Walk g source v k → s.hops v ≤ k
+  labeled : ∀ ⦃x⦄, x ∈ q → x.1 ∈ s.seen ∧ s.hops x.1 = x.2
+  closed : ∀ ⦃v⦄, v ∈ s.seen → (v, s.hops v) ∉ q →
+    ∀ w ∈ g v, w ∈ s.seen ∧ s.hops w ≤ s.hops v+1
+  ordered : q.Pairwise (fun a b => a.2 ≤ b.2)
+  window : ∀ ⦃x⦄, x ∈ q → ∀ ⦃v⦄, v ∈ s.seen → s.hops v ≤ x.2+1
+
+/-- Before a queue head at distance d can be processed, every walk
+of at most d hops already has its endpoint labeled. This follows
+by induction on walks, using the relaxation of vertices below d. -/
+private theorem cover {g : Graph n} {source : Fin n} {s : Labels n}
+    {q : List (Entry n)} (I : Inv g source s q) (d : ℕ)
+    (floor : ∀ x ∈ q, d ≤ x.2) {v : Fin n} {k : ℕ}
+    (h : Walk g source v k) (hk : k ≤ d) :
+    v ∈ s.seen ∧ s.hops v ≤ k := by
+  induction h with
+  | nil =>
+    exact ⟨I.root.1, by rw [I.root.2]⟩
+  | @hop u w j h edge ih =>
+    obtain ⟨hu, hd⟩ := ih (by omega)
+    have hn : (u, s.hops u) ∉ q := by
+      intro hm
+      have hfloor := floor (u, s.hops u) hm
+      change d ≤ s.hops u at hfloor
+      omega
+    obtain ⟨hw, hdist⟩ := I.closed hu hn w edge
+    exact ⟨hw, by omega⟩
+
+private theorem init_inv (g : Graph n) (source : Fin n) :
+    Inv g source (initial source) [(source, 0)] := by
+  constructor
+  · simp [initial]
+  · intro v hv
+    have hv' : v = source := by simpa [initial] using hv
+    subst v
+    exact ⟨Walk.nil, fun _ _ => Nat.zero_le _⟩
+  · intro x hx
+    have hx' := List.mem_singleton.mp hx
+    subst x
+    simp [initial]
+  · intro v hv hn
+    have hv' : v = source := by simpa [initial] using hv
+    subst v
+    simp [initial] at hn
+  · simp
+  · intro x hx v hv
+    simp [initial]
+
+private theorem step_inv {g : Graph n} {source : Fin n} {s : Labels n}
+    {x : Entry n} {q : List (Entry n)} (I : Inv g source s (x :: q)) :
+    Inv g source (advance g s x) (q ++ (batch g s x).reverse) := by
+  have head := I.labeled (List.mem_cons_self)
+  have floor : ∀ y ∈ x :: q, x.2 ≤ y.2 := by
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact le_rfl
+    · exact (List.pairwise_cons.mp I.ordered).1 y hy
+  have tail_label : ∀ y ∈ q, y.1 ∈ s.seen ∧ s.hops y.1 = y.2 :=
+    fun y hy => I.labeled (List.mem_cons_of_mem x hy)
+  have old_window : ∀ v ∈ s.seen, s.hops v ≤ x.2+1 :=
+    fun v hv => I.window List.mem_cons_self hv
+  constructor
+  · exact ⟨seen_advance.mpr (Or.inl I.root.1), (hops_old I.root.1).trans I.root.2⟩
+  · intro v hv
+    rcases seen_advance.mp hv with hv | hf
+    · rw [hops_old hv]
+      exact I.optimal hv
+    · rw [hops_fresh hf]
+      refine ⟨?_, ?_⟩
+      · have h := (I.optimal head.1).1
+        rw [head.2] at h
+        exact Walk.hop h (mem_fresh.mp hf).1
+      · intro k h
+        by_contra hn
+        have covered := cover I x.2 floor h (by omega)
+        exact (mem_fresh.mp hf).2 covered.1
+  · intro y hy
+    rcases List.mem_append.mp hy with hy | hy
+    · obtain ⟨hv, hd⟩ := tail_label y hy
+      exact ⟨seen_advance.mpr (Or.inl hv), (hops_old hv).trans hd⟩
+    · obtain ⟨hf, hd⟩ := mem_batch.mp hy
+      exact ⟨seen_advance.mpr (Or.inr hf), (hops_fresh hf).trans hd.symm⟩
+  · intro v hv hn w hw
+    have ho : v ∈ s.seen := by
+      rcases seen_advance.mp hv with ho | hf
+      · exact ho
+      · exfalso
+        apply hn
+        apply List.mem_append.mpr
+        exact Or.inr (mem_batch.mpr ⟨hf, hops_fresh hf⟩)
+    have hnot : (v, s.hops v) ∉ q := by
+      intro hm
+      apply hn
+      rw [hops_old ho]
+      exact List.mem_append.mpr (Or.inl hm)
+    by_cases hsame : v = x.1
+    · subst v
+      rw [hops_old head.1, head.2]
+      by_cases hwo : w ∈ s.seen
+      · exact ⟨seen_advance.mpr (Or.inl hwo), by rw [hops_old hwo]; exact old_window w hwo⟩
+      · have hf := mem_fresh.mpr ⟨hw, hwo⟩
+        exact ⟨seen_advance.mpr (Or.inr hf), by rw [hops_fresh hf]⟩
+    · have hp : (v, s.hops v) ∉ x :: q := by
+        intro hm
+        rcases List.mem_cons.mp hm with heq | hm
+        · exact hsame (congrArg Prod.fst heq)
+        · exact hnot hm
+      obtain ⟨hwo, hd⟩ := I.closed ho hp w hw
+      exact ⟨seen_advance.mpr (Or.inl hwo), by rw [hops_old hwo, hops_old ho]; exact hd⟩
+  · apply List.pairwise_append.mpr
+    refine ⟨(List.pairwise_cons.mp I.ordered).2, ?_, ?_⟩
+    · simp [batch, List.pairwise_map]
+    · intro a ha b hb
+      have old := old_window a.1 (tail_label a ha).1
+      have hlabel := (tail_label a ha).2
+      have hbatch := (mem_batch.mp hb).2
+      omega
+  · intro y hy v hv
+    rcases List.mem_append.mp hy with hy | hy
+    · rcases seen_advance.mp hv with ho | hf
+      · rw [hops_old ho]
+        exact I.window (List.mem_cons_of_mem x hy) ho
+      · rw [hops_fresh hf]
+        have hle := floor y (List.mem_cons_of_mem x hy)
+        omega
+    · have hd := (mem_batch.mp hy).2
+      rcases seen_advance.mp hv with ho | hf
+      · rw [hops_old ho]
+        have hle := old_window v ho
+        omega
+      · rw [hops_fresh hf]
+        omega
+
+private def potential (s : Labels n) : ℕ := n - s.seen.card
+
+/-- Each generated item consumes one previously undiscovered vertex. -/
+private theorem balance (g : Graph n) (s : Labels n) (x : Entry n) :
+    (batch g s x).length + potential (advance g s x) = potential s := by
+  have hdisj : Disjoint s.seen (fresh g s x.1).toFinset := by
+    apply Finset.disjoint_left.mpr
+    intro w hw hf
+    exact (mem_fresh.mp (List.mem_toFinset.mp hf)).2 hw
+  have hc := Finset.card_union_of_disjoint hdisj
+  have hlen : (fresh g s x.1).toFinset.card = (fresh g s x.1).length :=
+    List.toFinset_card_of_nodup (List.nodup_dedup _)
+  have hb := Fin.card_finset_fin_le (advance g s x).seen
+  change (s.seen ∪ (fresh g s x.1).toFinset).card ≤ n at hb
+  simp only [potential, advance, batch, List.length_reverse, List.length_map]
+  omega
+
+private abbrev fifo (n : ℕ) := Engine.Fifo.queue (Entry n)
+
+/-- The finite fuel suffices to empty the FIFO. Its budget is the
+pending entries plus the number of vertices yet to be discovered. -/
+private theorem drain_spec (g : Graph n) (source : Fin n) (fuel : ℕ)
+    (s : Labels n) (q : (fifo n).Rep)
+    (I : Inv g source s ((fifo n).contents q))
+    (enough : ((fifo n).contents q).length + potential s ≤ fuel) :
+    let r := Engine.Priority.Worklist.drainOrdinary (Q := fifo n) (expand g) fuel s q
+    Inv g source r.1 [] ∧ r.2.1 ≤ potential s ∧
+      r.2.2 ≤ ((fifo n).contents q).length + potential s := by
+  induction fuel generalizing s q with
+  | zero =>
+    have hlen : ((fifo n).contents q).length = 0 := by omega
+    have hn := List.length_eq_zero_iff.mp hlen
+    rw [hn] at I
+    exact ⟨I, Nat.zero_le _, Nat.zero_le _⟩
+  | succ fuel ih =>
+    cases hp : (fifo n).pop q with
+    | none =>
+      have hn := (fifo n).pop_none (by trivial) hp
+      rw [hn] at I
+      simp [Engine.Priority.Worklist.drainOrdinary, hp, I]
+    | some item =>
+      obtain ⟨x, rest⟩ := item
+      have hq := Engine.Fifo.pop hp
+      rw [hq] at I enough
+      have hI := step_inv I
+      let next := advance g s x
+      let queue := (fifo n).pushAll (batch g s x) rest
+      have hqueue : (fifo n).contents queue =
+          (fifo n).contents rest ++ (batch g s x).reverse :=
+        Engine.Fifo.pushAll _ _
+      have hbal := balance g s x
+      have hlen : ((fifo n).contents queue).length =
+          ((fifo n).contents rest).length + (batch g s x).length := by
+        rw [hqueue, List.length_append, List.length_reverse]
+      have hbudget : ((fifo n).contents queue).length + potential next ≤ fuel := by
+        change ((fifo n).contents queue).length + potential (advance g s x) ≤ fuel
+        simp only [List.length_cons] at enough
+        omega
+      obtain ⟨hs, hpush, hpop⟩ := ih next queue (hqueue.symm ▸ hI) hbudget
+      simp only [Engine.Priority.Worklist.drainOrdinary, hp, expand]
+      let r := Engine.Priority.Worklist.drainOrdinary (Q := fifo n) (expand g) fuel next queue
+      change Inv g source r.1 [] ∧
+        (batch g s x).length + r.2.1 ≤ potential s ∧
+        1 + r.2.2 ≤ ((fifo n).contents q).length + potential s
+      change r.2.1 ≤ potential (advance g s x) at hpush
+      change r.2.2 ≤ ((fifo n).contents queue).length + potential (advance g s x) at hpop
+      rw [hq, List.length_cons]
+      exact ⟨hs, by omega, by omega⟩
+
+private theorem run_spec (g : Graph n) (source : Fin n) :
+    Inv g source (run g source).state [] ∧
+      (run g source).pushes ≤ n ∧ (run g source).pops ≤ n := by
+  let seed : List (Entry n) := [(source, 0)]
+  let q := (fifo n).pushAll seed (fifo n).empty
+  have hq : (fifo n).contents q = [(source, 0)] := by
+    simp [q, seed, Engine.Fifo.pushAll, (fifo n).empty_contents]
+  have hn : 1 ≤ n := by have := source.isLt; omega
+  have hbudget : ((fifo n).contents q).length + potential (initial source) ≤ n := by
+    rw [hq]
+    simp [potential, initial]
+    omega
+  obtain ⟨hi, hpush, hpop⟩ :=
+    drain_spec g source n (initial source) q (hq.symm ▸ init_inv g source) hbudget
+  have he := Engine.Priority.Worklist.run_eq
+    (Engine.Fifo.meter (Entry n)) (expand g) n (initial source) seed
+  let r := Engine.Priority.Worklist.drainOrdinary (Q := fifo n) (expand g) n (initial source) q
+  change ((run g source).state, (run g source).pushes, (run g source).pops) =
+    (r.1, 1 + r.2.1, r.2.2) at he
+  have hp : potential (initial source) = n-1 := by simp [potential, initial]
+  change r.2.1 ≤ potential (initial source) at hpush
+  change r.2.2 ≤ ((fifo n).contents q).length + potential (initial source) at hpop
+  rw [hp] at hpush
+  simp only [hp, hq, List.length_singleton] at hpop
+  obtain ⟨hstate, hps, hpo⟩ := Prod.mk.inj he
+  exact ⟨hstate.symm ▸ hi, by omega, by omega⟩
+
+/-- The executable FIFO returns precisely the minimum hop count. -/
+theorem solve_some_iff (g : Graph n) (source target : Fin n) (k : ℕ) :
+    solve g source target = some k ↔
+      Walk g source target k ∧ ∀ j, Walk g source target j → k ≤ j := by
+  have I := (run_spec g source).1
+  unfold solve
+  by_cases hv : target ∈ (run g source).state.seen
+  · have hopt := I.optimal hv
+    simp only [hv, if_true, Option.some.injEq]
+    constructor
+    · rintro rfl
+      exact hopt
+    · intro h
+      exact Nat.le_antisymm (hopt.2 _ h.1) (h.2 _ hopt.1)
+  · simp only [hv, if_false, Option.none_ne_some, false_iff]
+    intro h
+    exact hv (cover I k (by simp) h.1 le_rfl).1
+
+/-- Failure is exactly the absence of any finite walk to the target. -/
+theorem solve_none_iff (g : Graph n) (source target : Fin n) :
+    solve g source target = none ↔ ¬ ∃ k, Walk g source target k := by
+  have I := (run_spec g source).1
+  unfold solve
+  by_cases hv : target ∈ (run g source).state.seen
+  · simp only [hv, if_true, Option.some_ne_none, false_iff, not_not]
+    exact ⟨_, (I.optimal hv).1⟩
+  · simp only [hv, if_false, true_iff]
+    rintro ⟨k, hk⟩
+    exact hv (cover I k (by simp) hk le_rfl).1
+
+/-- All actual insertions, successful removals, and elements moved
+by rear-list reversals are bounded individually by the vertex count. -/
+theorem queue_work (g : Graph n) (source : Fin n) :
+    (run g source).pushes ≤ n ∧ (run g source).pops ≤ n ∧
+      (run g source).charge ≤ n ∧
+      (run g source).pushes + (run g source).pops + (run g source).charge ≤ 3*n := by
+  obtain ⟨_, hp, hr⟩ := run_spec g source
+  have hc : (run g source).charge ≤ (run g source).pushes :=
+    Engine.Fifo.charge (expand g) n (initial source) [(source, 0)]
+  exact ⟨hp, hr, by omega, by omega⟩
+
+end FreshBFS

@@ -1,0 +1,87 @@
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:29:4: error(lean.invalidField): Invalid field `hasMark`: The environment does not contain `Regional.Problem.hasMark`, so it is not possible to project the field `hasMark` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:29:19: error(lean.invalidField): Invalid field `withinHops`: The environment does not contain `Regional.Problem.withinHops`, so it is not possible to project the field `withinHops` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:29:37: error(lean.invalidField): Invalid field `withinToll`: The environment does not contain `Regional.Problem.withinToll`, so it is not possible to project the field `withinToll` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:32:6: error(lean.invalidField): Invalid field `eligible`: The environment does not contain `Regional.Problem.eligible`, so it is not possible to project the field `eligible` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:35:63: error: unsolved goals
+n m : ℕ
+p : Problem n m
+xs : List (Edge n)
+⊢ (∃ a b, (a, b) ∈ xs ∧ p.marked (a, b) = true) ∧ xs.length ≤ p.hops ∧ (List.map p.toll xs).sum ≤ p.tollLimit ↔
+    sorry () xs
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:36:10: warning: declaration uses `sorry`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:36:10: warning: This simp argument is unused:
+  eligible
+
+Hint: Omit it from the simp argument list.
+  simp [e̵l̵i̵g̵i̵b̵l̵e̵,̵ ̵hasMark, withinHops, withinToll]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:36:20: warning: This simp argument is unused:
+  hasMark
+
+Hint: Omit it from the simp argument list.
+  simp [eligible, h̵a̵s̵M̵a̵r̵k̵,̵ ̵withinHops, withinToll]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:36:29: warning: This simp argument is unused:
+  withinHops
+
+Hint: Omit it from the simp argument list.
+  simp [eligible, hasMark, withinH̵o̵p̵s̵,̵ ̵w̵i̵t̵h̵i̵n̵Toll]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:36:41: warning: This simp argument is unused:
+  withinToll
+
+Hint: Omit it from the simp argument list.
+  simp [eligible, hasMark, withinHops,̵ ̵w̵i̵t̵h̵i̵n̵T̵o̵l̵l̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:39:78: error(lean.invalidField): Invalid field `eligible`: The environment does not contain `Regional.Problem.eligible`, so it is not possible to project the field `eligible` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:42:9: error(lean.invalidField): Invalid field `reaches`: The environment does not contain `Regional.Problem.reaches`, so it is not possible to project the field `reaches` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:44:38: error(lean.invalidField): Invalid field `reaches`: The environment does not contain `Regional.Problem.reaches`, so it is not possible to project the field `reaches` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:45:54: error(lean.invalidField): Invalid field `history`: The environment does not contain `Regional.Problem.history`, so it is not possible to project the field `history` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:47:26: error(lean.invalidField): Invalid field `serves`: The environment does not contain `Regional.Problem.serves`, so it is not possible to project the field `serves` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:48:26: error(lean.invalidField): Invalid field `prepare`: The environment does not contain `Regional.Problem.prepare`, so it is not possible to project the field `prepare` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:51:4: error(lean.invalidField): Invalid field `table`: The environment does not contain `Regional.Problem.table`, so it is not possible to project the field `table` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:54:4: error(lean.invalidField): Invalid field `table`: The environment does not contain `Regional.Problem.table`, so it is not possible to project the field `table` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:57:59: error(lean.invalidField): Invalid field `serves`: The environment does not contain `Regional.Problem.serves`, so it is not possible to project the field `serves` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:59:40: error(lean.invalidField): Invalid field `sample`: The environment does not contain `Regional.Problem.sample`, so it is not possible to project the field `sample` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:61:2: error(lean.unknownIdentifier): Unknown identifier `p.table.sample_failure`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:64:59: error(lean.invalidField): Invalid field `serves`: The environment does not contain `Regional.Problem.serves`, so it is not possible to project the field `serves` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:66:7: error(lean.invalidField): Invalid field `greedy`: The environment does not contain `Regional.Problem.greedy`, so it is not possible to project the field `greedy` from an expression
+  p
+of type `Problem n m`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:67:2: error(lean.unknownIdentifier): Unknown identifier `p.table.greedy_success`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:69:35: error(lean.unknownIdentifier): Unknown constant `table`
+/home/jacketsj/proj/formalgo-setup/Applications/Regional.lean:70:35: error(lean.unknownIdentifier): Unknown constant `table`

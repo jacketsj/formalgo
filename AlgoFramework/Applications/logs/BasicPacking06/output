@@ -1,0 +1,39 @@
+Source.lean:89:15: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:128:19: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      {
+        valid := fun input =>
+          ((Domain.coords (cols input) ℕ).prod (Domain.id ℕ)).reports fun result => valid input → goal input result }
+      fun i =>
+      C *
+        MachineKit.Control.total
+          (fun x => ((x.1 + 1) * x.2.2.2.1 * x.2.2.2.1 + 1) * ((x.1 + 1 + 1) * (x.2.1 + 1 + 1) + x.2.2.2.1)) i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin
+      {
+        valid := fun input =>
+          ((Domain.coords (cols input) ℕ).prod (Domain.id ℕ)).reports fun result => valid input → goal input result }
+      fun i =>
+      C *
+        MachineKit.Control.total
+          (fun x => ((x.1 + 1) * x.2.2.2.1 * x.2.2.2.1 + 1) * ((x.1 + 1 + 1) * (x.2.1 + 1 + 1) + x.2.2.2.1)) i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin
+      {
+        valid := fun input =>
+          ((Domain.coords (cols input) ℕ).prod (Domain.id ℕ)).reports fun result => valid input → goal input result }
+      fun i =>
+      C *
+        MachineKit.Control.total
+          (fun x => ((x.1 + 1) * x.2.2.2.1 * x.2.2.2.1 + 1) * ((x.1 + 1 + 1) * (x.2.1 + 1 + 1) + x.2.2.2.1)) i

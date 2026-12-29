@@ -1,0 +1,140 @@
+import Engine.Basic
+open Engine
+
+def codecRev (xs : List α) : List α :=
+  xs.foldl (fun acc a => a :: acc) []
+
+theorem codecRevAcc (xs : List α) (s : List α) :
+    xs.foldl (fun acc a => a :: acc) s = xs.reverse ++ s := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons a xs ih =>
+    simp [List.foldl, ih, List.reverse_cons, List.append_assoc]
+
+theorem codecRevEq (xs : List α) : codecRev xs = xs.reverse := by
+  simp [codecRev, codecRevAcc]
+
+def runExpansion : List (Nat × Nat) → List Nat
+  | [] => []
+  | (v,n) :: rest => List.replicate n v ++ runExpansion rest
+
+def differentFirst (v : Nat) : List (Nat × Nat) → Prop
+  | [] => True
+  | p :: _ => v ≠ p.1
+
+def runsCanonical : List (Nat × Nat) → Prop
+  | [] => True
+  | p :: rest => 0 < p.2 ∧ differentFirst p.1 rest ∧ runsCanonical rest
+
+def pushRun (s : List (Nat × Nat)) (v : Nat) : List (Nat × Nat) :=
+  match s with
+  | [] => [(v, 1)]
+  | p :: rest => if v = p.1 then (v,p.2 + 1) :: rest else (v,1) :: p :: rest
+
+theorem pushExpand (s : List (Nat × Nat)) (v : Nat) :
+    runExpansion (pushRun s v) = v :: runExpansion s := by
+  cases s with
+  | nil => simp [pushRun, runExpansion]
+  | cons p rest =>
+    rcases p with ⟨a,n⟩
+    by_cases h : v = a
+    · subst v
+      simp [pushRun, runExpansion, List.replicate_succ]
+    · simp [pushRun, runExpansion, h]
+
+theorem pushCanonical (s : List (Nat × Nat)) (v : Nat)
+    (hs : runsCanonical s) : runsCanonical (pushRun s v) := by
+  cases s with
+  | nil => simp [pushRun, runsCanonical, differentFirst]
+  | cons p rest =>
+    rcases p with ⟨a,n⟩
+    by_cases h : v = a
+    · subst v
+      simp [runsCanonical] at hs
+      simp [pushRun, runsCanonical, hs]
+    · simp [pushRun, runsCanonical, differentFirst, h, hs]
+
+theorem runFoldExpand (xs : List Nat) (s : List (Nat × Nat)) :
+    runExpansion (xs.foldl pushRun s) = xs.reverse ++ runExpansion s := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih =>
+    simp [List.foldl, ih, pushExpand, List.reverse_cons, List.append_assoc]
+
+theorem runFoldCanonical (xs : List Nat) (s : List (Nat × Nat))
+    (hs : runsCanonical s) : runsCanonical (xs.foldl pushRun s) := by
+  induction xs generalizing s with
+  | nil => exact hs
+  | cons x xs ih =>
+    exact ih (pushRun s x) (pushCanonical s x hs)
+
+def encodeRuns (xs : List Nat) : List (Nat × Nat) :=
+  (codecRev xs).foldl pushRun []
+
+theorem encodeRunsCorrect (xs : List Nat) :
+    runExpansion (encodeRuns xs) = xs ∧ runsCanonical (encodeRuns xs) := by
+  constructor
+  · simp [encodeRuns, runFoldExpand, codecRevEq, runExpansion]
+  · exact runFoldCanonical _ _ (by trivial)
+
+def fillRun (s : List Nat) (p : Nat × Nat) : List Nat :=
+  (List.range p.2).foldl (fun acc _ => p.1 :: acc) s
+
+theorem fillFold (is : List Nat) (v : Nat) (s : List Nat) :
+    is.foldl (fun acc _ => v :: acc) s = List.replicate is.length v ++ s := by
+  induction is generalizing s with
+  | nil => rfl
+  | cons i is ih =>
+    simp [List.foldl, ih, List.replicate_succ]
+    induction is with
+    | nil => rfl
+    | cons a is ih' =>
+      simp [List.replicate_succ] at *
+      exact congrArg (List.cons v) ih'
+
+theorem fillRunEq (s : List Nat) (p : Nat × Nat) :
+    fillRun s p = List.replicate p.2 p.1 ++ s := by
+  simp [fillRun, fillFold]
+
+def decodeRuns (ps : List (Nat × Nat)) : List Nat :=
+  (codecRev ps).foldl fillRun []
+
+theorem decodeRunsCorrect (ps : List (Nat × Nat)) :
+    decodeRuns ps = runExpansion ps := by
+  unfold decodeRuns
+  rw [codecRevEq]
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    rcases p with ⟨a,n⟩
+    simp [List.reverse_cons, List.foldl_append, List.foldl, fillRunEq, ih, runExpansion]
+
+theorem runsLossless (xs : List Nat) : decodeRuns (encodeRuns xs) = xs := by
+  rw [decodeRunsCorrect]
+  exact (encodeRunsCorrect xs).1
+
+def encodeWork (xs : List Nat) : Nat :=
+  xs.length + (codecRev xs).length
+
+theorem encodeWorkLinear (xs : List Nat) : encodeWork xs = xs.length + xs.length := by
+  simp [encodeWork, codecRevEq]
+
+def runCounts (ps : List (Nat × Nat)) : Nat := (ps.map Prod.snd).sum
+
+def decodeWork (ps : List (Nat × Nat)) : Nat :=
+  ps.length + (codecRev ps).length + runCounts (codecRev ps)
+
+theorem runCountsReverse (ps : List (Nat × Nat)) :
+    runCounts ps.reverse = runCounts ps := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    simp [runCounts, List.reverse_cons, List.map_append, List.sum_append, Nat.add_comm] at *
+    exact ih
+
+theorem decodeWorkLinear (ps : List (Nat × Nat)) :
+    decodeWork ps = ps.length + ps.length + runCounts ps := by
+  simp [decodeWork, codecRevEq, runCountsReverse]
+
+-- build_all encoded within encodeWork for encodeRuns from encodeRunsCorrect
+-- build_all decoded within decodeWork for decodeRuns from decodeRunsCorrect

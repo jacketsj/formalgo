@@ -1,0 +1,65 @@
+import Engine.Basic
+open Engine
+
+abbrev Request := Option Nat
+abbrev Reply := Sum Bool (Option Nat)
+abbrev StackState := Nat × List Nat
+
+-- The mathematical stack lists elements in order from the top.
+def initial (_ : Nat) : List Nat := []
+
+def update (p : Nat) (mi : List Nat × Request) : List Nat × Reply :=
+  match mi.2 with
+  | some x =>
+    if mi.1.length < p then (x :: mi.1, Sum.inl true)
+    else (mi.1, Sum.inl false)
+  | none => (mi.1.tail, Sum.inr mi.1.head?)
+
+def spec (p : Nat) := Protocol.action (initial p) (update p)
+
+def start (p : Nat) : Charged StackState :=
+  .free (p, [])
+
+def step (s : StackState) (i : Request) : Charged (StackState × Reply) :=
+  match i with
+  | some x =>
+    if s.2.length < s.1 then
+      .free ((s.1, x :: s.2), Sum.inl true)
+    else .free (s, Sum.inl false)
+  | none =>
+    match s.2 with
+    | [] => .free (s, Sum.inr none)
+    | x :: xs => .free ((s.1, xs), Sum.inr (some x))
+
+def view (_ : Nat) (s : StackState) : List Nat := s.2
+
+def inv (p : Nat) (s : StackState) : Prop :=
+  s.1 = p ∧ s.2.length ≤ p
+
+def credit (_ : Nat) (_ : StackState) : Nat := 0
+
+theorem localProof : (service start step).Provides spec
+    (fun p => p + 1) (fun _ _ => 0 + 1) := by
+  refine service.action (build := fun p : Nat => p) (fee := fun _ : Nat => 0)
+    view inv credit initial update ?_ ?_
+  · intro p
+    simp [start, inv, view, initial, credit, Charged.free]
+  · intro p s i hs
+    rcases s with ⟨cap, xs⟩
+    change cap = p ∧ xs.length ≤ p at hs
+    rcases hs with ⟨rfl, hlen⟩
+    cases i with
+    | none =>
+      cases xs <;> simp [step, view, inv, update, credit, Charged.free] at * <;> omega
+    | some x =>
+      by_cases h : xs.length < cap
+      · simp [step, view, inv, update, credit, Charged.free, h] <;> omega
+      · simp [step, view, inv, update, credit, Charged.free, h, hlen]
+
+def work (x : List Request × Nat) : Nat :=
+  x.2 + 1 + (1 + (0 + 1)) * x.1.length + 2
+
+theorem ok : (service start step).batch.Solves
+    (fun x ys => (spec x.2).accepts x.1 ys) work :=
+  localProof.uniform
+-- build_all verified within work from ok

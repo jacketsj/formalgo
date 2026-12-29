@@ -1,0 +1,17 @@
+Source.lean:35:68: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:75:4: error: Type mismatch: After simplification, term
+  hb
+ has type
+  @LT.lt ℕ instLTNat (weighted 2 digit (editPrefix visit 1 s).value.1) (2 ^ s.length)
+but is expected to have type
+  @LT.lt ℕ instLTNat (weighted 2 digit (step s i).value.1) (2 ^ s.length)
+Source.lean:64:45: warning: This simp argument is unused:
+  List.sum_replicate_nat
+
+Hint: Omit it from the simp argument list.
+  simp [start, spec, value, credit, digit, L̵i̵s̵t̵.̵s̵u̵m̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵_̵n̵a̵t̵,̵
+  ̵ ̵ ̵ ̵ ̵ ̵ ̵weighted.replicate_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

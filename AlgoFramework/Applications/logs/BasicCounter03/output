@@ -1,0 +1,18 @@
+Source.lean:48:54: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+Source.lean:74:14: error: Expected type must not contain free variables
+  (1 + bcBit (bcVisit s false).1 + if (bcVisit s false).2.2 = true then 2 else 0) ≤ 2 + bcBit false
+
+Hint: Use the `+revert` option to automatically clean up and revert free variables
+Source.lean:74:14: error: Expected type must not contain free variables
+  (1 + bcBit (bcVisit s true).1 + if (bcVisit s true).2.2 = true then 2 else 0) ≤ 2 + bcBit true
+
+Hint: Use the `+revert` option to automatically clean up and revert free variables
+Source.lean:85:72: warning: This simp argument is unused:
+  List.sum_replicate_nat
+
+Hint: Omit it from the simp argument list.
+  simp [bcStart, bcSpec, bcZero, bcCredit, bcBit, List.map_replicate,̵ ̵L̵i̵s̵t̵.̵s̵u̵m̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵_̵n̵a̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

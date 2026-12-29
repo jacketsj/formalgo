@@ -1,0 +1,202 @@
+\section{Preliminaries}\label{sec:prelim}
+
+We are given an undirected, capacitated graph $G=(V,E)$. The graph has $n$ vertices and $m$ edges, and each edge $e\in E$ has capacity $c(e)$ in the range $[1,W]$. For a set $C\subseteq V$, let $\partial C$ denote the set of edges with exactly one endpoint in $C$, and let $\delta C=\sum_{e\in\partial C}c(e)$ denote the total capacity of edges in $\partial C$. For a vertex $v\in V$, let $\deg(v)$ denote the capacitated degree of vertex $v$, which is also equal to $\delta\{v\}$. We sometimes write $\partial_GC$, $\delta_GC$, and $\deg_G(v)$ to emphasize that the values are with respect to graph $G$.
+
+For a given edge set $F\subseteq E$, let $\partial_FC$, $\delta_FC$, and $\deg_F(v)$ denote the corresponding values on the subgraph of $G$ with edge set $F$. For a different graph $H$, let $\partial_HC$, $\delta_HC$, and $\deg_H(v)$ denote the corresponding values on graph $H$. We never remove the subscripts $F$ and $H$ to avoid confusion with the original graph $G$.
+
+For a partition $\mathcal P$ of the vertex set $V$, we call each part of the partition a \emph{cluster}. Let $\partial\mathcal P$ denote the set of edges whose endpoints belong to different clusters; we can also write $\partial\mathcal P=\bigcup_{C\in\mathcal P}\partial C$. We also define $\delta\mathcal P$ as the total capacity of edges in $\partial\mathcal P$.
+
+Let $U$ be an arbitrary set of vertices. For a vector $\mathbf x\in\mathbb R^U$, let $\mathbf x(v)$ denote its value on entry $v\in U$. For a vertex subset $S\subseteq U$, define $\mathbf x(S)=\sum_{v\in S}\mathbf x(v)$, and define $\mathbf x|_S\in\mathbb R^U$ as the vector $\mathbf x$ restricted to $S$, i.e., $\mathbf x|_S(v)=\mathbf x(v)$ for all $v\in S$ and $\mathbf x|_S(v)=0$ for all $v\notin S$. For two vectors $\mathbf s,\mathbf t\in\mathbb R^U$, by $\mathbf s\le \mathbf t$ we mean entry-wise inequality, i.e., $\mathbf s(v)\le\mathbf t(v)$ for all $v\in U$. For a vector $\mathbf s\in\mathbb R^U$, let $|\mathbf s|\in\mathbb R^U$ be the vector with entry-wise absolute values, i.e., $|\mathbf s|(v)=|\mathbf s(v)|$.
+
+A \emph{demand vector} is a vector $\mathbf b\in\mathbb R^U$ whose entries sum to $0$, i.e., $\mathbf b(U)=0$. A flow $f$ \emph{routes} demand $\mathbf b$ if each vertex $v\in U$ receives a net flow of $\mathbf b(v)$ in the flow $f$. A flow $f$ has \emph{congestion} $\alpha$ if the amount of flow sent along each (undirected) edge is at most $\alpha$ times the capacity of that edge. Given a flow $f$, a \emph{path decomposition} of flow $f$ is a collection of directed, capacitated paths such that for any two vertices $u,v\in U$ connected by an edge $e$, the amount of flow that $f$ sends from $u$ to $v$ equals the total capacity of (directed) paths that contain edge $e$ in the direction from $u$ to $v$.
+
+A \emph{vertex weighting} is a vector $\mathbf d\in\mathbb R^U_{\ge0}$, i.e., all entries in $\mathbf d$ are nonnegative. The vertex weighting $\mathbf d\in\mathbb R^U_{\ge0}$ \emph{mixes} in graph $G$ with \emph{congestion} $\alpha$ if for any demand $\mathbf b\in\mathbb R^U$ satisfying $|\mathbf b|\le \mathbf d$, there is a flow routing $\mathbf b$ with congestion $\alpha$.\footnote{There is a close connection between the concept of mixing and \emph{expander graphs}, though we do not need the definition of expanders in this paper.} A collection $\{\mathbf d_1,\mathbf d_2,\ldots,\mathbf d_\ell\}$ of vertex weightings mixes \emph{simultaneously} with congestion $\alpha$ if for any demands $\mathbf b_1,\mathbf b_2,\ldots,\mathbf b_\ell$ with $|\mathbf b_i|\le\mathbf d_i$ for each $i\in[\ell]$, there is a flow routing demand $\mathbf b_1+\mathbf b_2+\cdots+\mathbf b_\ell$ with congestion $\alpha$.
+
+Throughout the paper, we view vectors in $\mathbb R^U$ and functions from $U$ to $\mathbb R$ as interchangeable. In particular, we sometimes treat the degree function $\deg:V\to\mathbb R_{\ge0}$ as a vector $\deg\in\mathbb R^V_{\ge0}$. In particular, $\deg$ is a vertex weighting.
+
+\paragraph{Congestion-approximators and approximate flow.}
+
+Given a graph $H=(U,F)$, a \emph{congestion-approximator} $\mathcal C$ of \emph{quality} $\alpha$ is a collection of subsets of $U$ such that for any demand $\mathbf b$ satisfying $|\mathbf b(C)|\le\delta_HC$ for all $C\in\mathcal C$, there is a flow routing demand $\mathbf b$ with congestion $\alpha$. Through Sherman's framework~\cite{She13,She17}, a congestion-approximator of quality $\alpha$ translates to a $(1+\epsilon)$-approximate maximum flow algorithm with running time $\tilde O(\epsilon^{-1}\alpha m)$.\footnote{The $\tilde O(\cdot)$ notation hides polylogarithmic factors in $n$.} In our paper, it is most convenient to work with a stronger variant of approximate min-cut/max-flow called \emph{fair cut/flow}~\cite{LNPS23}, which is formally defined in \Cref{sec:cut-flow-algo}.
+
+\section{Bottom-Up Congestion-Approximator}
+
+In this section, we formally state our congestion-approximator construction and prove its quality guarantee. See \Cref{fig:cut-approx} for an illustration. The most important distinction is that we define and analyze mixing on \emph{vertex weightings}, not edges. This simplifies the notation since we can avoid working with the subdivision graph in~\cite{RST14}. For example, in property~(\ref{item:cut-approx-2}) below, the mixing of the vertex weighting $\mathrm{deg}_{\partial\mathcal P_i\cup\partial C}|_C$ is conceptually equivalent to the mixing of the edges of $\partial\mathcal P_i$ internal to $C$ together with the boundary edges $\partial C$.
+
+\begin{restatable}{theorem}{CutApprox}\label{thm:cut-approx}
+Consider a capacitated graph $G=(V,E)$, and let $\alpha\ge1$ and $\beta\ge1$ be parameters. Suppose there exist partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ of $V$ such that
+ \begin{enumerate}
+ \item $\mathcal P_1$ is the partition $\{\{v\}:v\in V\}$ of singleton clusters, and $\mathcal P_L$ is the partition $\{V\}$ with a single cluster.\label{item:cut-approx-1}
+ \item For each $i\in[L-1]$, the collection of vertex weightings $\{\mathrm{deg}_{\partial\mathcal P_i\cup\partial C}|_C\in\mathbb R^V_{\ge0}:C\in\mathcal P_{i+1}\}$ mixes simultaneously in $G$ with congestion $\alpha$.\label{item:cut-approx-2}
+ \item For each $i\in[L-1]$, there is a flow in $G$ with congestion $\beta$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{i+1}}(v)$ flow and receives at most $\frac12\deg_{\partial\mathcal P_i}(v)$ flow. \label{item:cut-approx-3}
+ \end{enumerate}
+For each $i\in[L]$, let partition $\mathcal R_{\ge i}$ be the common refinement of partitions $\mathcal P_i,\mathcal P_{i+1},\ldots,\mathcal P_L$, i.e.,
+\[ \mathcal R_{\ge i}=\{C_i\cap C_{i+1}\cap\cdots\cap C_L:C_i\in\mathcal P_i,\,C_{i+1}\in\mathcal P_{i+1},\ldots,\,C_L\in\mathcal P_L,\,C_i\cap\cdots\cap C_L\ne\emptyset\}. \]
+Then, their union $\mathcal C=\bigcup_{i\in[L]}\mathcal R_{\ge i}$ is a congestion-approximator with quality $16L^2\alpha\beta$.
+\end{restatable}
+
+In \Cref{sec:construct-next-partition}, we develop an efficient algorithm to construct partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ with $L=O(\log n)$. This algorithm builds the partitions iteratively in the order $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$. For technical reasons explained in \Cref{sec:construct-next-partition}, we require the following analogue of \Cref{thm:cut-approx} where $\mathcal P_L$ is not necessarily the partition $\{V\}$. Note that assumptions~(\ref{item:cut-approx2-2}) and~(\ref{item:cut-approx2-3}) remain unchanged below. The key difference is that $\mathcal C$ is no longer a congestion-approximator, but a \emph{pseudo-congestion-approximator} whose precise guarantee is stated below.
+
+\begin{lemma}\label{lem:cut-approx}
+Consider a capacitated graph $G=(V,E)$, and let $\alpha\ge1$ and $\beta\ge1$ be parameters. Suppose there exist partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ such that
+ \begin{enumerate}
+ \item $\mathcal P_1$ is the partition $\{\{v\}:v\in V\}$ of singleton clusters.
+ \item For each $i\in[L-1]$, the collection of vertex weightings $\{\mathrm{deg}_{\partial\mathcal P_i\cup\partial C}|_C\in\mathbb R^V_{\ge0}:C\in\mathcal P_{i+1}\}$ mixes simultaneously in $G$ with congestion $\alpha$.\label{item:cut-approx2-2}
+ \item For each $i\in[L-1]$, there is a flow in $G$ with congestion $\beta$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{i+1}}(v)$ flow and receives at most $\frac12\deg_{\partial\mathcal P_i}(v)$ flow. \label{item:cut-approx2-3}
+ \end{enumerate}
+For each $i\in[L]$, let partition $\mathcal R_{\ge i}$ be the common refinement of partitions $\mathcal P_i,\mathcal P_{i+1},\ldots,\mathcal P_L$, i.e.,
+\[ \mathcal R_{\ge i}=\{C_i\cap C_{i+1}\cap\cdots\cap C_L:C_i\in\mathcal P_i,\,C_{i+1}\in\mathcal P_{i+1},\ldots,\,C_L\in\mathcal P_L,\,C_i\cap\cdots\cap C_L\ne\emptyset\}. \]
+Consider their union $\mathcal C=\bigcup_{i\in[L]}\mathcal R_{\ge i}$. Then, for any demand $\mathbf b\in\mathbb R^V$ satisfying $|\mathbf b(C)|\le\delta C$ for all $C\in\mathcal C$, there exists a demand $\mathbf b'\in\mathbb R^V$ satisfying $|\mathbf b'|\le \deg_{\partial\mathcal P_L}$ and a flow routing demand $\mathbf b-\mathbf b'$ with congestion $16L^2\alpha\beta$. 
+\end{lemma}
+
+Instead of proving \Cref{thm:cut-approx} directly, we prove \Cref{lem:cut-approx} which is needed for the algorithm. Before we do so, we first establish that \Cref{lem:cut-approx} indeed implies \Cref{thm:cut-approx}.
+\begin{proof}[Proof (\Cref{lem:cut-approx}$\implies$\Cref{thm:cut-approx})]
+Consider partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ that satisfy the assumptions of \Cref{thm:cut-approx}. For a given demand $\mathbf b\in\mathbb R^V$ satisfying $|\mathbf b(C)|\le\delta C$ for all $C\in\mathcal C$, we want to establish a flow routing demand $\mathbf b$ with congestion $16L^2\alpha\beta$. \Cref{thm:cut-approx} then follows from the definition of congestion-approximator.
+
+Apply \Cref{lem:cut-approx} to the partitions $\mathcal P_1,\mathcal P_2,\ldots,\mathcal P_L$ and the demand $\mathbf b$. We obtain a demand $\mathbf b'\in\mathbb R^V$ satisfying $|\mathbf b'|\le \deg_{\partial\mathcal P_L}$ and a flow $f$ routing demand $\mathbf b-\mathbf b'$ with congestion $16L^2\alpha\beta$. By assumption~(\ref{item:cut-approx-1}) of \Cref{thm:cut-approx}, we have $\mathcal P_L=\{V\}$, which implies that $\partial\mathcal P_L=\emptyset$. Since $|\mathbf b'|\le \deg_{\partial\mathcal P_L}=\mathbf0$, we must have $\mathbf b'=\mathbf0$. It follows that the flow $f$ routes demand $\mathbf b$ with congestion $16L^2\alpha\beta$, finishing the proof.
+\end{proof}
+
+For the rest of this section, we prove \Cref{lem:cut-approx}. We begin with two helper claims that establish structure on the sets $\mathcal R_{\ge i}$.
+\begin{claim}\label{clm:refinement}
+For all $i,j\in[L]$ with $i<j$, the partition $\mathcal R_{\ge i}$ of $V$ is a refinement of the partition $\mathcal R_{\ge j}$, in the sense that each set in $\mathcal R_{\ge j}$ is the disjoint union of some sets in $\mathcal R_{\ge i}$. In particular, $\partial\mathcal R_{\ge i}\supseteq\partial\mathcal R_{\ge j}$.
+\begin{proof}
+Consider a set $C=C_j\cap C_{j+1}\cap\cdots\cap C_L\in\mathcal R_{\ge j}$ for some $C_j\in\mathcal P_j,C_{j+1}\in\mathcal P_{j+1},\ldots,C_L\in\mathcal P_L$. Since $\mathcal P_i,\mathcal P_{i+1},\ldots,\mathcal P_{j-1}$ are all partitions of $V$, the set $C$ is the disjoint union of all nonempty sets of the form $C_i\cap C_{i+1}\cap\cdots\cap C_{j-1}\cap C\in\mathcal R_{\ge i}$ for $C_i\in\mathcal P_i,C_{i+1}\in\mathcal P_{i+1},\ldots,C_{j-1}\in\mathcal P_{j-1}$. Therefore, $\mathcal R_{\ge i}$ is a refinement of $\mathcal R_{\ge j}$, and since refinements can only increase the boundary set, the second statement $\partial\mathcal R_{\ge i}\supseteq\partial\mathcal R_{\ge j}$ follows.
+\end{proof}
+\end{claim}
+\begin{claim}\label{clm:difference}
+For all $i\in[L-1]$, we have $\partial\mathcal R_{\ge i}\setminus \partial\mathcal R_{\ge i+1}\subseteq\partial\mathcal P_i$.
+\end{claim}
+\begin{proof}
+Consider an edge $(u,v)\in\partial\mathcal R_{\ge i}\setminus \partial\mathcal R_{\ge i+1}$. Since $(u,v)\notin\partial\mathcal R_{\ge i+1}$, there is a set $C\in\mathcal R_{\ge i+1}$ containing both vertices $u$ and $v$. As in the proof of \Cref{clm:refinement}, write $C=C_{i+1}\cap C_{i+2}\cap\cdots\cap C_L\in\mathcal R_{\ge i+1}$ for some $C_{i+1}\in\mathcal P_{i+1},C_{i+2}\in\mathcal P_{i+2},\ldots,C_L\in\mathcal P_L$. The set $C$ is the disjoint union of all nonempty sets of the form $C_i\cap C\in\mathcal R_{\ge i}$ for some $C_i\in\mathcal P_i$. Since $u,v\in C$, both $u$ and $v$ belong to sets of this form. Since $(u,v)\in\partial\mathcal R_{\ge i}$, the sets containing $u$ and $v$ must be different. They can only differ in the set $C_i\in\mathcal P_i$, so $u$ and $v$ belong to different sets in $\mathcal P_i$, and we obtain $(u,v)\in\partial\mathcal P_i$ as promised.
+\end{proof}
+
+Let $\mathbf b\in\mathbb R^V$ be a flow demand satisfying $|\mathbf b(C)|\le\delta C$ for all $C\in\mathcal C$. We need to construct a demand $\mathbf b'\in\mathbb R^V$ satisfying $|\mathbf b'|\le \deg_{\partial\mathcal P_L}$ and a flow routing demand $\mathbf b-\mathbf b'$ with congestion $16L^2\alpha\beta$. 
+
+The construction of the flow has $L-1$ iterations. On iteration $i\in[L-1]$, we construct a flow $f_i$ and a demand $\mathbf b_i$ such that
+ \begin{enumerate}
+ \item The flow $f_i$ routes demand $\mathbf b_{i-1}-\mathbf b_i$, where we initialize $\mathbf b_0=\mathbf b$ on iteration $i=1$.\label{item:flow-1}
+ \item The flow $f_i$ has congestion $16L\alpha\beta$.\label{item:flow-2}
+ \item For all $C\in\mathcal R_{\ge i+1}$, we have $(\mathbf b_{i-1}-\mathbf b_i)(C)=0$.\label{item:flow-3}
+ \item The demand $\mathbf b_i$ satisfies $|\mathbf b_i|\le\deg_{\partial\mathcal R_{\ge i+1}}$.\label{item:flow-4}
+ \end{enumerate}
+The lemma below shows that properties~(\ref{item:flow-1}), (\ref{item:flow-2}), and~(\ref{item:flow-4}) alone are sufficient to prove \Cref{lem:cut-approx} with demand $\mathbf b'=\mathbf b_{L-1}$ and flow $f_1+f_2+\cdots+f_{L-1}$.
+\begin{lemma}
+Suppose that properties~(\ref{item:flow-1}), (\ref{item:flow-2}), and~(\ref{item:flow-4}) hold for each $i\in[L-1]$. Then, the demand $\mathbf b_{L-1}$ satisfies $|\mathbf b_{L-1}|\le \deg_{\partial\mathcal P_L}$, and the flow $f_1+f_2+\cdots+f_{L-1}$ routes demand $\mathbf b-\mathbf b_{L-1}$ with congestion $16L^2\alpha\beta$.
+\end{lemma}
+\begin{proof}
+Observe that $\partial\mathcal R_{\ge L} = \partial\mathcal P_L$ by definition.  The demand $\mathbf b_{L-1}$ satisfies $|\mathbf b_{L-1}|\le \deg_{\partial\mathcal R_{\ge L}}=\deg_{\partial\mathcal P_L}$ by property~(\ref{item:flow-4}) on iteration $i=L-1$. By property~(\ref{item:flow-1}) over all $i\in[L-1]$, the flow $f_1+f_2+\cdots+f_{L-1}$ routes demand $(\mathbf b_0-\mathbf b_1)+(\mathbf b_1-\mathbf b_2)+\cdots+(\mathbf b_{L-2}-\mathbf b_{L-1})=\mathbf b-\mathbf b_{L-1}$. The congestion is at most the sum of the congestions of each $f_i$, which is $(L-1)\cdot 16L\alpha\beta\le16L^2\alpha\beta$ by property~(\ref{item:flow-2}).
+\end{proof}
+In order to establish the conditions above, we will use the following technical lemma:
+\begin{restatable}{lemma}{ConstructFlow}\label{lem:construct-flow}
+Consider an iteration $i\in[L-1]$ and a vector $\mathbf s\in\mathbb R^V$ such that
+ \begin{enumerate}[(a)]
+ \item $|\mathbf s|\le\deg_{\partial\mathcal R_{\ge i}}$.\label{item:construct-flow-1}
+ \item $|\mathbf s(C)|\le\delta C$ for all $C\in\mathcal R_{\ge i+1}$.\label{item:construct-flow-2}
+ \end{enumerate}
+Then, we can construct a flow $f$ such that
+ \begin{enumerate}[(i)]
+ \item Flow $f$ routes demand $\mathbf s-\mathbf t$ for a vector $\mathbf t\in\mathbb R^V$ with $|\mathbf t|\le\deg_{\partial\mathcal R_{\ge i+1}}$.\label{item:technical-1}
+ \item The flow $f$ has congestion $16L\alpha\beta$.
+ \item For all $C\in\mathcal R_{\ge i+1}$, we have $(\mathbf s-\mathbf t)(C)=0$.\label{item:technical-3}
+ \end{enumerate}
+\end{restatable}
+Before we prove this lemma, we first establish that it implies properties~(\ref{item:flow-1}) to~(\ref{item:flow-4}) above for appropriate $f_i$ and $\mathbf b_i$.
+\begin{lemma}\label{lem:construct-f-b}
+Assuming \Cref{lem:construct-flow}, we can construct $f_i$ and $\mathbf b_i$ satisfying properties~(\ref{item:flow-1}) to~(\ref{item:flow-4}) for each $i\in[L-1]$.
+\end{lemma}
+\begin{proof}
+We induct on $i\in[L-1]$, where the base case is just property~(\ref{item:flow-4}) for $i=0$ (and $\mathbf b_0=\mathbf b$). For this base case, since the singleton sets $\{v\}$ are in $\mathcal P_1$, they are also in $\mathcal C$, so $|\mathbf b(\{v\})|\le\deg(v)$ for all $v\in V$, which implies $|\mathbf b_0(v)|=|\mathbf b(v)|\le\deg(v)=\deg_{\partial\mathcal R_{\ge 1}}(v)$, as desired.
+
+For the inductive step, we apply \Cref{lem:construct-flow} on iteration $i\ge1$ and the vector $\mathbf s=\mathbf b_{i-1}$.
+We first verify the conditions on $\mathbf s$ required by \Cref{lem:construct-flow}. 
+\begin{enumerate}[(a)]
+ \item Condition~\ref{item:construct-flow-1} follows from property~(\ref{item:flow-4}) for iteration $i-1$, which is assumed inductively.
+ \item To establish condition~\ref{item:construct-flow-2}, fix a set $C\in\mathcal R_{\ge i+1}$. We first prove that $\mathbf b_0(C)=\mathbf b_{i-1}(C)$. This is trivial for $i=1$, so assume that $i>1$. For a given $j\in[i-1]$, the set $C$ is a disjoint union of some sets $C_1,\ldots,C_\ell\in\mathcal R_{\ge j+1}$ by \Cref{clm:refinement}. Apply property~(\ref{item:flow-3}) for iteration $j$ to obtain $(\mathbf b_{j-1}-\mathbf b_j)(C_k)=0$ for all $k\in[\ell]$. Summing over all $k\in[\ell]$ gives $(\mathbf b_{j-1}-\mathbf b_j)(C)=\sum_{k\in[\ell]}(\mathbf b_{j-1}-\mathbf b_j)(C_k)=0$, so $\mathbf b_{j-1}(C)=\mathbf b_j(C)$. Over all iterations $j\in[i-1]$, we obtain $\mathbf b_0(C)=\mathbf b_1(C)=\cdots=\mathbf b_{i-1}(C)$.
+
+Since $\mathbf s=\mathbf b_{i-1}$, we have $|\mathbf s(C)|=|\mathbf b_{i-1}(C)|=|\mathbf b_0(C)|=|\mathbf b(C)|$.
+Finally, since the initial flow demand $\mathbf b\in\mathbb R^V$ satisfies $|\mathbf b(C)|\le\delta C$, we have $|\mathbf s(C)|=|\mathbf b(C)|\le\delta C$, establishing condition~\ref{item:construct-flow-2}.
+\end{enumerate}
+With the conditions fulfilled, \Cref{lem:construct-flow} outputs a flow $f$ which we set as $f_i$, immediately satisfying property~(\ref{item:flow-2}). We set $\mathbf b_i=\mathbf t$ so that flow $f_i$ routes demand $\mathbf s-\mathbf t=\mathbf b_{i-1}-\mathbf b_i$ and property~(\ref{item:flow-1}) holds. Properties~(\ref{item:flow-3}) and (\ref{item:flow-4}) follow from properties~\ref{item:technical-3} and \ref{item:technical-1} of \Cref{lem:construct-flow}, respectively, completing the induction and hence the proof.
+\end{proof}
+
+For the rest of this section, we establish \Cref{lem:construct-flow}, the most technical part of the proof. We first establish a helper claim about constructing certain demands and flows. The proof is quite technical and is split into several subclaims (and their proofs).
+
+\begin{claim}\label{clm:technical-helper-main}
+For any $i\in[L-1]$, consider any vector $\mathbf x\in\mathbb R^V$ with $|\mathbf x|\le\deg_{\partial\mathcal R_{\ge i}}$. There exists a vector $\mathbf y\in\mathbb R^V$ such that
+\begin{enumerate}
+\item $|\mathbf y|\le2\deg_{\partial\mathcal P_i}+2L\beta\deg_{\partial\mathcal P_{i+1}}$.
+\item For all clusters $C\in\mathcal P_{i+1}$, we have $(\mathbf x-\mathbf y)(C)=0$.
+\item There is a flow routing demand $\mathbf x-\mathbf y$ with congestion $4L\beta$.
+\end{enumerate}
+\end{claim}
+
+\begin{proof}
+We begin with a few subclaims.
+\begin{subclaim}\label{clm:assumption-3-new}
+For any vector $\mathbf s\in\mathbb R^V_{\ge0}$ with $\mathbf s\le\deg_{\partial\mathcal P_{i+1}}$, there is a vector $\mathbf t\in\mathbb R^V_{\ge0}$ with $\mathbf t\le\mathrm{deg}_{\partial\mathcal P_i}/2$ and a flow routing demand $\mathbf s-\mathbf t$ with congestion $\beta$.
+\end{subclaim}
+\begin{subproof}
+By assumption~(\ref{item:cut-approx2-3}) of \Cref{lem:cut-approx}, there is a flow in $G$ with congestion $\beta$ such that each vertex $v\in V$ sends $\deg_{\partial\mathcal P_{i+1}}(v)$ flow and receives at most $\frac12\deg_{\partial\mathcal P_i}(v)$ flow. In other words, there is a vector $\mathbf t\in\mathbb R^V_{\ge0}$ with $\mathbf t\le\mathrm{deg}_{\partial\mathcal P_i}/2$ and a flow routing demand $\textup{deg}_{\partial\mathcal P_{i+1}}-\mathbf t$ with congestion $\beta$. Take a path decomposition of the flow where each vertex is the start of $\deg_{\partial\mathcal P_{i+1}}(v)$ total capacity of (potentially empty) paths and the end of $\mathbf t(v)$ total capacity of (potentially empty) paths. Since $\mathbf s\le\deg_{\partial\mathcal P_{i+1}}$, we can remove or decrease the capacity of paths until each vertex is the start of $\mathbf s(v)$ total paths. The resulting flow routes demand $\mathbf s-\mathbf t$ with congestion $\beta$.
+\end{subproof}
+\begin{subclaim}\label{clm:technical-helper-1}
+For any $i\in[L-1]$, consider any vector $\mathbf x\in\mathbb R^V_{\ge0}$ with $\mathbf x\le\deg_{\partial\mathcal R_{\ge i}}$. There exists a vector $\mathbf y\in\mathbb R^V_{\ge0}$ with $\mathbf y\le2\deg_{\partial\mathcal P_i}$ and a flow routing demand $\mathbf x-\mathbf y$ with congestion $(2L-2i)\beta$.
+\end{subclaim}
+\begin{subproof}
+We prove the statement by induction from $i=L$ down to $i=1$. For the base case $i=L$, since $\mathcal R_{\ge L}=\mathcal P_L$, we can simply set $\mathbf y=\mathbf x$ and take the empty flow.
+
+For the inductive step, consider a vector $\mathbf x\in\mathbb R^V_{\ge0}$ with $\mathbf x\le\deg_{\partial\mathcal R_{\ge i}}$. Define $\mathbf x'\in\mathbb R^V_{\ge0}$ as
+\[ \mathbf x'(v)=\begin{cases}
+\displaystyle\frac{\deg_{\partial\mathcal R_{\ge i+1}}(v)}{\deg_{\partial\mathcal R_{\ge i}}(v)}\cdot\mathbf x(v) &\text{if }\deg_{\partial\mathcal R_{\ge i}}(v)>0,
+\\0 &\text{otherwise},
+\end{cases} \]
+which satisfies $\mathbf x'\le\deg_{\partial\mathcal R_{\ge i+1}}$. By induction, there exists a vector $\mathbf y'\in\mathbb R^V_{\ge0}$ with $\mathbf y'\le2\deg_{\partial\mathcal P_{i+1}}$ and a flow $f_1$ routing demand $\mathbf x'-\mathbf y'$ with congestion $(2L-2(i+1))\beta$. By \Cref{clm:assumption-3-new} on vector $\mathbf s=\mathbf y'/2$, there exists a vector $\mathbf t\in\mathbb R^V_{\ge0}$ with $\mathbf t\le\mathrm{deg}_{\partial\mathcal P_i}/2$ and a flow routing demand $\mathbf y'/2-\mathbf t$ with congestion $\beta$. Scaling this flow by factor $2$, we obtain a flow $f_2$ routing demand $\mathbf y'-2\mathbf t$ with congestion $2\beta$.
+
+The final flow is the sum of flows $f_1$ and $f_2$, which routes demand $(\mathbf x'-\mathbf y')+(\mathbf y'-2\mathbf t)$ and has congestion $(2L-2(i+1))\beta+2\beta=(2L-2i)\beta$. We set $\mathbf y=\mathbf x-\mathbf x'+2\mathbf t$ so that the demand routed is exactly $\mathbf x-\mathbf y$. Note that $\mathbf y\ge0$ since $\mathbf x'\le\mathbf x$ holds by \Cref{clm:refinement}.
+
+To complete the induction, it remains to establish $\mathbf y\le2\deg_{\partial\mathcal P_i}$. Since $\mathbf y=\mathbf x-\mathbf x'+2\mathbf t$ and $\mathbf t\le\mathrm{deg}_{\partial\mathcal P_i}/2$, it suffices to show that $\mathbf x-\mathbf x'\le\deg_{\partial\mathcal P_i}$. If $\deg_{\partial\mathcal R_{\ge i}}(v)=0$, then $\mathbf x(v)=0$ and $\mathbf x'(v)=0$, so $(\mathbf x-\mathbf x')(v)=0\le\deg_{\partial\mathcal P_i}(v)$. Otherwise, if $\deg_{\partial\mathcal R_{\ge i}}(v)>0$, then
+\begin{align*}
+(\mathbf x-\mathbf x')(v)&=\bigg(\frac{\deg_{\partial\mathcal R_{\ge i}}(v)-\deg_{\partial\mathcal R_{\ge i+1}}(v)}{\deg_{\partial\mathcal R_{\ge i}}(v)}\bigg)\mathbf x(v)\\&\le\frac{\deg_{\partial\mathcal P_i}(v)}{\deg_{\partial\mathcal R_{\ge i}}(v)}\mathbf x(v)
+\\&\le\deg_{\partial\mathcal P_i}(v),
+\end{align*}
+where the first inequality holds by \Cref{clm:difference}.
+This completes the induction and hence the proof.
+\end{subproof}
+The next subclaim almost proves the desired statement, except that $\mathbf x$ and $\mathbf y$ are restricted to be nonnegative.
+\begin{subclaim}\label{clm:technical-helper-2}
+For any $i\in[L-1]$, consider any vector $\mathbf x\in\mathbb R^V_{\ge0}$ with $\mathbf x\le\deg_{\partial\mathcal R_{\ge i}}$. There exists a vector $\mathbf y\in\mathbb R^V_{\ge0}$ such that
+\begin{enumerate}
+\item $\mathbf y\le2\deg_{\partial\mathcal P_i}+2L\beta\deg_{\partial\mathcal P_{i+1}}$.
+\item For all clusters $C\in\mathcal P_{i+1}$, we have $(\mathbf x-\mathbf y)(C)=0$.
+\item There is a flow routing demand $\mathbf x-\mathbf y$ with congestion $2L\beta$.
+\end{enumerate}
+\end{subclaim}
+\begin{subproof}
+Apply \Cref{clm:technical-helper-1} on vector $\mathbf x$, obtaining a vector $\mathbf y\in\mathbb R^V_{\ge0}$ which we relabel as $\mathbf y'$, and a flow $f$ routing demand $\mathbf x-\mathbf y'$ with congestion $(2L-2i)\beta\le2L\beta$. Take a path decomposition of flow $f$ where each vertex is the start of $\mathbf x(v)$ total capacity of (potentially empty) paths and the end of $\mathbf y'(v)$ total capacity of (potentially empty) paths. For each path starting at a vertex $v$ in some cluster $C\in\mathcal P_{i+1}$, perform the following operation. If the path contains an edge $(u,v)$ in $\partial C$ with $u\in C$, then replace the path with its prefix ending at $u$; otherwise, do nothing to the path. Note that the modified path ends in the same cluster $C\in\mathcal P_{i+1}$ as its starting point. These modified paths form a new flow $f'$, which also has congestion $2L\beta$.
+
+We now bound the difference in the demands routed by $f$ and $f'$. To do so, we consider the difference in endpoints in the old and new path decompositions. Each vertex $u\in V$ was initially the endpoint of $\mathbf y'(u)$ total capacity of paths. We now claim that for each cluster $C\in\mathcal P_{i+1}$, each vertex $u\in C$ becomes the new endpoint of at most $2L\beta\deg_{\partial C}(u)=2L\beta\deg_{\partial\mathcal P_{i+1}}(u)$ total capacity of paths. This is because each new endpoint is a result of an edge $(u,v)\in \partial C$ in some path, and the total capacity of such paths is at most $2L\beta\deg_{\partial C}(u)$ since the flow $f$ has congestion $2L\beta$. It follows that each vertex $u\in V$ is the (new or old) endpoint of at most $\mathbf y'(u)+2L\beta\deg_{\partial\mathcal P_{i+1}}(u)$ total capacity of paths in the new flow $f'$.
+
+Define vector $\mathbf y\in\mathbb R^V_{\ge0}$ such that each vertex $u\in V$ is the endpoint of $\mathbf y(u)$ total capacity of paths in the new flow $f'$. In other words, the flow $f'$ routes demand $\mathbf x-\mathbf y$. We have shown that $\mathbf y\le\mathbf y'+2L\beta\deg_{\partial\mathcal P_{i+1}}$, and combined with the guarantee $\mathbf y'\le2\deg_{\partial\mathcal P_i}$ from \Cref{clm:technical-helper-1}, we conclude that $\mathbf y\le2\deg_{\partial\mathcal P_i}+2L\beta\deg_{\partial\mathcal P_{i+1}}$. Finally, recall that each path of $f'$ starts and ends in the same cluster of $\mathcal P_{i+1}$, so $(\mathbf x-\mathbf y)(C)=0$ for all clusters $C\in\mathcal P_{i+1}$.
+\end{subproof}
+Finally, we prove \Cref{clm:technical-helper-main} using \Cref{clm:technical-helper-2}. Given vector $\mathbf x\in\mathbb R^V$ with $|\mathbf x|\le\deg_{\partial\mathcal R_{\ge i}}$, let $\mathbf x^+,\mathbf x^-\in\mathbb R^V_{\ge0}$ be the positive and negative parts of $\mathbf x$, so that $\mathbf x=\mathbf x^+-\mathbf x^-$. Apply \Cref{clm:technical-helper-2} to $\mathbf x^+$ and $\mathbf x^-$ separately to obtain $\mathbf y^+$ and $\mathbf y^-$, respectively, and set $\mathbf y=\mathbf y^+-\mathbf y^-$. The three properties are immediately satisfied; note that the congestion is now $4L\beta$ since we take the difference of the two flows routing demands $\mathbf x^+-\mathbf y^+$ and $\mathbf x^--\mathbf y^-$. This concludes the proof of \Cref{clm:technical-helper-main}.
+\end{proof}
+
+
+We now prove \Cref{lem:construct-flow}, restated below.
+\ConstructFlow*
+\begin{proof}
+We first construct vector $\mathbf t\in\mathbb R^V$ as follows. For each set $C\in\mathcal R_{\ge i+1}$, define\linebreak $\mathbf t(v)=\mathbf s(C)\cdot\deg_{\partial\mathcal R_{\ge i+1}}(v)/\delta C$ for all $v\in C$, which satisfies $|\mathbf t(v)|\le\deg_{\partial\mathcal R_{\ge i+1}}(v)$ by condition~\ref{item:construct-flow-2}. Since $\mathcal R_{\ge i+1}$ is a partition of $V$, this fully defines demand $\mathbf t$, which satisfies the bound required by property~\ref{item:technical-1}. Also, since $C\in\mathcal R_{\ge i+1}$, we have $\sum_{v\in C}\deg_{\partial\mathcal R_{\ge i+1}}(v)=\delta C$, so
+\[ \mathbf t(C)=\sum_{v\in C}\mathbf t(v)=\sum_{v\in C}\mathbf s(C)\cdot\frac{\deg_{\partial\mathcal R_{\ge i+1}}(v)}{\delta C}=\mathbf s(C) ,\]
+satisfying property~\ref{item:technical-3}. In particular, $\mathbf t(V)=\mathbf s(V)$ and $\mathbf s-\mathbf t$ is a valid demand.
+
+Since $|\mathbf s-\mathbf t|\le|\mathbf s|+|\mathbf t|\le\deg_{\partial\mathcal R_{\ge i}}+\deg_{\partial\mathcal R_{\ge i+1}}\le2\deg_{\partial\mathcal R_{\ge i}}$, we apply \Cref{clm:technical-helper-main} with $\mathbf x=\frac12(\mathbf s-\mathbf t)$, obtaining a vector $\mathbf y\in\mathbb R^V_{\ge0}$ with $|\mathbf y|\le2\deg_{\partial\mathcal P_i}+2L\beta\deg_{\partial\mathcal P_{i+1}}$ and $(\frac12(\mathbf s-\mathbf t)-\mathbf y)(C)=0$ for all clusters $C\in\mathcal P_{i+1}$. Let $f_1$ be the flow scaled by factor $2$, which routes demand $\mathbf s-\mathbf t-2\mathbf y$ with congestion $8L\beta$.
+
+Consider a cluster $C\in\mathcal P_{i+1}$. Since $(\frac12(\mathbf s-\mathbf t)-\mathbf y)(C)=0$ and $(\mathbf s-\mathbf t)(C)=0$, we have $\mathbf y(C)=0$ as well. Moreover, for all vertices $v\in C$, we have
+\begin{align*}
+|\mathbf y(v)|&\le2\deg_{\partial\mathcal P_i}(v)+2L\beta\deg_{\partial C}(v)
+\le4 L\beta\deg_{\partial\mathcal P_i\cup\partial C}(v).
+\end{align*}
+We conclude that the scaled-down and restricted vector $\frac1{4L\beta}\mathbf y|_C$ is a demand satisfying $\big|\frac1{4L\beta}\mathbf y|_C\big|\le\mathrm{deg}_{\partial\mathcal P_i\cup\partial C}|_C$. By assumption~(\ref{item:cut-approx2-2}) of \Cref{lem:cut-approx}, the collection of vertex weightings $\{\mathrm{deg}_{\partial\mathcal P_i\cup\partial C}|_C\in\mathbb R^V_{\ge0}:C\in\mathcal P_{i+1}\}$ mixes simultaneously in $G$ with congestion $\alpha$, so there is a flow in $G$ routing demand $\sum_{C\in\mathcal P_{i+1}}\frac1{4L\beta}\mathbf y|_C=\frac1{4L\beta}\mathbf y$ with congestion $\alpha$. Scaling this flow by factor $8L\beta$, we obtain a flow $f_2$ routing demand $2\mathbf y$ with congestion $8L\alpha\beta$.
+
+The final flow $f$ is $f_1+f_2$, which routes demand $(\mathbf s-\mathbf t-2\mathbf y)+2\mathbf y=\mathbf s-\mathbf t$ and has congestion $8L\beta+8L\alpha\beta\le16L\alpha\beta$, concluding the proof of \Cref{lem:construct-flow}.
+\end{proof}
+
+

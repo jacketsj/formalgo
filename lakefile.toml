@@ -15,3 +15,64 @@ rev = "v4.31.0"
 
 [[lean_lib]]
 name = "Formalgo"
+[lean_lib.leanOptions]
+# HasFamilyTrace bundles three Code instances per theorem; multi-field MultiDigraph + ℚ inputs exceed 128.
+synthInstance.maxSize = 512
+
+# LLM-generated unchecked tooling library used by proofs under Formalgo/Algorithms/*/LLMUnchecked/.
+[[lean_lib]]
+name = "AlgoFramework"
+srcDir = "AlgoFramework"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = false
+weak.linter.all = false
+
+[[lean_lib]]
+name = "AlgoFrameworkModules"
+srcDir = "AlgoFramework"
+globs = ["Engine.+", "CompilerLab.+", "MachineKit.+", "Staging.+"]
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = false
+weak.linter.all = false
+
+[[lean_lib]]
+name = "AlgoFrameworkExamples"
+srcDir = "AlgoFramework"
+globs = [
+  "Applications.+", "Bench.+", "Trials.+", "Workshop.+", "MachineTests.+",
+  "DijkstraKit", "Layer1Audit", "PortabilityAudit", "FlowCostAudit",
+  "FlowFTRLAudit", "FlowRefreshAudit", "FlowTargetAudit", "FlowWakeAudit"
+]
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = false
+weak.linter.all = false
+
+# Modular near-linear flow formalization (LLM-generated, unchecked tooling).
+[[lean_lib]]
+name = "BlockFlow"
+srcDir = "AlgoFramework"
+globs = ["BlockFlow.+"]
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = false
+weak.linter.all = false
+exponentiation.threshold = 5000
+
+# Vendored Riemann-Roch / polygonal Riemann surface genus-g SDP bound
+# (subset of jacketsj/eigen-formal + rkirov/jacobian-claude for exact O(√((g+1)n)) separators).
+[[lean_lib]]
+name = "Jacobians"
+srcDir = "vendor/jacobian-claude"
+globs = ["Jacobians.+"]
+[lean_lib.leanOptions]
+autoImplicit = false
+weak.linter.mathlibStandardSet = false
+weak.linter.all = false
+
+[[lean_lib]]
+name = "SdpBounds"
+srcDir = "vendor/eigen-formal"
+globs = ["SdpBounds.+"]
+[lean_lib.leanOptions]
+autoImplicit = false
+weak.linter.mathlibStandardSet = false
+weak.linter.all = false

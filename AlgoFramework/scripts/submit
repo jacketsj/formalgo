@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Record one timed attempt. An existing attempt is never overwritten.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+group=${1:?expected a module group}
+name=${2:?expected a module name}
+[[ "$name" =~ ^[a-zA-Z0-9_]+$ ]] || exit 2
+[[ $# == 2 || ( $# == 3 && ${3:-} == --stdin ) ]] || exit 2
+source_file="$root/$group/$name.lean"
+log="$root/$group/logs/$name"
+if [[ ${3:-} == --stdin ]]; then
+  # Preserve failures without placing broken Lean modules in the library.
+  mkdir "$log"
+  cat > "$log/first.lean.txt"
+  [[ -s "$log/first.lean.txt" ]] || { echo "Empty submission" >&2; exit 2; }
+else
+  [[ -f "$source_file" ]] || { echo "Missing $source_file" >&2; exit 2; }
+  mkdir "$log"
+  cp "$source_file" "$log/first.lean.txt"
+fi
+date -u +%FT%TZ > "$log/submitted"
+status=0
+if [[ ${3:-} == --stdin ]]; then
+  cd "$root/.."
+  lake env lean --stdin < "$log/first.lean.txt" > "$log/output" 2>&1 || status=$?
+elif [[ -n ${FORMALGO:-} ]]; then
+  "$root/machine" "$source_file" > "$log/output" 2>&1 || status=$?
+else
+  # The timer measures Lean on a single file with prebuilt imports.
+  cd "$root/.."
+  lake env lean --root="$root" "$source_file" > "$log/output" 2>&1 || status=$?
+fi
+date -u +%FT%TZ > "$log/finished"
+echo "$status" > "$log/status"
+head -30 "$log/output"
+exit "$status"

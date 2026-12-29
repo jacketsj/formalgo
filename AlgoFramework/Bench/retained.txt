@@ -1,0 +1,17 @@
+BasicStack01
+BasicStack02
+BasicStack03
+BasicQueue02
+BasicQueue04
+BasicBFS05
+BasicBFS06
+BasicDFS04
+BasicDFS05
+BasicGCD01
+BasicGCD02
+BasicRefresh01
+BasicRefresh03
+BasicStore01
+BasicPadding01
+BasicPacking04
+BasicCenters02

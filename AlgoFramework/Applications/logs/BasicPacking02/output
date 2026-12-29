@@ -1,0 +1,5 @@
+Deploy.lean:6:26: error(lean.unknownIdentifier): Unknown identifier `time`
+Deploy.lean:6:0: error: this transformation changes ownership of an array in (state, state)
+Deploy.lean:7:15: error(lean.unknownIdentifier): Unknown constant `verified.word`
+Deploy.lean:8:15: error(lean.unknownIdentifier): Unknown constant `verified.integer`
+Deploy.lean:9:15: error(lean.unknownIdentifier): Unknown constant `verified.real`

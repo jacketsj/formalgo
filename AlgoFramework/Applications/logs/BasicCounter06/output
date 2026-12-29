@@ -1,0 +1,24 @@
+Source.lean:70:26: warning: This simp argument is unused:
+  List.sum_replicate_nat
+
+Hint: Omit it from the simp argument list.
+  simp [counterStart, counterSpec, bitValue, counterCredit, hv, bitWeight, L̵i̵s̵t̵.̵m̵a̵p̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵,̵ ̵L̵i̵s̵t̵.̵s̵u̵m̵_̵r̵e̵p̵l̵i̵c̵a̵t̵e̵_̵n̵a̵t̵]̵L̲i̲s̲t̲.̲m̲a̲p̲_̲r̲e̲p̲l̲i̲c̲a̲t̲e̲]̲
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+verified provides .word, .integer and .real
+verified.word (standard axioms only)
+  ∃ C,
+    (Formalgo.tdWordRAM
+          [Formalgo.WordRAM.Operation.less, Formalgo.WordRAM.Operation.add, Formalgo.WordRAM.Operation.sub,
+            Formalgo.WordRAM.Operation.mul]).SolvableWithin
+      { valid := fun x ys => (counterSpec x.2).accepts x.1 ys } fun i =>
+      C * MachineKit.Control.total (fun x => x.2 + x.1.length) i
+verified.integer (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.integers.machine.semantics.SolvableWithin
+      { valid := fun x ys => (counterSpec x.2).accepts x.1 ys } fun i =>
+      C * MachineKit.Control.total (fun x => x.2 + x.1.length) i
+verified.real (standard axioms only)
+  ∃ C,
+    MachineKit.Portable.reals.machine.semantics.SolvableWithin { valid := fun x ys => (counterSpec x.2).accepts x.1 ys }
+      fun i => C * MachineKit.Control.total (fun x => x.2 + x.1.length) i
