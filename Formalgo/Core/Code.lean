@@ -1,4 +1,5 @@
 import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Rat.Defs
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Nat.Find
 import Mathlib.Data.Nat.Log
@@ -163,6 +164,22 @@ instance option [Code (List α) Value] : Code (Option α) Value where
   decode stream :=
     let (list, stream) : List α × _ := decode stream
     (list.head?, stream)
+
+/-- An integer is written as a sign bit (`true` if negative), then its absolute value. -/
+instance (priority := low) int [Code Bool Value] [Code ℕ Value] : Code ℤ Value where
+  encode z := encode (decide (z < 0)) ++ encode z.natAbs
+  decode stream :=
+    let (isNeg, stream) : Bool × _ := decode stream
+    let (mag, stream) : ℕ × _ := decode stream
+    (if isNeg then -(mag : ℤ) else (mag : ℤ), stream)
+
+/-- A rational number is written as its numerator, then its denominator. -/
+instance (priority := low) rat [Code ℤ Value] [Code ℕ Value] : Code ℚ Value where
+  encode q := encode q.num ++ encode q.den
+  decode stream :=
+    let (num, stream) : ℤ × _ := decode stream
+    let (den, stream) : ℕ × _ := decode stream
+    (mkRat num den, stream)
 
 end Code
 
