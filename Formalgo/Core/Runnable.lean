@@ -15,6 +15,24 @@ structure ExecutionTrace (Input Output State : Type*) where
   /-- The output of a state. -/
   output : State → Output
 
+namespace ExecutionTrace
+
+variable {Input Output State : Type*} (trace : ExecutionTrace Input Output State)
+
+/-- `trace` halts on `input` with `output`. -/
+def Outputs (input : Input) (output : Output) : Prop :=
+  ∃ steps state, trace.status input steps = .halted state ∧ trace.output state = output
+
+/-- `trace` halts on every input with a valid output. -/
+def Solves (spec : IOSpec Input Output) : Prop :=
+  ∀ input, ∃ output, trace.Outputs input output ∧ spec.valid input output
+
+/-- `trace` halts on `input` within `steps` steps. -/
+def HaltsWithin (input : Input) (steps : ℕ) : Prop :=
+  ∃ state, trace.status input steps = .halted state
+
+end ExecutionTrace
+
 /-- Algorithms of type `A`, run with machines of type `Machine`. -/
 class Runnable (A Machine : Type*) (Input Output State : outParam Type*) where
   /-- The execution trace of `algorithm` with `machine`. -/
@@ -24,16 +42,15 @@ variable {A Machine Input Output State : Type*} [Runnable A Machine Input Output
 
 /-- `algorithm` with `machine` halts on `input` with `output`. -/
 def Outputs (algorithm : A) (machine : Machine) (input : Input) (output : Output) : Prop :=
-  ∃ steps state, (Runnable.run algorithm machine).status input steps = .halted state ∧
-    (Runnable.run algorithm machine).output state = output
+  (Runnable.run algorithm machine).Outputs input output
 
 /-- `algorithm` with `machine` halts on every input with a valid output. -/
 def Solves (algorithm : A) (machine : Machine) (spec : IOSpec Input Output) : Prop :=
-  ∀ input, ∃ output, Outputs algorithm machine input output ∧ spec.valid input output
+  (Runnable.run algorithm machine).Solves spec
 
 /-- `algorithm` with `machine` halts on `input` within `steps` steps. -/
 def HaltsWithin (algorithm : A) (machine : Machine) (input : Input) (steps : ℕ) : Prop :=
-  ∃ state, (Runnable.run algorithm machine).status input steps = .halted state
+  (Runnable.run algorithm machine).HaltsWithin input steps
 
 /-- Every state of `algorithm` with `machine` on `input` has `size` at most `bound`. -/
 def SpaceWithin (algorithm : A) (machine : Machine) (size : State → ℕ) (input : Input)

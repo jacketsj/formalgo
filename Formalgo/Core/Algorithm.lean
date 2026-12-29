@@ -28,16 +28,27 @@ instance {PC Instruction Outcome Address Value Input Output : Type*} [Fintype PC
       ⟨algorithm.program.init, algorithm.tapeCoding.encode input⟩
     output state := algorithm.tapeCoding.decode state.tape }
 
-/-- Some program solves `spec` within `time input` steps on each input, with the standard tape
-coding. -/
-def Semantics.SolvableWithin {Instruction Outcome Address Value Input Output : Type*}
-    [Fintype Outcome] [NatCast Address] [DecidableEq Address] [Inhabited Value] [Code Input Value]
-    [Code Output Value] (semantics : Semantics Instruction Outcome Address Value)
-    (spec : IOSpec Input Output) (time : Input → ℕ) : Prop :=
+section Semantics
+
+variable {Instruction Outcome Address Value Input Output : Type*} [Fintype Outcome]
+  [NatCast Address] [DecidableEq Address] [Inhabited Value] [Code Input Value] [Code Output Value]
+
+/-- Some program with the standard tape coding has an execution trace for which the property
+`property` holds. -/
+def Semantics.HasTrace (semantics : Semantics Instruction Outcome Address Value)
+    (property : ∀ {State}, ExecutionTrace Input Output State → Prop) : Prop :=
   ∃ (PC : Type) (_ : Fintype PC) (program : Program PC Instruction Outcome),
     let algorithm : Algorithm PC Instruction Outcome Address Value Input Output :=
       ⟨program, .standard⟩
-    Solves algorithm semantics spec ∧
-      ∀ input, HaltsWithin algorithm semantics input (time input)
+    property (Runnable.run algorithm semantics)
+
+/-- Some program solves `spec` within `time input` steps on each input, with the standard tape
+coding. -/
+def Semantics.SolvableWithin (semantics : Semantics Instruction Outcome Address Value)
+    (spec : IOSpec Input Output) (time : Input → ℕ) : Prop :=
+  semantics.HasTrace fun trace =>
+    trace.Solves spec ∧ ∀ input, trace.HaltsWithin input (time input)
+
+end Semantics
 
 end Formalgo
